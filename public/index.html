@@ -39,6 +39,12 @@
 
     <div id="area-cartao" style="display:none"></div>
 
+    <div id="area-extrato" style="display:none">
+      <label for="extrato">Como quer que apareça no extrato do cartão</label>
+      <input type="text" id="extrato" maxlength="15" placeholder="Ex: MARIA LOJA" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
+      <small style="color:#666">Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
+    </div>
+
     <button id="pagar">Pagar com Pix</button>
     <div id="mensagem"></div>
 
@@ -68,6 +74,7 @@
       btnPix.classList.toggle('ativo', m === 'pix');
       btnCard.classList.toggle('ativo', m === 'card');
       areaCartao.style.display = m === 'card' ? 'block' : 'none';
+      document.getElementById('area-extrato').style.display = m === 'card' ? 'block' : 'none';
       botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
       msg.textContent = '';
     }
@@ -87,7 +94,7 @@
         const r = await fetch('/api/criar-pagamento', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo })
+          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value })
         });
         const dados = await r.json();
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
