@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { valor, metodo } = req.body;
+    const { valor, metodo, extrato } = req.body;
 
     // valor chega em reais, a Stripe quer centavos
     const centavos = Math.round(Number(valor) * 100);
@@ -29,6 +29,21 @@ module.exports = async (req, res) => {
       dados.payment_method_options = {
         pix: { expires_after_seconds: 3600 },
       };
+    }
+
+    // Texto do extrato (só vale para cartão).
+    // O prefixo DL fica configurado na conta Stripe.
+    // Aqui limpamos o texto do cliente: só letras, números e espaço, até 15 caracteres.
+    if (metodo === 'card' && extrato) {
+      const limpo = String(extrato)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9 ]/g, '')
+        .trim()
+        .slice(0, 15);
+      if (limpo.length > 0 && /[a-zA-Z]/.test(limpo)) {
+        dados.statement_descriptor_suffix = limpo.toUpperCase();
+      }
     }
 
     const pagamento = await stripe.paymentIntents.create(dados);
