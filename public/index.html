@@ -48,7 +48,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pagar:active:not(:disabled) { transform: scale(.98); }
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
 #pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
-#pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
+#pagar.carregando::after { content: ''; position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; background: transparent; border: 4px solid #fff; border-top-color: transparent; opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
 #pagar[data-cor='espera'] { background: #ff8000; }
 #pagar[data-cor='ok'] { background: #00c04b; }
 #pagar[data-cor='erro'] { background: #e8180c; }
@@ -152,7 +152,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
 @keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
 /* Pix: fundo laranja e janela de vidro translúcido */
-#pix-modal { background: radial-gradient(circle at center, #f5a623, #b9770e); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#pix-modal { background: #ff8000; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pix-janela { color: #fff; background: rgba(255,196,110,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,.45); }
 #pix-valor, #pix-status { color: rgba(255,255,255,.92); }
 #pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
@@ -170,7 +170,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
 [data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: #17653a; }
 [data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'] { background: #8f5a0f; }
-[data-tema='escuro'] #pix-modal { background: radial-gradient(circle at center, #a86d16, #523307); }
+[data-tema='escuro'] #pix-modal { background: #8f5a0f; }
 [data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: #8a2a20; }
 [data-tema='escuro'] .pix-janela { background: rgba(255,170,70,.24); border-color: rgba(255,255,255,.22); }
 [data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
@@ -269,8 +269,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
     </svg>
     <h2 id='res-titulo'></h2>
   </div>
-  <p id='res-texto'></p>
-  <div id='risco'>
+  <p id='res-texto'></p>  <div id='risco'>
     <div class='risco-titulo'>Pontuação de risco</div>
     <svg viewBox='0 0 200 110'>
       <g id='risco-arcos'></g>
@@ -541,8 +540,7 @@ function fecharResultado() {
     elAcoes.classList.remove('ver');
     roletaAberta = false;
   }, 500);
-}// ---------- Pontuação de risco (roleta) ----------
-const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
+}// ---------- Pontuação de risco (roleta) ----------const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
 const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
 const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
 function ponto(v, raio) {
@@ -813,8 +811,7 @@ function buscarLocal(ip) {
     .then(r => r.json())
     .then(g => {
       if (!g || g.success === false) return;
-      meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
-      document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
+      meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');      document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
     })
     .catch(() => {});
 }
