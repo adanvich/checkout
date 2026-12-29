@@ -92,6 +92,17 @@
     #pix-codigo { height: auto; border-radius: 10px !important; padding: 10px !important; font-size: 12px !important; }
     @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
 
+    /* Fundo arco-íris translúcido, leve para iPhone (vale no lugar da espiral acima) */
+    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @property --ang2 { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    :root { --esp: .30; }
+    [data-tema='escuro'] { --esp: .42; }
+    body::before, body::after { content: ''; position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; transform: none; -webkit-mask-image: none; mask-image: none; filter: none; will-change: auto; z-index: -1; pointer-events: none; }
+    body::before { background: conic-gradient(from var(--ang) at 50% 45%, rgba(255,90,95,var(--esp)), rgba(255,170,60,var(--esp)), rgba(255,225,80,var(--esp)), rgba(90,215,140,var(--esp)), rgba(60,200,255,var(--esp)), rgba(95,115,255,var(--esp)), rgba(185,100,255,var(--esp)), rgba(255,90,95,var(--esp))); animation: girarAng 28s linear infinite; }
+    body::after { background: conic-gradient(from var(--ang2) at 20% 80%, rgba(185,100,255,var(--esp)), rgba(95,115,255,var(--esp)), rgba(60,200,255,var(--esp)), rgba(90,215,140,var(--esp)), rgba(255,225,80,var(--esp)), rgba(255,170,60,var(--esp)), rgba(255,90,95,var(--esp)), rgba(185,100,255,var(--esp))); animation: girarAng2 40s linear infinite; }
+    @keyframes girarAng { to { --ang: 360deg; } }
+    @keyframes girarAng2 { from { --ang2: 360deg; } to { --ang2: 0deg; } }
+
     /* Cartão da pontuação de risco (roleta) */
     #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
     #risco.mostrar { opacity: 1; transform: none; }
@@ -218,7 +229,9 @@
   </div>
 
   <script>
-    const stripe = Stripe('Cpk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg');
+    const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
+    if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no index.html.'); }
+    const stripe = Stripe(CHAVE_PUBLICAVEL);
     const elements = stripe.elements();
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
@@ -228,7 +241,7 @@
       document.documentElement.setAttribute('data-tema', t);
       try { localStorage.setItem('tema', t); } catch (e) {}
       document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
-      cartao.update({ style: { base: { color: t === 'escuro' ? '#eceefb' : '#32325d', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } });
+      try { cartao.update({ style: { base: { color: t === 'escuro' ? '#eceefb' : '#32325d', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
     }
     let temaInicial = 'claro';
     try { temaInicial = localStorage.getItem('tema') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'); } catch (e) {}
