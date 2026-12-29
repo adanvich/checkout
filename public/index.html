@@ -79,6 +79,8 @@
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
 
+    const msg = document.getElementById('mensagem');
+
     // Mostra o IP do próprio cliente na tela
     fetch('https://api.ipify.org?format=json')
       .then(r => r.json())
@@ -158,7 +160,6 @@
     const btnCard = document.getElementById('btn-card');
     const areaCartao = document.getElementById('area-cartao');
     const botaoPagar = document.getElementById('pagar');
-    const msg = document.getElementById('mensagem');
 
     function escolher(m) {
       metodo = m;
@@ -189,7 +190,7 @@
         if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
         // Linha de cima: logo e nome do banco, lado a lado
         const linhaBanco = document.createElement('div');
-        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:10px;';
+        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;';
         if (d.logo) {
           const img = document.createElement('img');
           img.src = d.logo;
@@ -199,7 +200,8 @@
         }
         const nome = document.createElement('span');
         nome.textContent = d.banco;
-        nome.style.fontWeight = 'bold';
+        nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
+        nome.title = d.banco;
         linhaBanco.appendChild(nome);
         infoBanco.appendChild(linhaBanco);
 
