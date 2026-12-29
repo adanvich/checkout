@@ -352,6 +352,16 @@
         return d.nivel ? d : null;
       } catch (e) { return null; }
     }
+    // Consulta de novo a cada 1,5 s, até 12 s, até a Stripe devolver o nível de risco
+    async function esperarRisco(id, cancelado) {
+      const limite = Date.now() + 12000;
+      while (Date.now() < limite && !cancelado()) {
+        const d = await buscarRisco(id);
+        if (d && COR_RISCO[d.nivel]) return d;
+        await espera(1500);
+      }
+      return null;
+    }
     function contar(el, alvo, mostrarNumero, dur) {
       return new Promise(function (fim) {
         const ini = performance.now();
@@ -370,20 +380,63 @@
       });
     }
     async function mostrarRisco(id) {
-      const resultado = await Promise.all([id ? buscarRisco(id) : null, espera(1400)]);
-      const dados = resultado[0];
-      if (!dados || !COR_RISCO[dados.nivel]) return false;
+      const caixa = document.getElementById('risco');
+      const ponteiro = document.getElementById('risco-ponteiro');
+      const numero = document.getElementById('risco-numero');
+      const selo = document.getElementById('risco-selo');
+      const rotulo = document.getElementById('risco-rotulo');
+
+      // 1) Abre o cartão e deixa o ponteiro indo e voltando, como se estivesse calculando
+      document.getElementById('risco-arcos').innerHTML =
+        arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
+      numero.style.display = 'none';
+      numero.style.color = '#333';
+      selo.className = 'selo';
+      selo.textContent = '';
+      selo.style.background = '#999';
+      rotulo.textContent = 'Calculando o risco...';
+      rotulo.style.color = '#777';
+      document.getElementById('risco-cep').textContent = '';
+      ponteiro.style.transition = 'transform .9s ease-in-out';
+      ponteiro.style.transform = 'rotate(-90deg)';
+      void ponteiro.getBoundingClientRect();
+      caixa.style.display = 'block';
+      void caixa.offsetWidth;
+      caixa.classList.add('mostrar');
+
+      let procurando = true;
+      let lado = 1;
+      const balanco = setInterval(function () {
+        ponteiro.style.transform = 'rotate(' + (lado > 0 ? 70 : -70) + 'deg)';
+        lado = -lado;
+        tom(320 + Math.random() * 120, 0, 0.04, 'sine', 0.02);
+      }, 900);
+      setTimeout(function () { ponteiro.style.transform = 'rotate(70deg)'; lado = -1; }, 50);
+
+      // 2) Espera a resposta da Stripe (até 12 segundos)
+      const dados = id ? await esperarRisco(id, function () { return !procurando; }) : null;
+      procurando = false;
+      clearInterval(balanco);
+
+      // 3) Sem resposta: avisa que não foi possível
+      if (!dados) {
+        ponteiro.style.transition = 'transform 1s ease';
+        ponteiro.style.transform = 'rotate(-90deg)';
+        selo.style.background = '#999';
+        selo.textContent = '?';
+        selo.classList.add('pop');
+        rotulo.textContent = 'Não foi possível determinar o score';
+        rotulo.style.color = '#777';
+        tom(300, 0, 0.2, 'triangle', 0.08);
+        return false;
+      }
+
+      // 4) Com resposta: o ponteiro para no nível certo
       const nivel = dados.nivel;
       const cor = COR_RISCO[nivel];
       const temNota = typeof dados.score === 'number';
       const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
 
-      document.getElementById('risco-arcos').innerHTML =
-        arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
-      const caixa = document.getElementById('risco');
-      const ponteiro = document.getElementById('risco-ponteiro');
-      const numero = document.getElementById('risco-numero');
-      const selo = document.getElementById('risco-selo');
       numero.style.display = temNota ? 'inline-block' : 'none';
       numero.textContent = '0';
       numero.style.color = '#333';
@@ -395,15 +448,7 @@
       const textosCep = { pass: 'CEP conferido pelo banco', fail: 'CEP não confere com o do banco', unavailable: 'Banco não informou o CEP', unchecked: 'CEP não verificado' };
       document.getElementById('risco-cep').textContent = textosCep[dados.cep] || '';
 
-      ponteiro.style.transition = 'none';
-      ponteiro.style.transform = 'rotate(-90deg)';
-      void ponteiro.getBoundingClientRect();
-      caixa.style.display = 'block';
-      void caixa.offsetWidth;
-      caixa.classList.add('mostrar');
-      await espera(500);
-
-      ponteiro.style.transition = '';
+      ponteiro.style.transition = 'transform 2.2s cubic-bezier(.22,1.2,.36,1)';
       ponteiro.style.transform = 'rotate(' + (-90 + alvo / 99 * 180) + 'deg)';
       await contar(numero, alvo, temNota, 2200);
 
