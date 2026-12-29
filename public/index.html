@@ -25,7 +25,13 @@
     #pagar:active:not(:disabled) { transform: scale(.98); }
     #pagar:disabled { opacity: .7; cursor: not-allowed; }
     #pagar.carregando { color: transparent; }
-    #pagar.carregando::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: girar .7s linear infinite; }
+    #pagar { overflow: hidden; }
+    #pagar.carregando::before, #pagar.carregando::after { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40' preserveAspectRatio='none'%3E%3Cpath d='M0 20 Q15 0 30 20 T60 20 V40 H0 Z' fill='white' fill-opacity='.55'/%3E%3C/svg%3E"); background-repeat: repeat-x; }
+    #pagar.carregando::before { background-size: 60px 100%; animation: ondaSobe 1.6s ease-in-out infinite alternate, ondaCorre 1.1s linear infinite; }
+    #pagar.carregando::after { background-size: 90px 100%; opacity: .6; animation: ondaSobe 2.1s ease-in-out infinite alternate-reverse, ondaCorre2 1.7s linear infinite reverse; }
+    @keyframes ondaSobe { from { transform: translateY(60%); } to { transform: translateY(-20%); } }
+    @keyframes ondaCorre { to { background-position-x: 60px; } }
+    @keyframes ondaCorre2 { to { background-position-x: 90px; } }
     #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
     #mensagem.tremer { animation: tremer .45s; }
     #pix-area { display: none; text-align: center; margin-top: 10px; }
@@ -112,6 +118,12 @@
     #repetir-botao { padding: 10px 24px; font-size: 15px; border: 2px solid #fff; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; }
     #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
     #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
+    #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
+    .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%)); }
+    .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); transition: clip-path .85s cubic-bezier(.3,.6,.2,1); }
+    .camada.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
+    .camada.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
+    .camada.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
     #resultado.mostrar { opacity: 1; pointer-events: auto; }
     #resultado svg { width: 130px; height: 130px; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
     #resultado.mostrar svg { transform: scale(1); }
@@ -287,7 +299,27 @@
       tique() { tom(400, 0, 0.05, 'sine', 0.04); },
       aviso() { tom(300, 0, 0.15, 'square', 0.06); },
       sucesso() { [523, 659, 784, 1047].forEach((f, i) => tom(f, i * 0.12, 0.35, 'sine', 0.18)); },
-      erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); }
+      erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); },
+      laranja() { tom(520, 0, 0.12, 'triangle', 0.12); tom(520, 0.16, 0.12, 'triangle', 0.12); tom(700, 0.32, 0.2, 'triangle', 0.12); },
+      whoosh() {
+        try {
+          const a = contexto();
+          if (!a) return;
+          const o = a.createOscillator();
+          const g = a.createGain();
+          const t = a.currentTime;
+          o.type = 'sine';
+          o.frequency.setValueAtTime(200, t);
+          o.frequency.exponentialRampToValueAtTime(900, t + 0.6);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.12, t + 0.1);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+          o.connect(g);
+          g.connect(a.destination);
+          o.start(t);
+          o.stop(t + 0.75);
+        } catch (e) {}
+      }
     };
     function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
 
@@ -325,6 +357,43 @@
         setTimeout(() => c.remove(), 4000);
       }
     }
+    // A cor nasce no botão que foi clicado e se expande até cobrir a tela toda
+    let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2;
+    function marcarOrigem(el) {
+      try {
+        const r = el.getBoundingClientRect();
+        origemX = r.left + r.width / 2;
+        origemY = r.top + r.height / 2;
+      } catch (e) {}
+    }
+    function explodir(classe) {
+      tela.style.setProperty('--ox', origemX + 'px');
+      tela.style.setProperty('--oy', origemY + 'px');
+      const c = document.createElement('div');
+      c.className = 'camada ' + classe;
+      tela.insertBefore(c, tela.firstChild);
+      void c.offsetWidth;
+      c.classList.add('abre');
+      som.whoosh();
+      setTimeout(function () {
+        tela.querySelectorAll('.camada').forEach(function (x) { if (x !== c) x.remove(); });
+      }, 950);
+    }
+    // Tela laranja: aguardando o cliente aprovar o 3DS
+    function mostrarEspera(titulo, texto) {
+      carregando(false);
+      tela.className = 'espera';
+      void tela.offsetWidth;
+      document.getElementById('res-titulo').textContent = titulo;
+      document.getElementById('res-texto').textContent = texto || '';
+      document.getElementById('res-botao').style.display = 'none';
+      document.getElementById('repetir').style.display = 'none';
+      document.getElementById('risco').classList.remove('mostrar');
+      document.getElementById('risco').style.display = 'none';
+      tela.classList.add('mostrar');
+      explodir('espera');
+      som.laranja();
+    }
     function mostrarResultado(ok, titulo, texto) {
       carregando(false);
       tela.className = ok ? 'ok' : 'erro';
@@ -336,6 +405,7 @@
       document.getElementById('res-botao').style.display = 'inline-block';
       document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
       tela.classList.add('mostrar');
+      explodir(ok ? 'ok' : 'erro');
       document.getElementById('repetir').style.display = (ok && segredoCartao) ? 'block' : 'none';
       document.getElementById('repetir-ok').checked = false;
       document.getElementById('repetir-botao').disabled = true;
@@ -490,6 +560,7 @@
       som.clique();
       if (tela.classList.contains('ok')) { window.location.reload(); return; }
       tela.classList.remove('mostrar');
+      setTimeout(function () { tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); }); }, 500);
     };
 
     // ---------- Pagar novamente (mesmo cartão, com autorização e 3DS se o banco pedir) ----------
@@ -504,6 +575,9 @@
       void tela.offsetWidth;
       document.getElementById('res-titulo').textContent = 'Processando...';
       document.getElementById('res-texto').textContent = 'Cobrando o mesmo cartão de novo.';
+      marcarOrigem(botaoRepetir);
+      explodir('espera');
+      som.laranja();
       document.getElementById('res-botao').style.display = 'none';
       caixaRepetir.style.display = 'none';
       document.getElementById('risco').classList.remove('mostrar');
@@ -573,6 +647,7 @@
         return;
       }
       som.clique();
+      marcarOrigem(document.getElementById('botao-carteira'));
       pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
     });
 
@@ -602,6 +677,7 @@
         }
         ev.complete('success');
         if (res.paymentIntent.status === 'requires_action') {
+          mostrarEspera('Confirme no seu banco', 'Aprove a autenticação 3DS para concluir.');
           const r2 = await stripe.confirmCardPayment(dados.clientSecret);
           if (r2.error) { recusado(r2.error.message); return; }
         }
@@ -751,6 +827,7 @@
         avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.');
         return;
       }
+      marcarOrigem(botaoPagar);
       carregando(true);
 
       try {
@@ -767,9 +844,18 @@
         if (metodo === 'card') {
           const res = await stripe.confirmCardPayment(dados.clientSecret, {
             payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} }
+          }, {
+            handleActions: false
           });
           if (res.error) throw new Error(res.error.message);
-          if (res.paymentIntent.status === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
+          let st = res.paymentIntent.status;
+          if (st === 'requires_action') {
+            mostrarEspera('Confirme no seu banco', 'Aprove a autenticação 3DS para concluir.');
+            const r3 = await stripe.handleCardAction(dados.clientSecret);
+            if (r3.error) throw new Error(r3.error.message);
+            st = r3.paymentIntent.status;
+          }
+          if (st === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
           else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
         } else {
           const res = await stripe.confirmPixPayment(dados.clientSecret, {
