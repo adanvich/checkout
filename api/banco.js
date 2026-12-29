@@ -37,20 +37,49 @@ module.exports = async (req, res) => {
         fetch(CDN + '/data/logo-urls.min.json').then(x => x.json()),
       ]);
       const alvo = limpar(nome);
-      if (alvo.length >= 4) {
-        let achados = [];
+      if (alvo.length >= 3) {
+        const palavrasAlvo = alvo.split(' ').filter(p => p.length >= 3);
+        let melhor = null;
+        let melhorNota = 0;
+        let empate = false;
         for (const ispb in indice.institutions) {
-          const oficial = limpar(indice.institutions[ispb][1]);
-          if (oficial === alvo) achados.push(ispb);
+          if (!urls[ispb]) continue;
+          const reg = indice.institutions[ispb];
+          const oficial = limpar(reg[1]);
+          if (!oficial) continue;
+          let nota = 0;
+          if (oficial === alvo) {
+            nota = 100;
+          } else if (oficial.includes(alvo) || alvo.includes(oficial)) {
+            nota = 60;
+          } else {
+            const palavrasOf = oficial.split(' ').filter(p => p.length >= 3);
+            const comuns = palavrasAlvo.filter(p => palavrasOf.includes(p)).length;
+            const total = Math.max(palavrasAlvo.length, palavrasOf.length);
+            if (total > 0 && comuns >= 1) nota = Math.round((comuns / total) * 50);
+          }
+          if (nota > melhorNota) {
+            melhorNota = nota;
+            melhor = ispb;
+            empate = false;
+          } else if (nota === melhorNota && nota > 0) {
+            empate = true;
+          }
         }
-        // só aceita se houver exatamente um banco com esse nome
-        if (achados.length === 1 && urls[achados[0]]) logo = urls[achados[0]];
+        // mostra a logo do banco mais parecido, mesmo que a combinação seja fraca
+        if (melhor) logo = urls[melhor];
       }
     } catch (e) {
       logo = null;
     }
 
-    res.status(200).json({ banco: nome, bandeira: dado.scheme || null, logo });
+    res.status(200).json({
+      banco: nome,
+      bandeira: dado.scheme || null,
+      logo,
+      pais: dado.country && dado.country.name ? dado.country.name : null,
+      paisEmoji: dado.country && dado.country.emoji ? dado.country.emoji : null,
+    });
   } catch (e) {
     res.status(500).json({ erro: 'Erro ao consultar o banco' });
   }
