@@ -61,6 +61,37 @@
     @keyframes brilho { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
     @keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
 
+    /* Fundo em espiral, vermelho e azul */
+    :root { --esp: .28; }
+    [data-tema='escuro'] { --esp: .45; }
+    body::before, body::after { content: ''; position: fixed; top: 50%; left: 50%; right: auto; bottom: auto; border-radius: 50%; z-index: -1; pointer-events: none; filter: none; will-change: transform; -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 68%); mask-image: radial-gradient(circle, #000 12%, transparent 68%); }
+    body::before { width: 150vmax; height: 150vmax; background: repeating-conic-gradient(from 0deg, rgba(231,76,60,var(--esp)) 0deg, rgba(52,98,235,var(--esp)) 30deg, rgba(231,76,60,var(--esp)) 60deg); animation: espiral 45s linear infinite; }
+    body::after { width: 110vmax; height: 110vmax; background: repeating-conic-gradient(from 45deg, rgba(52,98,235,var(--esp)) 0deg, rgba(231,76,60,var(--esp)) 40deg, rgba(52,98,235,var(--esp)) 80deg); animation: espiral 70s linear infinite reverse; }
+    @keyframes espiral { from { transform: translate(-50%,-50%) rotate(0deg) scale(1); } 50% { transform: translate(-50%,-50%) rotate(180deg) scale(1.2); } to { transform: translate(-50%,-50%) rotate(360deg) scale(1); } }
+
+    /* Espaçamento e tamanhos padronizados */
+    body, button, input, textarea { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+    .caixa { padding: 28px; }
+    h1 { margin: 0 0 6px; }
+    #seu-ip { margin: 0 0 12px !important; min-height: 16px; }
+    #carteira-area { margin-bottom: 20px !important; }
+    label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
+    input[type=number], input[type=text] { width: 100% !important; height: 50px; padding: 0 14px !important; font-size: 16px !important; border-radius: 10px !important; }
+    #bin { width: 45% !important; flex-shrink: 0; }
+    #area-bin > div { gap: 12px !important; }
+    #banco-info { min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; }
+    small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; }
+    #area-extrato label:not([for]) { display: flex; align-items: center; gap: 10px; margin: 14px 0 0 !important; font-weight: normal !important; line-height: 1.35; }
+    input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
+    .metodos { gap: 12px; }
+    .metodos button { height: 50px; padding: 0 12px; border-radius: 10px; }
+    #area-cartao { margin-top: 12px; padding: 14px; border-radius: 10px; }
+    #pagar { height: 52px; margin-top: 24px; padding: 0 14px; border-radius: 10px; }
+    #mensagem { margin-top: 14px; }
+    #pix-area { margin-top: 20px; }
+    #pix-codigo { height: auto; border-radius: 10px !important; padding: 10px !important; font-size: 12px !important; }
+    @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
+
     /* Cartão da pontuação de risco (roleta) */
     #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
     #risco.mostrar { opacity: 1; transform: none; }
@@ -187,7 +218,7 @@
   </div>
 
   <script>
-    const stripe = Stripe('pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg');
+    const stripe = Stripe('Cpk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg');
     const elements = stripe.elements();
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
