@@ -28,7 +28,7 @@
     #pagar { display: block; margin-left: auto; margin-right: auto; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, transform .15s, box-shadow .2s, opacity .2s; }
     #pagar.carregando { width: 52px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; }
     #pagar.carregando:disabled { opacity: 1; cursor: default; }
-    #pagar.carregando::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(46,204,113,0) 0%, #2ecc71 30%, #f5a623 65%, #e74c3c 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: girar 1s linear infinite; }
+    #pagar.carregando::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
     #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
     #mensagem.tremer { animation: tremer .45s; }
     #pix-area { display: none; text-align: center; margin-top: 10px; }
@@ -109,17 +109,20 @@
     #resultado { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 1000; }
     #resultado.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
     #resultado.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    #resultado.espera svg { display: none; }
+    #resultado.espera #linha-titulo { display: none; }
     #girando { display: none; width: 70px; height: 70px; border: 7px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
     #resultado.espera #girando { display: none; }
     #resultado.espera h2, #resultado.espera p { display: none; }
-    #repetir { display: none; margin-top: 22px; background: rgba(255,255,255,.18); border-radius: 14px; padding: 14px 18px; }
-    #repetir label { display: block; font-size: 15px; margin-bottom: 10px; cursor: pointer; }
-    #repetir-botao { padding: 10px 24px; font-size: 15px; border: 2px solid #fff; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; }
+    #repetir { display: none; margin-top: 22px; }
+    @keyframes aparecer { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+    .aparecer { animation: aparecer .55s cubic-bezier(.2,.8,.2,1) both; }
+    #repetir-botao { display: block; width: 280px; max-width: 100%; height: 52px; margin: 0 auto; padding: 0 14px; font-size: 17px; border: 0; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; box-shadow: 0 6px 16px rgba(0,0,0,.2); transition: transform .15s, box-shadow .2s; }
+    #repetir-botao:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+    #repetir-botao:active { transform: scale(.98); }
     #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
     #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
     #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
-    .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%)); }
+    .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
     .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); transition: clip-path .7s cubic-bezier(.3,.6,.2,1); }
     .camada.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
     .camada.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
@@ -136,6 +139,11 @@
     #resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
     #resultado.mostrar p { animation: surgir .5s ease .75s forwards; }
     #resultado.erro.mostrar svg { animation: tremer .5s ease .7s; }
+    #linha-titulo { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 92vw; margin: 0 0 8px; }
+    #resultado #linha-titulo svg { width: 76px; height: 76px; flex-shrink: 0; }
+    #linha-titulo h2 { margin: 0; text-align: left; }
+    @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    #resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
     #res-botao { margin-top: 28px; padding: 12px 28px; font-size: 16px; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
     #res-botao:hover { background: #fff; color: #922b21; }
     #resultado.ok #res-botao:hover { color: #1e8449; }
@@ -149,6 +157,12 @@
     @keyframes desenhar { to { stroke-dashoffset: 0; } }
     @keyframes surgir { to { opacity: 1; transform: none; } }
     @keyframes cair { to { transform: translateY(110vh) rotate(720deg); } }
+    @keyframes anel { to { opacity: 1; } }
+    #pagar { transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
+    #pagar[data-cor='espera'] { background: radial-gradient(circle at center, #f5a623, #b9770e); }
+    #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
+    #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #e74c3c, #922b21); }
+    #pagar[data-cor]::after { opacity: 0 !important; }
   </style>
 </head>
 <body>
@@ -211,6 +225,7 @@
 
   <!-- Tela cheia de resultado -->
   <div id='resultado' class='ok'>
+    <div id='linha-titulo'>
     <svg viewBox='0 0 120 120'>
       <circle cx='60' cy='60' r='54' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='6'/>
       <path class='traco v' pathLength='100' d='M36 62 L54 80 L86 44'/>
@@ -219,6 +234,7 @@
     </svg>
     <div id='girando'></div>
     <h2 id='res-titulo'></h2>
+    </div>
     <p id='res-texto'></p>
     <div id='risco'>
       <div class='risco-titulo'>Pontuação de risco</div>
@@ -234,8 +250,8 @@
       <div id='risco-cep'></div>
     </div>
     <div id='repetir'>
-      <label><input type='checkbox' id='repetir-ok'> Eu autorizo este pagamento</label>
-      <button type='button' id='repetir-botao' disabled>Pagar novamente</button>
+      
+      <button type='button' id='repetir-botao'>Pagar novamente</button>
     </div>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
@@ -347,6 +363,7 @@
         // o botão só volta ao normal depois que a bola cobre a tela
         soltarTimer = setTimeout(function () {
           botaoPagar.classList.remove('carregando');
+          delete botaoPagar.dataset.cor;
           botaoPagar.disabled = false;
         }, 1000);
       }
@@ -367,17 +384,21 @@
       }
     }
     // A cor nasce no botão que foi clicado e se expande até cobrir a tela toda
-    let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2;
+    let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
     function marcarOrigem(el) {
       try {
         const r = el.getBoundingClientRect();
         origemX = r.left + r.width / 2;
         origemY = r.top + r.height / 2;
+        origemR = (el === botaoPagar) ? 26 : 0;
       } catch (e) {}
     }
     function explodir(classe) {
       tela.style.setProperty('--ox', origemX + 'px');
       tela.style.setProperty('--oy', origemY + 'px');
+      tela.style.setProperty('--r0', origemR + 'px');
+      origemR = 0;
+      if (botaoPagar.classList.contains('carregando')) botaoPagar.dataset.cor = classe;
       const c = document.createElement('div');
       c.className = 'camada ' + classe;
       tela.appendChild(c);
@@ -416,13 +437,13 @@
       void tela.offsetWidth;
       document.getElementById('res-titulo').textContent = titulo;
       document.getElementById('res-texto').textContent = texto || '';
-      document.getElementById('res-botao').style.display = 'inline-block';
+      document.getElementById('res-botao').style.display = 'none';
       document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
       tela.classList.add('mostrar');
       explodir(ok ? 'ok' : 'erro');
-      document.getElementById('repetir').style.display = (ok && segredoCartao) ? 'block' : 'none';
-      document.getElementById('repetir-ok').checked = false;
-      document.getElementById('repetir-botao').disabled = true;
+      document.getElementById('repetir').style.display = 'none';
+      
+      
       if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
       else { som.erro(); vibrar([200, 80, 200]); }
     }
@@ -571,11 +592,26 @@
     async function finalizar(ok, titulo, texto) {
       const id = piAtual;
       piAtual = '';
-      // a tela fica laranja, só com o ponteiro, enquanto o score é calculado
-      if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
-      if (id) await mostrarRisco(id);
-      await espera(1200);
-      mostrarResultado(ok, titulo, texto, true);
+      // a cor final aparece na hora (com confete se aprovado) e o score segue calculando por cima
+      if (tela.classList.contains('espera')) {
+        mostrarResultado(ok, titulo, texto, true);
+      } else {
+        mostrarResultado(ok, titulo, texto, false);
+        abrirRoleta();
+      }
+      await mostrarRisco(id);
+      await espera(800);
+      revelarBotoes(ok);
+    }
+    function revelarBotoes(ok) {
+      const b = document.getElementById('res-botao');
+      b.style.display = 'inline-block';
+      b.classList.remove('aparecer'); void b.offsetWidth; b.classList.add('aparecer');
+      if (ok && segredoCartao) {
+        const r = document.getElementById('repetir');
+        r.style.display = 'block';
+        r.classList.remove('aparecer'); void r.offsetWidth; r.classList.add('aparecer');
+      }
     }
     function aprovado(titulo, texto, reserva) {
       finalizar(true, titulo, texto);
@@ -598,11 +634,11 @@
 
     // ---------- Pagar novamente (mesmo cartão, com autorização e 3DS se o banco pedir) ----------
     const caixaRepetir = document.getElementById('repetir');
-    const marcaRepetir = document.getElementById('repetir-ok');
+    
     const botaoRepetir = document.getElementById('repetir-botao');
-    marcaRepetir.onchange = () => { botaoRepetir.disabled = !marcaRepetir.checked; };
+    
     botaoRepetir.onclick = async () => {
-      if (!marcaRepetir.checked || !segredoCartao) return;
+      if (!segredoCartao) return;
       const segredo = segredoCartao;
       marcarOrigem(botaoRepetir);
       caixaRepetir.style.display = 'none';
@@ -619,8 +655,8 @@
         if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar de novo');
         segredoCartao = d.clientSecret;
         let status = d.status;
-        if (status === 'requires_action') {
-          const r3 = await stripe.confirmCardPayment(d.clientSecret);
+        if (status === 'requires_action' || status === 'precisa_autenticar') {
+          const r3 = await stripe.confirmCardPayment(d.clientSecret, d.paymentMethod ? { payment_method: d.paymentMethod } : undefined);
           if (r3.error) throw new Error(r3.error.message);
           status = r3.paymentIntent.status;
         }
