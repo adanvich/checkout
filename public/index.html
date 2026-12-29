@@ -47,8 +47,8 @@
 
     <div id="area-bin" style="display:none">
       <label for="bin">Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
-      <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
-      <div id="banco-info" style="display:flex;align-items:center;gap:10px;margin-top:10px;min-height:40px;font-size:15px;"></div>
+      <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:110px;padding:8px;font-size:15px;border:1px solid #ccd;border-radius:8px;">
+      <div id="banco-info" style="margin-top:10px;min-height:40px;font-size:15px;"></div>
     </div>
 
     <div id="area-extrato" style="display:none">
@@ -92,9 +92,16 @@
       requestPayerEmail: true,
     });
     const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
+
+    // As caixas de pré-autorização, 3DS e extrato também valem para Apple Pay e Google Pay,
+    // então elas precisam aparecer quando o botão da carteira está disponível.
+    function mostrarOpcoesCartao(mostrar) {
+      document.getElementById('area-extrato').style.display = mostrar ? 'block' : 'none';
+    }
     pedidoCarteira.canMakePayment().then(function (resultado) {
       if (resultado) {
         document.getElementById('carteira-area').style.display = 'block';
+        mostrarOpcoesCartao(true);
         botaoCarteira.mount('#botao-carteira');
       }
     });
@@ -117,7 +124,7 @@
         const r = await fetch('/api/criar-pagamento', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo: 'card' })
+          body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: document.getElementById('preautorizar').checked, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
@@ -178,16 +185,29 @@
         infoBanco.textContent = '';
         if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
         if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
+        // Linha de cima: logo e nome do banco, lado a lado
+        const linhaBanco = document.createElement('div');
+        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:10px;';
         if (d.logo) {
           const img = document.createElement('img');
           img.src = d.logo;
           img.alt = d.banco;
           img.style.cssText = 'width:40px;height:40px;object-fit:contain;';
-          infoBanco.appendChild(img);
+          linhaBanco.appendChild(img);
         }
         const nome = document.createElement('span');
         nome.textContent = d.banco;
-        infoBanco.appendChild(nome);
+        nome.style.fontWeight = 'bold';
+        linhaBanco.appendChild(nome);
+        infoBanco.appendChild(linhaBanco);
+
+        // Linha de baixo: bandeira e nome do país sede do banco
+        if (d.pais) {
+          const linhaPais = document.createElement('div');
+          linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;';
+          linhaPais.textContent = (d.paisEmoji ? d.paisEmoji + ' ' : '') + d.pais;
+          infoBanco.appendChild(linhaPais);
+        }
       } catch (e) {
         infoBanco.textContent = 'Não foi possível identificar';
       }
