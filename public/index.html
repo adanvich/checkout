@@ -113,12 +113,11 @@
     #girando { display: none; width: 70px; height: 70px; border: 7px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
     #resultado.espera #girando { display: none; }
     #resultado.espera h2, #resultado.espera p { display: none; }
-    #repetir { display: none; margin-top: 22px; }
+    #repetir { display: none; margin-top: 28px; }
     @keyframes aparecer { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
     .aparecer { animation: aparecer .55s cubic-bezier(.2,.8,.2,1) both; }
-    #repetir-botao { display: block; width: 280px; max-width: 100%; height: 52px; margin: 0 auto; padding: 0 14px; font-size: 17px; border: 0; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; box-shadow: 0 6px 16px rgba(0,0,0,.2); transition: transform .15s, box-shadow .2s; }
-    #repetir-botao:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.3); }
-    #repetir-botao:active { transform: scale(.98); }
+    #repetir-botao:hover { background: #fff; color: #1e8449; }
+    #repetir-botao:active { transform: scale(.96); }
     #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
     #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
     #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
@@ -144,7 +143,7 @@
     #linha-titulo h2 { margin: 0; text-align: left; }
     @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
     #resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
-    #res-botao { margin-top: 28px; padding: 12px 28px; font-size: 16px; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+    #res-botao, #repetir-botao { display: block; width: 280px; max-width: 100%; height: 52px; margin: 14px auto 0; padding: 0 14px; font-size: 17px; font-weight: bold; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
     #res-botao:hover { background: #fff; color: #922b21; }
     #resultado.ok #res-botao:hover { color: #1e8449; }
     #res-botao:active { transform: scale(.96); }
@@ -605,7 +604,7 @@
     }
     function revelarBotoes(ok) {
       const b = document.getElementById('res-botao');
-      b.style.display = 'inline-block';
+      b.style.display = 'block';
       b.classList.remove('aparecer'); void b.offsetWidth; b.classList.add('aparecer');
       if (ok && segredoCartao) {
         const r = document.getElementById('repetir');
@@ -661,7 +660,7 @@
           status = r3.paymentIntent.status;
         }
         const reservado = status === 'requires_capture';
-        aprovado(reservado ? 'Valor reservado!' : 'Pagamento aprovado!', reservado ? 'Nada foi cobrado ainda.' : 'Cobrado de novo, tudo certo.', reservado);
+        aprovado(reservado ? 'Valor reservado!' : 'Pagamento aprovado!', reservado ? '' : 'Cobrado de novo, tudo certo.', reservado);
       } catch (e) {
         recusado(e.message);
       }
@@ -699,7 +698,20 @@
     });
 
     // Ao tocar no botão, usa o valor digitado
-    pedidoCarteira.on('cancel', function () {});
+    pedidoCarteira.on('cancel', function () {
+      // fechou a janela da carteira sem pagar: some a tela laranja
+      if (tela.classList.contains('espera') && !piAtual) {
+        tela.classList.remove('mostrar');
+        clearInterval(balancoTimer);
+        setTimeout(function () {
+          tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
+          const r = document.getElementById('risco');
+          r.classList.remove('mostrar');
+          r.style.display = 'none';
+          roletaAberta = false;
+        }, 500);
+      }
+    });
     botaoCarteira.on('click', function (ev) {
       const v = Number(document.getElementById('valor').value);
       if (!v || v < 0.5) {
@@ -710,6 +722,8 @@
       som.clique();
       marcarOrigem(document.getElementById('botao-carteira'));
       pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
+      // a tela laranja abre na hora, por baixo da janela do Google Pay ou Apple Pay
+      mostrarEspera('Calculando score', '');
     });
 
     pedidoCarteira.on('paymentmethod', async function (ev) {
@@ -738,11 +752,11 @@
         }
         ev.complete('success');
         if (res.paymentIntent.status === 'requires_action') {
-          mostrarEspera('Calculando score', '');
+          if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
           const r2 = await stripe.confirmCardPayment(dados.clientSecret);
           if (r2.error) { recusado(r2.error.message); return; }
         }
-        if (reserva) aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
+        if (reserva) aprovado('Valor reservado!', '', true);
         else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
       } catch (e) {
         ev.complete('fail');
@@ -916,7 +930,7 @@
             if (r3.error) throw new Error(r3.error.message);
             st = r3.paymentIntent.status;
           }
-          if (st === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
+          if (st === 'requires_capture') aprovado('Valor reservado!', '', true);
           else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
         } else {
           const res = await stripe.confirmPixPayment(dados.clientSecret, {
