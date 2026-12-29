@@ -1,5 +1,41 @@
 const CDN = 'https://cdn.jsdelivr.net/npm/logos-bancos-br@0';
 
+// Atalho para os bancos mais comuns: palavra do nome -> código (ISPB) do banco
+const ATALHOS = [
+  ['NUBANK', '18236120'],
+  ['NU PAGAMENTOS', '18236120'],
+  ['NU ', '18236120'],
+  ['ITAU', '60701190'],
+  ['BRADESCO', '60746948'],
+  ['SANTANDER', '90400888'],
+  ['BANCO DO BRASIL', '00000000'],
+  ['CAIXA', '00360305'],
+  ['INTER', '00416968'],
+  ['C6', '31872495'],
+  ['SICOOB', '02038232'],
+  ['SICREDI', '01181521'],
+  ['MERCADO PAGO', '10573521'],
+  ['MERCADOPAGO', '10573521'],
+  ['XP', '33264668'],
+  ['PAGBANK', '08561701'],
+  ['PAGSEGURO', '08561701'],
+  ['PICPAY', '22896431'],
+  ['NEON', '20855875'],
+  ['BTG', '30306294'],
+  ['ORIGINAL', '92894922'],
+  ['SAFRA', '58160789'],
+  ['PAN', '59285411'],
+  ['BANRISUL', '92702067'],
+  ['RIO GRANDE DO SUL', '92702067'],
+  ['BRB', '00000208'],
+  ['BRASILIA', '00000208'],
+  ['NORDESTE', '07237373'],
+  ['SOFISA', '60889128'],
+  ['DAYCOVAL', '62232889'],
+  ['WILL', '23862762'],
+  ['NEXT', '60746948'],
+];
+
 function limpar(t) {
   return String(t || '')
     .normalize('NFD')
@@ -37,7 +73,15 @@ module.exports = async (req, res) => {
         fetch(CDN + '/data/logo-urls.min.json').then(x => x.json()),
       ]);
       const alvo = limpar(nome);
-      if (alvo.length >= 3) {
+      const nomeBruto = String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+
+      // 1) Atalho: se o nome contém o de um banco comum, usa o código dele
+      for (const [palavra, ispb] of ATALHOS) {
+        if (nomeBruto.includes(palavra) && urls[ispb]) { logo = urls[ispb]; break; }
+      }
+
+      // 2) Se não achou, compara por semelhança de palavras, de forma bem solta
+      if (!logo && alvo.length >= 3) {
         const palavrasAlvo = alvo.split(' ').filter(p => p.length >= 3);
         let melhor = null;
         let melhorNota = 0;
@@ -56,7 +100,13 @@ module.exports = async (req, res) => {
             const palavrasOf = oficial.split(' ').filter(p => p.length >= 3);
             const comuns = palavrasAlvo.filter(p => palavrasOf.includes(p)).length;
             const total = Math.max(palavrasAlvo.length, palavrasOf.length);
-            if (total > 0 && comuns >= 1) nota = Math.round((comuns / total) * 50);
+            if (comuns >= 1) {
+              nota = Math.max(1, Math.round((comuns / Math.max(total, 1)) * 50));
+            } else {
+              // semelhança parcial: uma palavra começa igual à outra
+              const parecidas = palavrasAlvo.filter(p => palavrasOf.some(q => q.startsWith(p.slice(0, 4)) || p.startsWith(q.slice(0, 4)))).length;
+              if (parecidas >= 1) nota = 1;
+            }
           }
           if (nota > melhorNota) {
             melhorNota = nota;
