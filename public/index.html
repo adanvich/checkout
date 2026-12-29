@@ -183,6 +183,13 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pix-check path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 #pix-qr-caixa.pago #pix-check path { animation: desenhar .6s ease .4s forwards; }
 [data-tema='escuro'] #pix-check circle { fill: #1f7a45; }
+/* Pix: sem sombra e sem borda branca, só os botões têm borda */
+.pix-janela, [data-tema='escuro'] .pix-janela { border: 0; box-shadow: none; }
+#pix-qr { border: 0; }
+#pix-codigo { border: 0; }
+#pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
+#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #fff; background: #f5a623; border-color: #f5a623; }
+[data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { background: #a86d16; border-color: #a86d16; }
 </style>
 </head>
 <body>
