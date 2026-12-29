@@ -28,7 +28,7 @@
     #pagar { display: block; margin-left: auto; margin-right: auto; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, transform .15s, box-shadow .2s, opacity .2s; }
     #pagar.carregando { width: 52px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; }
     #pagar.carregando:disabled { opacity: 1; cursor: default; }
-    #pagar.carregando::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
+    #pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
     #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
     #mensagem.tremer { animation: tremer .45s; }
     #pix-area { display: none; text-align: center; margin-top: 10px; }
@@ -250,7 +250,7 @@
     </div>
     <div id='repetir'>
       
-      <button type='button' id='repetir-botao'>Pagar novamente</button>
+      <button type='button' id='repetir-botao'>Repetir transação</button>
     </div>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
@@ -660,7 +660,7 @@
           status = r3.paymentIntent.status;
         }
         const reservado = status === 'requires_capture';
-        aprovado(reservado ? 'Valor reservado!' : 'Pagamento aprovado!', reservado ? '' : 'Cobrado de novo, tudo certo.', reservado);
+        aprovado(reservado ? 'Valor reservado!' : 'Pagamento aprovado!', reservado ? '' : '', reservado);
       } catch (e) {
         recusado(e.message);
       }
@@ -757,7 +757,7 @@
           if (r2.error) { recusado(r2.error.message); return; }
         }
         if (reserva) aprovado('Valor reservado!', '', true);
-        else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
+        else aprovado('Pagamento aprovado!', '', false);
       } catch (e) {
         ev.complete('fail');
         recusado(e.message);
@@ -931,7 +931,7 @@
             st = r3.paymentIntent.status;
           }
           if (st === 'requires_capture') aprovado('Valor reservado!', '', true);
-          else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
+          else aprovado('Pagamento aprovado!', '', false);
         } else {
           const res = await stripe.confirmPixPayment(dados.clientSecret, {
             payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } }
