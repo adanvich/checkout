@@ -47,8 +47,10 @@
 
     <div id="area-bin" style="display:none">
       <label for="bin">Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
-      <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:110px;padding:8px;font-size:15px;border:1px solid #ccd;border-radius:8px;">
-      <div id="banco-info" style="margin-top:10px;min-height:40px;font-size:15px;"></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:45%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
+        <div id="banco-info" style="flex:1;min-height:40px;font-size:15px;"></div>
+      </div>
     </div>
 
     <div id="area-extrato" style="display:none">
