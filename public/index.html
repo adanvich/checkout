@@ -1,76 +1,130 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang='pt-BR'>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
   <title>Checkout</title>
-  <script src="https://js.stripe.com/v3/"></script>
+  <script src='https://js.stripe.com/v3/'></script>
   <style>
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
-    .caixa { max-width: 420px; margin: 40px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+    .caixa { max-width: 420px; margin: 40px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
     h1 { font-size: 22px; margin-top: 0; }
     label { display: block; margin: 16px 0 6px; font-weight: bold; font-size: 14px; }
     input[type=number] { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #ccd; border-radius: 8px; }
+    input[type=number], input[type=text] { transition: border-color .2s, box-shadow .2s; }
+    input[type=number]:focus, input[type=text]:focus { outline: none; border-color: #635bff !important; box-shadow: 0 0 0 4px rgba(99,91,255,.15); }
     .metodos { display: flex; gap: 10px; }
-    .metodos button { flex: 1; padding: 12px; border: 2px solid #ccd; background: #fff; border-radius: 8px; font-size: 16px; cursor: pointer; }
+    .metodos button { flex: 1; padding: 12px; border: 2px solid #ccd; background: #fff; border-radius: 8px; font-size: 16px; cursor: pointer; transition: transform .15s, border-color .25s, background .25s; }
+    .metodos button:hover { transform: translateY(-2px); }
+    .metodos button:active { transform: scale(.96); }
     .metodos button.ativo { border-color: #635bff; background: #efeeff; font-weight: bold; }
     #area-cartao { padding: 12px; border: 1px solid #ccd; border-radius: 8px; margin-top: 10px; }
-    #pagar { width: 100%; margin-top: 20px; padding: 14px; font-size: 17px; background: #635bff; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
-    #pagar:disabled { opacity: .5; cursor: not-allowed; }
+    #pagar { position: relative; width: 100%; margin-top: 20px; padding: 14px; font-size: 17px; background: #635bff; color: #fff; border: 0; border-radius: 8px; cursor: pointer; transition: transform .15s, box-shadow .2s, opacity .2s; }
+    #pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(99,91,255,.35); }
+    #pagar:active:not(:disabled) { transform: scale(.98); }
+    #pagar:disabled { opacity: .7; cursor: not-allowed; }
+    #pagar.carregando { color: transparent; }
+    #pagar.carregando::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: girar .7s linear infinite; }
     #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
+    #mensagem.tremer { animation: tremer .45s; }
     #pix-area { display: none; text-align: center; margin-top: 10px; }
     #pix-area img { max-width: 220px; }
     #pix-codigo { width: 100%; font-size: 12px; padding: 8px; margin-top: 8px; }
+    #pix-status { animation: pulsar 1.4s ease-in-out infinite; }
+    #area-cartao, #area-bin, #area-extrato, #pix-area, #carteira-area, #banco-info > div { animation: entrar .35s ease both; }
+
+    /* Tela cheia de resultado: verde ou vermelha */
+    #resultado { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 1000; }
+    #resultado.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
+    #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
+    #resultado.mostrar { opacity: 1; pointer-events: auto; }
+    #resultado svg { width: 130px; height: 130px; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
+    #resultado.mostrar svg { transform: scale(1); }
+    #resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+    #resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
+    #resultado.ok .x { display: none; }
+    #resultado.erro .v { display: none; }
+    #resultado h2 { font-size: 28px; margin: 22px 0 8px; opacity: 0; transform: translateY(12px); }
+    #resultado p { font-size: 16px; margin: 0; max-width: 340px; opacity: 0; transform: translateY(12px); }
+    #resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
+    #resultado.mostrar p { animation: surgir .5s ease .75s forwards; }
+    #resultado.erro.mostrar svg { animation: tremer .5s ease .7s; }
+    #res-botao { margin-top: 28px; padding: 12px 28px; font-size: 16px; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+    #res-botao:hover { background: #fff; color: #922b21; }
+    #res-botao:active { transform: scale(.96); }
+    .confete { position: fixed; top: -20px; width: 9px; height: 15px; z-index: 1001; animation: cair linear forwards; pointer-events: none; }
+
+    @keyframes subir { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes entrar { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    @keyframes tremer { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+    @keyframes pulsar { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+    @keyframes desenhar { to { stroke-dashoffset: 0; } }
+    @keyframes surgir { to { opacity: 1; transform: none; } }
+    @keyframes cair { to { transform: translateY(110vh) rotate(720deg); } }
   </style>
 </head>
 <body>
-  <div class="caixa">
+  <div class='caixa'>
     <h1>Pagamento</h1>
-    <p id="seu-ip" style="font-size:12px;color:#666;margin:0 0 8px;"></p>
+    <p id='seu-ip' style='font-size:12px;color:#666;margin:0 0 8px;'></p>
 
-    <div id="carteira-area" style="display:none;margin-bottom:16px;">
-      <div id="botao-carteira"></div>
-      <p style="text-align:center;color:#666;font-size:13px;margin:10px 0 0;">ou pague com Pix ou cartão</p>
+    <div id='carteira-area' style='display:none;margin-bottom:16px;'>
+      <div id='botao-carteira'></div>
+      <p style='text-align:center;color:#666;font-size:13px;margin:10px 0 0;'>ou pague com Pix ou cartão</p>
     </div>
 
-    <label for="valor">Valor (R$)</label>
-    <input type="number" id="valor" min="0.5" step="0.01" placeholder="0,00">
+    <label for='valor'>Valor (R$)</label>
+    <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
 
     <label>Forma de pagamento</label>
-    <div class="metodos">
-      <button type="button" id="btn-pix" class="ativo">Pix</button>
-      <button type="button" id="btn-card">Cartão</button>
+    <div class='metodos'>
+      <button type='button' id='btn-pix' class='ativo'>Pix</button>
+      <button type='button' id='btn-card'>Cartão</button>
     </div>
 
-    <div id="area-cartao" style="display:none"></div>
+    <div id='area-cartao' style='display:none'></div>
 
-    <div id="area-bin" style="display:none">
-      <label for="bin">Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:45%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
-        <div id="banco-info" style="flex:1;min-height:40px;font-size:15px;"></div>
+    <div id='area-bin' style='display:none'>
+      <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
+      <div style='display:flex;align-items:center;gap:12px;'>
+        <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000' style='width:45%;flex-shrink:0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
+        <div id='banco-info' style='flex:1;min-width:0;overflow:hidden;min-height:40px;font-size:15px;'></div>
       </div>
     </div>
 
-    <div id="area-extrato" style="display:none">
-      <label for="extrato">Como quer que apareça no extrato do cartão</label>
-      <input type="text" id="extrato" maxlength="15" placeholder="Ex: MARIA LOJA" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
-      <small style="color:#666">Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
+    <div id='area-extrato' style='display:none'>
+      <label for='extrato'>Como quer que apareça no extrato do cartão</label>
+      <input type='text' id='extrato' maxlength='15' placeholder='Ex: MARIA LOJA' style='width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
+      <small style='color:#666'>Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
 
-      <label style="font-weight:normal;margin-top:16px;"><input type="checkbox" id="preautorizar"> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
-      <label style="font-weight:normal;margin-top:8px;"><input type="checkbox" id="pedir3ds"> Pedir autenticação 3DS</label>
+      <label style='font-weight:normal;margin-top:16px;'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
+      <label style='font-weight:normal;margin-top:8px;'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
     </div>
 
-    <button id="pagar">Pagar com Pix</button>
-    <div id="mensagem"></div>
+    <button id='pagar'>Pagar com Pix</button>
+    <div id='mensagem'></div>
 
-    <div id="pix-area">
+    <div id='pix-area'>
       <p>Escaneie o QR Code ou copie o código abaixo no app do seu banco:</p>
-      <img id="pix-qr" alt="QR Code Pix">
-      <textarea id="pix-codigo" rows="3" readonly></textarea>
-      <p id="pix-status">Aguardando pagamento...</p>
+      <img id='pix-qr' alt='QR Code Pix'>
+      <textarea id='pix-codigo' rows='3' readonly></textarea>
+      <p id='pix-status'>Aguardando pagamento...</p>
     </div>
+  </div>
+
+  <!-- Tela cheia de resultado -->
+  <div id='resultado' class='ok'>
+    <svg viewBox='0 0 120 120'>
+      <circle cx='60' cy='60' r='54' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='6'/>
+      <path class='traco v' pathLength='100' d='M36 62 L54 80 L86 44'/>
+      <path class='traco x' pathLength='100' d='M40 40 L80 80'/>
+      <path class='traco x' pathLength='100' d='M80 40 L40 80'/>
+    </svg>
+    <h2 id='res-titulo'></h2>
+    <p id='res-texto'></p>
+    <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
 
   <script>
@@ -80,6 +134,99 @@
     cartao.mount('#area-cartao');
 
     const msg = document.getElementById('mensagem');
+
+    // ---------- Sons (gerados pelo navegador, sem arquivos) ----------
+    let audio;
+    function contexto() {
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+      } catch (e) {}
+      return audio;
+    }
+    function tom(freq, inicio, dur, tipo, vol) {
+      const a = contexto();
+      if (!a) return;
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = tipo || 'sine';
+      o.frequency.value = freq;
+      const t = a.currentTime + inicio;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(a.destination);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+    const som = {
+      clique() { tom(660, 0, 0.08, 'triangle', 0.08); },
+      trocar() { tom(520, 0, 0.07, 'triangle', 0.08); tom(780, 0.06, 0.09, 'triangle', 0.08); },
+      enviar() { tom(440, 0, 0.1, 'sine', 0.1); tom(587, 0.09, 0.12, 'sine', 0.1); },
+      tique() { tom(400, 0, 0.05, 'sine', 0.04); },
+      aviso() { tom(300, 0, 0.15, 'square', 0.06); },
+      sucesso() { [523, 659, 784, 1047].forEach((f, i) => tom(f, i * 0.12, 0.35, 'sine', 0.18)); },
+      erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); }
+    };
+    function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
+
+    // ---------- Avisos, carregando e tela de resultado ----------
+    function avisar(texto) {
+      msg.textContent = texto;
+      msg.classList.remove('tremer');
+      void msg.offsetWidth;
+      msg.classList.add('tremer');
+      som.aviso();
+    }
+
+    let tiqueTimer;
+    function carregando(ligado) {
+      botaoPagar.classList.toggle('carregando', ligado);
+      botaoPagar.disabled = ligado;
+      clearInterval(tiqueTimer);
+      if (ligado) {
+        som.enviar();
+        tiqueTimer = setInterval(som.tique, 900);
+      }
+    }
+
+    const tela = document.getElementById('resultado');
+    function confete() {
+      const cores = ['#fff', '#f1c40f', '#3498db', '#e91e63', '#9b59b6'];
+      for (let i = 0; i < 60; i++) {
+        const c = document.createElement('div');
+        c.className = 'confete';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.background = cores[i % cores.length];
+        c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+        c.style.animationDelay = (Math.random() * 0.5) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 4000);
+      }
+    }
+    function mostrarResultado(ok, titulo, texto) {
+      carregando(false);
+      tela.className = ok ? 'ok' : 'erro';
+      void tela.offsetWidth;
+      document.getElementById('res-titulo').textContent = titulo;
+      document.getElementById('res-texto').textContent = texto || '';
+      document.getElementById('res-botao').style.display = ok ? 'none' : 'inline-block';
+      tela.classList.add('mostrar');
+      if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
+      else { som.erro(); vibrar([200, 80, 200]); }
+    }
+    function aprovado(titulo, texto, reserva) {
+      mostrarResultado(true, titulo, texto);
+      setTimeout(() => { window.location.href = '/sucesso.html' + (reserva ? '?reserva=1' : ''); }, 2800);
+    }
+    function recusado(texto) {
+      mostrarResultado(false, 'Pagamento recusado', texto);
+    }
+    document.getElementById('res-botao').onclick = () => {
+      som.clique();
+      tela.classList.remove('mostrar');
+    };
 
     // Mostra o IP do próprio cliente na tela
     fetch('https://api.ipify.org?format=json')
@@ -116,19 +263,21 @@
       const v = Number(document.getElementById('valor').value);
       if (!v || v < 0.5) {
         ev.preventDefault();
-        msg.textContent = 'Digite um valor de pelo menos R$ 0,50.';
+        avisar('Digite um valor de pelo menos R$ 0,50.');
         return;
       }
+      som.clique();
       pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
     });
 
     pedidoCarteira.on('paymentmethod', async function (ev) {
       try {
         const valor = document.getElementById('valor').value;
+        const reserva = document.getElementById('preautorizar').checked;
         const r = await fetch('/api/criar-pagamento', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: document.getElementById('preautorizar').checked, pedir3ds: document.getElementById('pedir3ds').checked })
+          body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
@@ -140,18 +289,19 @@
         );
         if (res.error) {
           ev.complete('fail');
-          msg.textContent = res.error.message;
+          recusado(res.error.message);
           return;
         }
         ev.complete('success');
         if (res.paymentIntent.status === 'requires_action') {
           const r2 = await stripe.confirmCardPayment(dados.clientSecret);
-          if (r2.error) { msg.textContent = r2.error.message; return; }
+          if (r2.error) { recusado(r2.error.message); return; }
         }
-        window.location.href = '/sucesso.html';
+        if (reserva) aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
+        else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
       } catch (e) {
         ev.complete('fail');
-        msg.textContent = e.message;
+        recusado(e.message);
       }
     });
 
@@ -188,9 +338,10 @@
         infoBanco.textContent = '';
         if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
         if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
+        som.clique();
         // Linha de cima: logo e nome do banco, lado a lado
         const linhaBanco = document.createElement('div');
-        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;';
+        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
         if (d.logo) {
           const img = document.createElement('img');
           img.src = d.logo;
@@ -200,7 +351,7 @@
         }
         const nome = document.createElement('span');
         nome.textContent = d.banco;
-        nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;';
+        nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
         nome.title = d.banco;
         linhaBanco.appendChild(nome);
         infoBanco.appendChild(linhaBanco);
@@ -208,7 +359,7 @@
         // Linha de baixo: bandeira e nome do país sede do banco
         if (d.pais) {
           const linhaPais = document.createElement('div');
-          linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;';
+          linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
           linhaPais.textContent = (d.paisEmoji ? d.paisEmoji + ' ' : '') + d.pais;
           infoBanco.appendChild(linhaPais);
         }
@@ -217,23 +368,27 @@
       }
     });
 
-    btnPix.onclick = () => escolher('pix');
-    btnCard.onclick = () => escolher('card');
+    btnPix.onclick = () => { som.trocar(); escolher('pix'); };
+    btnCard.onclick = () => { som.trocar(); escolher('card'); };
+    document.getElementById('preautorizar').onchange = () => som.clique();
+    document.getElementById('pedir3ds').onchange = () => som.clique();
 
     botaoPagar.onclick = async () => {
+      contexto();
       msg.textContent = '';
       const valor = document.getElementById('valor').value;
       if (!valor || Number(valor) < 0.5) {
-        msg.textContent = 'Digite um valor de pelo menos R$ 0,50.';
+        avisar('Digite um valor de pelo menos R$ 0,50.');
         return;
       }
-      botaoPagar.disabled = true;
+      const reserva = document.getElementById('preautorizar').checked;
+      carregando(true);
 
       try {
         const r = await fetch('/api/criar-pagamento', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: document.getElementById('preautorizar').checked, pedir3ds: document.getElementById('pedir3ds').checked })
+          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
@@ -243,7 +398,8 @@
             payment_method: { card: cartao }
           });
           if (res.error) throw new Error(res.error.message);
-          window.location.href = '/sucesso.html';
+          if (res.paymentIntent.status === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
+          else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
         } else {
           const res = await stripe.confirmPixPayment(dados.clientSecret, {
             payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } }
@@ -254,12 +410,13 @@
           document.getElementById('pix-qr').src = acao.image_url_png;
           document.getElementById('pix-codigo').value = acao.data;
           document.getElementById('pix-area').style.display = 'block';
+          carregando(false);
+          som.sucesso();
           aguardarPix(dados.clientSecret);
         }
       } catch (e) {
-        msg.textContent = e.message;
+        recusado(e.message);
       }
-      botaoPagar.disabled = false;
     };
 
     async function aguardarPix(clientSecret) {
@@ -268,10 +425,11 @@
         const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
         if (paymentIntent.status === 'succeeded') {
           clearInterval(timer);
-          window.location.href = '/sucesso.html';
-        } else if (paymentIntent.status === 'canceled') {
+          aprovado('Pix recebido!', 'Pagamento confirmado.', false);
+        } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
           clearInterval(timer);
           status.textContent = 'Pix expirado. Gere um novo pagamento.';
+          recusado('O Pix expirou. Gere um novo pagamento.');
         }
       }, 3000);
     }
