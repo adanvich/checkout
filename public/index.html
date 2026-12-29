@@ -45,6 +45,12 @@
 
     <div id="area-cartao" style="display:none"></div>
 
+    <div id="area-bin" style="display:none">
+      <label for="bin">Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
+      <input type="text" id="bin" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
+      <div id="banco-info" style="display:flex;align-items:center;gap:10px;margin-top:10px;min-height:40px;font-size:15px;"></div>
+    </div>
+
     <div id="area-extrato" style="display:none">
       <label for="extrato">Como quer que apareça no extrato do cartão</label>
       <input type="text" id="extrato" maxlength="15" placeholder="Ex: MARIA LOJA" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
@@ -151,9 +157,42 @@
       btnCard.classList.toggle('ativo', m === 'card');
       areaCartao.style.display = m === 'card' ? 'block' : 'none';
       document.getElementById('area-extrato').style.display = m === 'card' ? 'block' : 'none';
+      document.getElementById('area-bin').style.display = m === 'card' ? 'block' : 'none';
       botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
       msg.textContent = '';
     }
+    // Identifica o banco pelos 6 primeiros dígitos (nunca o cartão inteiro)
+    const campoBin = document.getElementById('bin');
+    const infoBanco = document.getElementById('banco-info');
+    let ultimoBin = '';
+    campoBin.addEventListener('input', async () => {
+      const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
+      campoBin.value = bin;
+      if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
+      if (bin === ultimoBin) return;
+      ultimoBin = bin;
+      infoBanco.textContent = 'Buscando...';
+      try {
+        const r = await fetch('/api/banco?bin=' + bin);
+        const d = await r.json();
+        infoBanco.textContent = '';
+        if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
+        if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
+        if (d.logo) {
+          const img = document.createElement('img');
+          img.src = d.logo;
+          img.alt = d.banco;
+          img.style.cssText = 'width:40px;height:40px;object-fit:contain;';
+          infoBanco.appendChild(img);
+        }
+        const nome = document.createElement('span');
+        nome.textContent = d.banco;
+        infoBanco.appendChild(nome);
+      } catch (e) {
+        infoBanco.textContent = 'Não foi possível identificar';
+      }
+    });
+
     btnPix.onclick = () => escolher('pix');
     btnCard.onclick = () => escolher('card');
 
