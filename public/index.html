@@ -1,970 +1,976 @@
 <!DOCTYPE html>
 <html lang='pt-BR'>
 <head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1'>
-  <title>Checkout</title>
-  <script src='https://js.stripe.com/v3/'></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
-    .caixa { max-width: 420px; margin: 40px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
-    h1 { font-size: 22px; margin-top: 0; }
-    label { display: block; margin: 16px 0 6px; font-weight: bold; font-size: 14px; }
-    input[type=number] { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #ccd; border-radius: 8px; }
-    input[type=number], input[type=text] { transition: border-color .2s, box-shadow .2s; }
-    input[type=number]:focus, input[type=text]:focus { outline: none; border-color: var(--texto) !important; box-shadow: 0 0 0 1px var(--texto); }
-    .metodos { display: flex; gap: 10px; }
-    .metodos button { flex: 1; padding: 12px; border: 2px solid #ccd; background: #fff; border-radius: 8px; font-size: 16px; cursor: pointer; transition: transform .15s, border-color .25s, background .25s; }
-    .metodos button:hover { transform: translateY(-2px); }
-    .metodos button:active { transform: scale(.96); }
-    .metodos button.ativo { border-color: #635bff; background: #efeeff; font-weight: bold; }
-    #area-cartao { padding: 12px; border: 1px solid #ccd; border-radius: 8px; margin-top: 10px; }
-    #pagar { position: relative; width: 100%; margin-top: 20px; padding: 14px; font-size: 17px; background: #635bff; color: #fff; border: 0; border-radius: 8px; cursor: pointer; transition: transform .15s, box-shadow .2s, opacity .2s; }
-    #pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
-    #pagar:active:not(:disabled) { transform: scale(.98); }
-    #pagar:disabled { opacity: .7; cursor: not-allowed; }
-    #pagar.carregando { color: transparent; }
-    #pagar { display: block; margin-left: auto; margin-right: auto; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, transform .15s, box-shadow .2s, opacity .2s; }
-    #pagar.carregando { width: 52px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; }
-    #pagar.carregando:disabled { opacity: 1; cursor: default; }
-    #pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
-    #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
-    #mensagem.tremer { animation: tremer .45s; }
-    #pix-area { display: none; text-align: center; margin-top: 10px; }
-    #pix-area img { max-width: 220px; }
-    #pix-codigo { width: 100%; font-size: 12px; padding: 8px; margin-top: 8px; }
-    #pix-status { animation: pulsar 1.4s ease-in-out infinite; }
-    #area-cartao, #area-bin, #area-extrato, #pix-area, #carteira-area, #banco-info > div { animation: entrar .35s ease both; }
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Checkout</title>
+<script src='https://js.stripe.com/v3/'></script>
+<style>
+* { box-sizing: border-box; }
+:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; }
+[data-tema='escuro'] { --fundo: #000; --caixa: #000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #fff; --destaque-suave: #1a1a1a; }
+body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
+button, input, textarea { font-family: inherit; }
+.caixa { max-width: 420px; margin: 40px auto; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; transition: background .4s, border-color .4s, color .4s; animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
+h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
+small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--suave); }
+#seu-ip { font-size: 12px; color: var(--suave); margin: 0 0 12px; min-height: 16px; }
+input[type=number], input[type=text] { width: 100%; height: 50px; padding: 0 20px; font-size: 16px; border: 1px solid var(--borda); border-radius: 999px; background: var(--campo); color: var(--texto); transition: border-color .2s, box-shadow .2s; }
+input[type=number]:focus, input[type=text]:focus { outline: none; border-color: var(--texto); box-shadow: 0 0 0 1px var(--texto); }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
+.metodos { display: flex; gap: 12px; }
+.metodos button { flex: 1; height: 50px; padding: 0 12px; font-size: 16px; cursor: pointer; background: var(--campo); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .25s; }
+.metodos button:hover { transform: translateY(-2px); }
+.metodos button:active { transform: scale(.96); }
+.metodos button.ativo { font-weight: bold; border-color: var(--texto); background: var(--campo); }
+#area-cartao { margin-top: 12px; padding: 15px 20px; background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
+.linha-campo { display: flex; align-items: center; gap: 12px; }
+#bin, #cep { width: 45%; flex-shrink: 0; }
+#banco-info, #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
+#cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
+#area-extrato .opcao { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-weight: normal; line-height: 1.35; }
+#area-cartao, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
+#carteira-area { margin-bottom: 20px; }
+#carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
+#mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
+#mensagem.tremer { animation: tremer .45s; }
+#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
+#tema:hover { transform: scale(1.1); }
+#tema.girando { animation: giro .6s ease; }
+@media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
+#pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+#pagar:active:not(:disabled) { transform: scale(.98); }
+#pagar:disabled { opacity: .7; cursor: not-allowed; }
+#pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
+#pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
+#pagar[data-cor='espera'] { background: radial-gradient(circle at center, #f5a623, #b9770e); }
+#pagar[data-cor='ok'] { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
+#pagar[data-cor='erro'] { background: radial-gradient(circle at center, #e74c3c, #922b21); }
+#pagar[data-cor]::after { opacity: 0 !important; }
 
-    /* Visual: cores, fundo animado e modo claro ou escuro */
-    :root { --fundo: #ffffff; --caixa: #ffffff; --texto: #222222; --suave: #717171; --borda: #dddddd; --campo: #ffffff; --destaque: #222222; --destaque-suave: #f7f7f7; }
-    [data-tema='escuro'] { --fundo: #000000; --caixa: #000000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #ffffff; --destaque-suave: #1a1a1a; }
-    body { color: var(--texto); background: var(--fundo); min-height: 100vh; transition: background .4s, color .4s; }
-    .caixa { background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); box-shadow: none; transition: background .4s, border-color .4s, color .4s; }
-    h1 { color: var(--texto); font-weight: 700; }
-    input[type=number], input[type=text], #pix-codigo { background: var(--campo) !important; color: var(--texto) !important; border-color: var(--borda) !important; }
-    .metodos button { background: var(--campo); color: var(--texto); border-color: var(--borda); }
-    .metodos button.ativo { border-color: var(--destaque); background: var(--destaque-suave); }
-    #area-cartao { background: var(--campo); border-color: var(--borda); }
-    small, #seu-ip, #carteira-area p { color: var(--suave) !important; }
-    #pagar { background: var(--texto); color: var(--fundo); }
-    #tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
-    #tema:hover { transform: scale(1.1); }
-    #tema.girando { animation: giro .6s ease; }
-    #area-cep { animation: entrar .35s ease both; }
-    #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
-    #cep-info.cep-ok { animation: entrar .35s ease both; }
-    #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
-    #risco-cep { font-size: 13px; color: #666; margin-top: 6px; }
-    @keyframes flutuar { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.2); } }
-    @keyframes brilho { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-    @keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
+/* Janela do Pix: fundo escurece e a janela aparece no centro */
+#pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#pix-modal.aberto { opacity: 1; pointer-events: auto; }
+.pix-janela { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 26px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(24px) scale(.96); transition: transform .45s cubic-bezier(.34,1.56,.64,1); }
+#pix-modal.aberto .pix-janela { transform: none; }
+.pix-janela h3 { margin: 0 0 4px; font-size: 20px; }
+#pix-valor { margin: 0 0 14px; font-size: 15px; color: var(--suave); }
+#pix-qr { width: 200px; height: 200px; padding: 8px; background: #fff; border-radius: 16px; border: 1px solid var(--borda); }
+#pix-codigo { display: block; width: 100%; margin-top: 14px; padding: 10px 14px; font-size: 12px; resize: none; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 20px; }
+.pix-janela button { display: block; width: 100%; height: 48px; margin-top: 12px; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 999px; transition: transform .15s, opacity .2s; }
+.pix-janela button:active { transform: scale(.97); }
+#pix-copiar { color: var(--fundo); background: var(--texto); border: 0; }
+#pix-cancelar { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
+#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }
+/* Tela cheia de resultado. Tudo fica ancorado no topo, então nada se mexe quando algo aparece */
+#resultado { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(20px, 7vh, 72px) 20px 24px; overflow-y: auto; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+#resultado.mostrar { opacity: 1; pointer-events: auto; }
+.camada { position: fixed; inset: 0; z-index: -1; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
+.camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); transition: clip-path .7s cubic-bezier(.3,.6,.2,1); }
+.camada.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
+.camada.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
+.camada.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
+#linha-titulo { display: flex; align-items: center; justify-content: center; gap: 14px; height: 76px; max-width: 92vw; margin: 0 0 8px; }
+#resultado #linha-titulo svg { width: 76px; height: 76px; flex-shrink: 0; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
+#resultado.mostrar #linha-titulo svg { transform: scale(1); }
+#resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
+#resultado.erro.mostrar #linha-titulo svg { animation: tremer .5s ease .7s; }
+#resultado.espera #linha-titulo, #resultado.espera #res-texto { visibility: hidden; }
+#resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
+#resultado.ok .x { display: none; }
+#resultado.erro .v { display: none; }
+#resultado h2 { font-size: 28px; margin: 0; text-align: left; opacity: 0; transform: translateY(12px); }
+#res-texto { font-size: 16px; margin: 0 0 14px; min-height: 22px; max-width: 340px; opacity: 0; transform: translateY(12px); }
+#resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
+#resultado.mostrar #res-texto { animation: surgir .5s ease .75s forwards; }
 
-    /* Espaçamento e tamanhos padronizados */
-    body, button, input, textarea { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
-    .caixa { padding: 28px; }
-    h1 { margin: 0 0 6px; }
-    #seu-ip { margin: 0 0 12px !important; min-height: 16px; }
-    #carteira-area { margin-bottom: 20px !important; }
-    label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
-    input[type=number], input[type=text] { width: 100% !important; height: 50px; padding: 0 14px !important; font-size: 16px !important; border-radius: 10px !important; }
-    #bin, #cep { width: 45% !important; flex-shrink: 0; }
-    #area-bin > div, #area-cep > div { gap: 12px !important; }
-    #banco-info { min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; }
-    small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; }
-    #area-extrato label:not([for]) { display: flex; align-items: center; gap: 10px; margin: 14px 0 0 !important; font-weight: normal !important; line-height: 1.35; }
-    input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
-    .metodos { gap: 12px; }
-    .metodos button { height: 50px; padding: 0 12px; border-radius: 10px; }
-    #area-cartao { margin-top: 12px; padding: 14px; border-radius: 10px; }
-    #pagar { height: 52px; margin-top: 24px; padding: 0 14px; border-radius: 10px; }
-    #mensagem { margin-top: 14px; }
-    #pix-area { margin-top: 20px; }
-    #pix-codigo { height: auto; border-radius: 10px !important; padding: 10px !important; font-size: 12px !important; }
-    @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
+/* Score compacto */
+#risco { width: 280px; margin-top: 6px; padding: 12px 18px; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
+#risco.mostrar { opacity: 1; transform: none; }
+#resultado.sem-score #risco { display: none; }
+#risco svg { display: block; width: 160px; height: auto; margin: 0 auto; }
+.risco-titulo { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
+#risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
+.risco-linha { display: flex; align-items: center; justify-content: center; height: 40px; }
+#risco-numero { min-width: 52px; font-size: 32px; font-weight: bold; color: #333; text-align: center; transition: color .5s; }
+.selo { display: inline-flex; width: 28px; height: 28px; margin-right: 8px; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: bold; font-size: 16px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+.selo.pop { transform: scale(1); }
+#risco-rotulo { min-height: 20px; font-size: 14px; font-weight: bold; }
 
-    /* Visual minimalista: cartão branco com borda fina cinza, tudo arredondado e fluido */
-    .caixa { border: 1px solid var(--borda); border-radius: 24px; }
-    input[type=number], input[type=text] { border-radius: 999px !important; padding: 0 20px !important; border: 1px solid var(--borda) !important; background: var(--campo) !important; }
-    #area-cartao { border-radius: 999px; padding: 15px 20px; background: var(--campo); border: 1px solid var(--borda); }
-    .metodos button { border-radius: 999px; border: 1px solid var(--borda); }
-    .metodos button.ativo { border: 1px solid var(--texto); background: var(--campo); }
-    #pix-codigo { border-radius: 20px !important; }
-    #pagar { border-radius: 999px; }
-
-    /* Cartão da pontuação de risco (roleta) */
-    #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-    #risco.mostrar { opacity: 1; transform: none; }
-    #resultado #risco svg { width: 240px; height: auto; transform: none; transition: none; animation: none; }
-    .risco-titulo { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
-    #risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
-    .risco-linha { display: flex; align-items: center; justify-content: center; margin-top: 2px; }
-    #risco-numero { font-size: 44px; font-weight: bold; color: #333; transition: color .5s; min-width: 60px; text-align: center; }
-    .selo { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 20px; margin-right: 10px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
-    .selo.pop { transform: scale(1); }
-    #risco-rotulo { font-size: 15px; font-weight: bold; margin-top: 4px; }
-
-    /* Tela cheia de resultado: verde, laranja (processando) ou vermelha */
-    #resultado { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 1000; }
-    #resultado.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
-    #resultado.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    #resultado.espera #linha-titulo { display: none; }
-    #girando { display: none; width: 70px; height: 70px; border: 7px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
-    #resultado.espera #girando { display: none; }
-    #resultado.espera h2, #resultado.espera p { display: none; }
-    #repetir { display: none; margin-top: 28px; }
-    @keyframes aparecer { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-    .aparecer { animation: aparecer .55s cubic-bezier(.2,.8,.2,1) both; }
-    #repetir-botao:hover { background: #fff; color: #1e8449; }
-    #repetir-botao:active { transform: scale(.96); }
-    #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
-    #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
-    #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
-    .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
-    .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); transition: clip-path .7s cubic-bezier(.3,.6,.2,1); }
-    .camada.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
-    .camada.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    .camada.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
-    #resultado.mostrar { opacity: 1; pointer-events: auto; }
-    #resultado svg { width: 130px; height: 130px; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
-    #resultado.mostrar svg { transform: scale(1); }
-    #resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
-    #resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
-    #resultado.ok .x { display: none; }
-    #resultado.erro .v { display: none; }
-    #resultado h2 { font-size: 28px; margin: 22px 0 8px; opacity: 0; transform: translateY(12px); }
-    #resultado p { font-size: 16px; margin: 0; max-width: 340px; opacity: 0; transform: translateY(12px); }
-    #resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
-    #resultado.mostrar p { animation: surgir .5s ease .75s forwards; }
-    #resultado.erro.mostrar svg { animation: tremer .5s ease .7s; }
-    #linha-titulo { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 92vw; margin: 0 0 8px; }
-    #resultado #linha-titulo svg { width: 76px; height: 76px; flex-shrink: 0; }
-    #linha-titulo h2 { margin: 0; text-align: left; }
-    @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-    #resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
-    #res-botao, #repetir-botao { display: block; width: 280px; max-width: 100%; height: 52px; margin: 14px auto 0; padding: 0 14px; font-size: 17px; font-weight: bold; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
-    #res-botao:hover { background: #fff; color: #922b21; }
-    #resultado.ok #res-botao:hover { color: #1e8449; }
-    #res-botao:active { transform: scale(.96); }
-    .confete { position: fixed; top: -20px; width: 9px; height: 15px; z-index: 1001; animation: cair linear forwards; pointer-events: none; }
-
-    @keyframes subir { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
-    @keyframes girar { to { transform: rotate(360deg); } }
-    @keyframes tremer { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
-    @keyframes pulsar { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
-    @keyframes desenhar { to { stroke-dashoffset: 0; } }
-    @keyframes surgir { to { opacity: 1; transform: none; } }
-    @keyframes cair { to { transform: translateY(110vh) rotate(720deg); } }
-    @keyframes anel { to { opacity: 1; } }
-    #pagar { transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
-    #pagar[data-cor='espera'] { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
-    #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #e74c3c, #922b21); }
-    #pagar[data-cor]::after { opacity: 0 !important; }
-  </style>
+/* Cartão com as informações da transação: mesma largura e mesmo estilo do score */
+#info { width: 280px; margin-top: 12px; padding: 12px 18px 6px; text-align: left; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+#info.ver { opacity: 1; transform: none; }
+.info-titulo { margin-bottom: 4px; text-align: center; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; }
+.info-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; font-size: 13px; border-top: 1px solid #eee; }
+.info-linha span { flex-shrink: 0; color: #777; }
+.info-linha b { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: #333; }
+.info-linha img { height: 16px; width: auto; max-width: 40px; }
+/* Botões: o espaço fica reservado desde o início, só ganham opacidade */
+#acoes { width: 280px; margin-top: 12px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+#acoes.ver { opacity: 1; pointer-events: auto; }
+#acoes button { display: block; width: 100%; height: 48px; margin: 0 0 10px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+#acoes button:hover { background: #fff; color: #1e8449; }
+#resultado.erro #acoes button:hover { color: #922b21; }
+#acoes button:active { transform: scale(.96); }
+#acoes button.escondido { visibility: hidden; }
+.confete { position: fixed; z-index: 1001; width: 8px; height: 14px; pointer-events: none; will-change: transform, opacity; }
+@keyframes subir { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
+@keyframes tremer { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes pulsar { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+@keyframes desenhar { to { stroke-dashoffset: 0; } }
+@keyframes surgir { to { opacity: 1; transform: none; } }
+@keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes anel { to { opacity: 1; } }
+</style>
 </head>
 <body>
-  <button type='button' id='tema' title='Modo claro ou escuro'></button>
-  <div class='caixa'>
-    <h1>Pagamento</h1>
-    <p id='seu-ip' style='font-size:12px;color:#666;margin:0 0 8px;'></p>
-
-    <div id='carteira-area' style='display:none;margin-bottom:16px;'>
-      <div id='botao-carteira'></div>
-      <p style='text-align:center;color:#666;font-size:13px;margin:10px 0 0;'>ou pague com Pix ou cartão</p>
-    </div>
-
-    <label for='valor'>Valor (R$)</label>
-    <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
-
-    <label>Forma de pagamento</label>
-    <div class='metodos'>
-      <button type='button' id='btn-pix' class='ativo'>Pix</button>
-      <button type='button' id='btn-card'>Cartão</button>
-    </div>
-
-    <div id='area-cartao' style='display:none'></div>
-
-    <div id='area-bin' style='display:none'>
-      <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
-      <div style='display:flex;align-items:center;gap:12px;'>
-        <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000' style='width:45%;flex-shrink:0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
-        <div id='banco-info' style='flex:1;min-width:0;overflow:hidden;min-height:40px;font-size:15px;'></div>
-      </div>
-    </div>
-
-    <div id='area-cep' style='display:none'>
-      <label for='cep'>CEP do titular do cartão (opcional)</label>
-      <div style='display:flex;align-items:center;gap:12px;'>
-      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000' style='width:45%;flex-shrink:0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
-      <div id='cep-info' style='flex:1;min-width:0;overflow:hidden;min-height:40px;font-size:15px;'></div>
-      </div>
-    </div>
-
-    <div id='area-extrato' style='display:none'>
-      <label for='extrato'>Como quer que apareça no extrato do cartão</label>
-      <input type='text' id='extrato' maxlength='15' placeholder='Ex: MARIA LOJA' style='width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
-      <small style='color:#666'>Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
-
-      <label style='font-weight:normal;margin-top:16px;'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
-      <label style='font-weight:normal;margin-top:8px;'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
-    </div>
-
-    <button id='pagar'>Pagar com Pix</button>
-    <div id='mensagem'></div>
-
-    <div id='pix-area'>
-      <p>Escaneie o QR Code ou copie o código abaixo no app do seu banco:</p>
-      <img id='pix-qr' alt='QR Code Pix'>
-      <textarea id='pix-codigo' rows='3' readonly></textarea>
-      <p id='pix-status'>Aguardando pagamento...</p>
+<button type='button' id='tema' title='Modo claro ou escuro'></button>
+<div class='caixa'>
+  <h1>Pagamento</h1>
+  <p id='seu-ip'></p>
+  <div id='carteira-area' style='display:none'>
+    <div id='botao-carteira'></div>
+    <p>ou pague com Pix ou cartão</p>
+  </div>
+  <label for='valor'>Valor (R$)</label>
+  <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
+  <label>Forma de pagamento</label>
+  <div class='metodos'>
+    <button type='button' id='btn-pix' class='ativo'>Pix</button>
+    <button type='button' id='btn-card'>Cartão</button>
+  </div>
+  <div id='area-cartao' style='display:none'></div>
+  <div id='area-bin' style='display:none'>
+    <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
+    <div class='linha-campo'>
+      <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000'>
+      <div id='banco-info'></div>
     </div>
   </div>
+  <div id='area-cep' style='display:none'>
+    <label for='cep'>CEP do titular do cartão (opcional)</label>
+    <div class='linha-campo'>
+      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000'>
+      <div id='cep-info'></div>
+    </div>
+  </div>
+  <div id='area-extrato' style='display:none'>
+    <label for='extrato'>Como quer que apareça no extrato do cartão</label>
+    <input type='text' id='extrato' maxlength='15' placeholder='Ex: MARIA LOJA'>
+    <small>Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
+    <label class='opcao'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
+    <label class='opcao'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
+  </div>
+  <button id='pagar'>Pagar com Pix</button>
+  <div id='mensagem'></div>
+</div>
 
-  <!-- Tela cheia de resultado -->
-  <div id='resultado' class='ok'>
-    <div id='linha-titulo'>
+<!-- Janela do Pix -->
+<div id='pix-modal'>
+  <div class='pix-janela'>
+    <h3>Pague com Pix</h3>
+    <p id='pix-valor'></p>
+    <img id='pix-qr' alt='QR Code Pix'>
+    <textarea id='pix-codigo' rows='3' readonly></textarea>
+    <button type='button' id='pix-copiar'>Copiar código</button>
+    <p id='pix-status'>Aguardando pagamento...</p>
+    <button type='button' id='pix-cancelar'>Cancelar</button>
+  </div>
+</div>
+<!-- Tela cheia de resultado -->
+<div id='resultado' class='ok'>
+  <div id='linha-titulo'>
     <svg viewBox='0 0 120 120'>
       <circle cx='60' cy='60' r='54' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='6'/>
       <path class='traco v' pathLength='100' d='M36 62 L54 80 L86 44'/>
       <path class='traco x' pathLength='100' d='M40 40 L80 80'/>
       <path class='traco x' pathLength='100' d='M80 40 L40 80'/>
     </svg>
-    <div id='girando'></div>
     <h2 id='res-titulo'></h2>
-    </div>
-    <p id='res-texto'></p>
-    <div id='risco'>
-      <div class='risco-titulo'>Pontuação de risco</div>
-      <svg viewBox='0 0 200 120'>
-        <g id='risco-arcos'></g>
-        <g id='risco-ponteiro'>
-          <line x1='100' y1='100' x2='100' y2='34' stroke='#333' stroke-width='4' stroke-linecap='round'/>
-          <circle cx='100' cy='100' r='8' fill='#333'/>
-        </g>
-      </svg>
-      <div class='risco-linha'><span id='risco-selo' class='selo'></span><span id='risco-numero'>0</span></div>
-      <div id='risco-rotulo'></div>
-      <div id='risco-cep'></div>
-    </div>
-    <div id='repetir'>
-      
-      <button type='button' id='repetir-botao'>Repetir transação</button>
-    </div>
+  </div>
+  <p id='res-texto'></p>
+  <div id='risco'>
+    <div class='risco-titulo'>Pontuação de risco</div>
+    <svg viewBox='0 0 200 110'>
+      <g id='risco-arcos'></g>
+      <g id='risco-ponteiro'>
+        <line x1='100' y1='100' x2='100' y2='34' stroke='#333' stroke-width='4' stroke-linecap='round'/>
+        <circle cx='100' cy='100' r='8' fill='#333'/>
+      </g>
+    </svg>
+    <div class='risco-linha'><span id='risco-selo' class='selo'></span><span id='risco-numero'>0</span></div>
+    <div id='risco-rotulo'></div>
+  </div>
+  <div id='info'>
+    <div class='info-titulo'>Dados da transação</div>
+    <div class='info-linha'><span>Pagamento</span><b id='info-forma'>-</b></div>
+    <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
+    <div class='info-linha'><span>CEP</span><b id='info-cep'>-</b></div>
+    <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div>
+  </div>
+  <div id='acoes'>
+    <button type='button' id='repetir-botao'>Repetir transação</button>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
-  <script>
-    const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
-    if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no index.html.'); }
-    const stripe = Stripe(CHAVE_PUBLICAVEL);
-    const elements = stripe.elements();
-    const cartao = elements.create('card', { hidePostalCode: true });
-    cartao.mount('#area-cartao');
+</div>
 
-    // ---------- Modo claro / escuro ----------
-    function aplicarTema(t) {
-      document.documentElement.setAttribute('data-tema', t);
-      document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
-      try { cartao.update({ style: { base: { color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
-    }
-    // O tema segue o do aparelho, sozinho, e muda na hora se o aparelho mudar
-    const temaDoAparelho = window.matchMedia('(prefers-color-scheme: dark)');
-    aplicarTema(temaDoAparelho.matches ? 'escuro' : 'claro');
-    const aoMudarAparelho = function (e) { aplicarTema(e.matches ? 'escuro' : 'claro'); };
-    if (temaDoAparelho.addEventListener) temaDoAparelho.addEventListener('change', aoMudarAparelho);
-    else if (temaDoAparelho.addListener) temaDoAparelho.addListener(aoMudarAparelho);
-    document.getElementById('tema').onclick = function () {
-      aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
-      this.classList.remove('girando');
-      void this.offsetWidth;
-      this.classList.add('girando');
-      som.trocar();
-    };
+<script>
+const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
+if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no index.html.'); }
+const stripe = Stripe(CHAVE_PUBLICAVEL);
+const elements = stripe.elements();
+const cartao = elements.create('card', { hidePostalCode: true });
+cartao.mount('#area-cartao');
 
-    const msg = document.getElementById('mensagem');
+// ---------- Modo claro / escuro ----------
+function aplicarTema(t) {
+  document.documentElement.setAttribute('data-tema', t);
+  document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
+  try { cartao.update({ style: { base: { color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
+}
+const temaDoAparelho = window.matchMedia('(prefers-color-scheme: dark)');
+aplicarTema(temaDoAparelho.matches ? 'escuro' : 'claro');
+const aoMudarAparelho = function (e) { aplicarTema(e.matches ? 'escuro' : 'claro'); };
+if (temaDoAparelho.addEventListener) temaDoAparelho.addEventListener('change', aoMudarAparelho);
+else if (temaDoAparelho.addListener) temaDoAparelho.addListener(aoMudarAparelho);
+document.getElementById('tema').onclick = function () {
+  aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
+  this.classList.remove('girando');
+  void this.offsetWidth;
+  this.classList.add('girando');
+  som.trocar();
+};
+const msg = document.getElementById('mensagem');
 
-    // ---------- Sons (gerados pelo navegador, sem arquivos) ----------
-    let audio;
-    function contexto() {
-      try {
-        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-        if (audio.state === 'suspended') audio.resume();
-      } catch (e) {}
-      return audio;
-    }
-    function tom(freq, inicio, dur, tipo, vol) {
+// ---------- Sons (gerados pelo navegador, sem arquivos) ----------
+let audio;
+function contexto() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) {}
+  return audio;
+}
+function tom(freq, inicio, dur, tipo, vol) {
+  const a = contexto();
+  if (!a) return;
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.type = tipo || 'sine';
+  o.frequency.value = freq;
+  const t = a.currentTime + inicio;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(a.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+// estouro curto, feito de ruído que vai sumindo
+function estouro(inicio, vol) {
+  try {
+    const a = contexto();
+    if (!a) return;
+    const n = Math.floor(a.sampleRate * 0.25);
+    const buf = a.createBuffer(1, n, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource();
+    const g = a.createGain();
+    s.buffer = buf;
+    g.gain.value = vol || 0.2;
+    s.connect(g);
+    g.connect(a.destination);
+    s.start(a.currentTime + (inicio || 0));
+  } catch (e) {}
+}const som = {
+  clique() { tom(660, 0, 0.08, 'triangle', 0.08); },
+  trocar() { tom(520, 0, 0.07, 'triangle', 0.08); tom(780, 0.06, 0.09, 'triangle', 0.08); },
+  enviar() { tom(440, 0, 0.1, 'sine', 0.1); tom(587, 0.09, 0.12, 'sine', 0.1); },
+  tique() { tom(400, 0, 0.05, 'sine', 0.04); },
+  aviso() { tom(300, 0, 0.15, 'square', 0.06); },
+  sucesso() { [523, 659, 784, 1047].forEach((f, i) => tom(f, i * 0.12, 0.35, 'sine', 0.18)); },
+  erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); },
+  laranja() { tom(520, 0, 0.12, 'triangle', 0.12); tom(520, 0.16, 0.12, 'triangle', 0.12); tom(700, 0.32, 0.2, 'triangle', 0.12); },
+  whoosh() {
+    try {
       const a = contexto();
       if (!a) return;
       const o = a.createOscillator();
       const g = a.createGain();
-      o.type = tipo || 'sine';
-      o.frequency.value = freq;
-      const t = a.currentTime + inicio;
+      const t = a.currentTime;
+      o.type = 'sine';
+      o.frequency.setValueAtTime(200, t);
+      o.frequency.exponentialRampToValueAtTime(900, t + 0.6);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
       o.connect(g);
       g.connect(a.destination);
       o.start(t);
-      o.stop(t + dur + 0.05);
-    }
-    const som = {
-      clique() { tom(660, 0, 0.08, 'triangle', 0.08); },
-      trocar() { tom(520, 0, 0.07, 'triangle', 0.08); tom(780, 0.06, 0.09, 'triangle', 0.08); },
-      enviar() { tom(440, 0, 0.1, 'sine', 0.1); tom(587, 0.09, 0.12, 'sine', 0.1); },
-      tique() { tom(400, 0, 0.05, 'sine', 0.04); },
-      aviso() { tom(300, 0, 0.15, 'square', 0.06); },
-      sucesso() { [523, 659, 784, 1047].forEach((f, i) => tom(f, i * 0.12, 0.35, 'sine', 0.18)); },
-      erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); },
-      laranja() { tom(520, 0, 0.12, 'triangle', 0.12); tom(520, 0.16, 0.12, 'triangle', 0.12); tom(700, 0.32, 0.2, 'triangle', 0.12); },
-      whoosh() {
-        try {
-          const a = contexto();
-          if (!a) return;
-          const o = a.createOscillator();
-          const g = a.createGain();
-          const t = a.currentTime;
-          o.type = 'sine';
-          o.frequency.setValueAtTime(200, t);
-          o.frequency.exponentialRampToValueAtTime(900, t + 0.6);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.12, t + 0.1);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-          o.connect(g);
-          g.connect(a.destination);
-          o.start(t);
-          o.stop(t + 0.75);
-        } catch (e) {}
-      }
-    };
-    function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
+      o.stop(t + 0.75);
+    } catch (e) {}
+  }
+};
+function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
 
-    // ---------- Avisos, carregando e tela de resultado ----------
-    function avisar(texto) {
-      msg.textContent = texto;
-      msg.classList.remove('tremer');
-      void msg.offsetWidth;
-      msg.classList.add('tremer');
-      som.aviso();
-    }
+// ---------- Avisos e carregando ----------
+function avisar(texto) {
+  msg.textContent = texto;
+  msg.classList.remove('tremer');
+  void msg.offsetWidth;
+  msg.classList.add('tremer');
+  som.aviso();
+}
+const botaoPagar = document.getElementById('pagar');
+let tiqueTimer, soltarTimer;
+function carregando(ligado) {
+  clearInterval(tiqueTimer);
+  clearTimeout(soltarTimer);
+  if (ligado) {
+    botaoPagar.classList.add('carregando');
+    botaoPagar.disabled = true;
+    som.enviar();
+    tiqueTimer = setInterval(som.tique, 900);
+  } else {
+    soltarTimer = setTimeout(function () {
+      botaoPagar.classList.remove('carregando');
+      delete botaoPagar.dataset.cor;
+      botaoPagar.disabled = false;
+    }, 1000);
+  }
+}
 
-    let tiqueTimer, soltarTimer;
-    function carregando(ligado) {
-      clearInterval(tiqueTimer);
-      clearTimeout(soltarTimer);
-      if (ligado) {
-        botaoPagar.classList.add('carregando');
-        botaoPagar.disabled = true;
-        som.enviar();
-        tiqueTimer = setInterval(som.tique, 900);
-      } else {
-        // o botão só volta ao normal depois que a bola cobre a tela
-        soltarTimer = setTimeout(function () {
-          botaoPagar.classList.remove('carregando');
-          delete botaoPagar.dataset.cor;
-          botaoPagar.disabled = false;
-        }, 1000);
-      }
-    }
-
-    const tela = document.getElementById('resultado');
-    function confete() {
-      const cores = ['#fff', '#f1c40f', '#3498db', '#e91e63', '#9b59b6'];
-      for (let i = 0; i < 60; i++) {
+// ---------- Fogos de artifício: sobem de baixo, abrem em leque e caem ----------
+const tela = document.getElementById('resultado');
+function fogos() {
+  const cores = ['#ffffff', '#f1c40f', '#3498db', '#e91e63', '#9b59b6', '#ff7043'];
+  const rajadas = [{ x: 0.2, t: 0 }, { x: 0.8, t: 350 }, { x: 0.5, t: 700 }, { x: 0.35, t: 1100 }, { x: 0.65, t: 1100 }];
+  const gravidade = 1100;
+  rajadas.forEach(function (r) {
+    setTimeout(function () {
+      estouro(0, 0.18);
+      const baseX = r.x * window.innerWidth;
+      for (let i = 0; i < 34; i++) {
         const c = document.createElement('div');
         c.className = 'confete';
-        c.style.left = Math.random() * 100 + 'vw';
+        c.style.left = baseX + 'px';
+        c.style.top = window.innerHeight + 'px';
         c.style.background = cores[i % cores.length];
-        c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
-        c.style.animationDelay = (Math.random() * 0.5) + 's';
-        document.body.appendChild(c);
-        setTimeout(() => c.remove(), 4000);
-      }
-    }
-    // A cor nasce no botão que foi clicado e se expande até cobrir a tela toda
-    let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
-    function marcarOrigem(el) {
-      try {
-        const r = el.getBoundingClientRect();
-        origemX = r.left + r.width / 2;
-        origemY = r.top + r.height / 2;
-        origemR = (el === botaoPagar) ? 26 : 0;
-      } catch (e) {}
-    }
-    function explodir(classe) {
-      tela.style.setProperty('--ox', origemX + 'px');
-      tela.style.setProperty('--oy', origemY + 'px');
-      tela.style.setProperty('--r0', origemR + 'px');
-      origemR = 0;
-      if (botaoPagar.classList.contains('carregando')) botaoPagar.dataset.cor = classe;
-      const c = document.createElement('div');
-      c.className = 'camada ' + classe;
-      tela.appendChild(c);
-      void c.offsetWidth;
-      c.classList.add('abre');
-      som.whoosh();
-      setTimeout(function () {
-        tela.querySelectorAll('.camada').forEach(function (x) { if (x !== c) x.remove(); });
-      }, 800);
-    }
-    // Tela laranja: só o ponteiro "Calculando score" (o 3DS abre por cima)
-    function mostrarEspera(titulo, texto) {
-      carregando(false);
-      tela.className = 'espera';
-      void tela.offsetWidth;
-      document.getElementById('res-titulo').textContent = titulo;
-      document.getElementById('res-texto').textContent = texto || '';
-      document.getElementById('res-botao').style.display = 'none';
-      document.getElementById('repetir').style.display = 'none';
-      tela.classList.add('mostrar');
-      explodir('espera');
-      som.laranja();
-      abrirRoleta();
-    }
-    function mostrarResultado(ok, titulo, texto, manterRisco) {
-      carregando(false);
-      if (manterRisco) {
-        // vem da tela laranja: só troca a cor, sem piscar
-        tela.classList.remove('espera');
-        tela.classList.add(ok ? 'ok' : 'erro');
-      } else {
-        tela.className = ok ? 'ok' : 'erro';
-        document.getElementById('risco').classList.remove('mostrar');
-        document.getElementById('risco').style.display = 'none';
-      }
-      void tela.offsetWidth;
-      document.getElementById('res-titulo').textContent = titulo;
-      document.getElementById('res-texto').textContent = texto || '';
-      document.getElementById('res-botao').style.display = 'none';
-      document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
-      tela.classList.add('mostrar');
-      explodir(ok ? 'ok' : 'erro');
-      document.getElementById('repetir').style.display = 'none';
-      
-      
-      if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
-      else { som.erro(); vibrar([200, 80, 200]); }
-    }
-
-    // ---------- Pontuação de risco (roleta) ----------
-    let piAtual = '';
-    let segredoCartao = '';
-    const espera = ms => new Promise(r => setTimeout(r, ms));
-    const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
-    const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
-    const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
-
-    function ponto(v, raio) {
-      const t = Math.PI * (1 - v / 99);
-      return [100 + raio * Math.cos(t), 100 - raio * Math.sin(t)];
-    }
-    function arco(de, ate, cor) {
-      const a = ponto(de, 80), b = ponto(ate, 80);
-      return '<path d="M' + a[0] + ' ' + a[1] + ' A80 80 0 0 1 ' + b[0] + ' ' + b[1] + '" fill="none" stroke="' + cor + '" stroke-width="16"/>';
-    }
-    async function buscarRisco(id) {
-      try {
-        const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
-        if (!r.ok) return null;
-        const d = await r.json();
-        return d.nivel ? d : null;
-      } catch (e) { return null; }
-    }
-    // Consulta de novo a cada 1,5 s, até 12 s, até a Stripe devolver o nível de risco
-    async function esperarRisco(id, cancelado) {
-      const limite = Date.now() + 12000;
-      while (Date.now() < limite && !cancelado()) {
-        const d = await buscarRisco(id);
-        if (d && COR_RISCO[d.nivel]) return d;
-        await espera(1500);
-      }
-      return null;
-    }
-    function contar(el, alvo, mostrarNumero, dur) {
-      return new Promise(function (fim) {
-        const ini = performance.now();
-        let ultimo = -1;
-        function passo(agora) {
-          const p = Math.min((agora - ini) / dur, 1);
-          const v = Math.round(alvo * (1 - Math.pow(1 - p, 3)));
-          if (v !== ultimo) {
-            ultimo = v;
-            if (mostrarNumero) el.textContent = v;
-            if (v % 3 === 0) tom(500 + v * 6, 0, 0.04, 'square', 0.025);
-          }
-          if (p < 1) requestAnimationFrame(passo); else fim();
-        }
-        requestAnimationFrame(passo);
-      });
-    }
-    // Abre o cartão do score e deixa o ponteiro indo e voltando ("Calculando score")
-    let balancoTimer = null;
-    let roletaAberta = false;
-    function abrirRoleta() {
-      const caixa = document.getElementById('risco');
-      const ponteiro = document.getElementById('risco-ponteiro');
-      const numero = document.getElementById('risco-numero');
-      const selo = document.getElementById('risco-selo');
-      const rotulo = document.getElementById('risco-rotulo');
-      clearInterval(balancoTimer);
-      document.getElementById('risco-arcos').innerHTML =
-        arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
-      numero.style.display = 'none';
-      numero.style.color = '#333';
-      selo.className = 'selo';
-      selo.textContent = '';
-      selo.style.background = '#999';
-      rotulo.textContent = 'Calculando score';
-      rotulo.style.color = '#777';
-      document.getElementById('risco-cep').textContent = '';
-      ponteiro.style.transition = 'transform .9s ease-in-out';
-      ponteiro.style.transform = 'rotate(-90deg)';
-      void ponteiro.getBoundingClientRect();
-      caixa.style.display = 'block';
-      void caixa.offsetWidth;
-      caixa.classList.add('mostrar');
-      let lado = 1;
-      balancoTimer = setInterval(function () {
-        ponteiro.style.transform = 'rotate(' + (lado > 0 ? 70 : -70) + 'deg)';
-        lado = -lado;
-        tom(320 + Math.random() * 120, 0, 0.04, 'sine', 0.02);
-      }, 900);
-      setTimeout(function () { ponteiro.style.transform = 'rotate(70deg)'; lado = -1; }, 50);
-      roletaAberta = true;
-    }
-    async function mostrarRisco(id) {
-      const ponteiro = document.getElementById('risco-ponteiro');
-      const numero = document.getElementById('risco-numero');
-      const selo = document.getElementById('risco-selo');
-      const rotulo = document.getElementById('risco-rotulo');
-      if (!roletaAberta) abrirRoleta();
-      let procurando = true;
-      // 2) Espera a resposta da Stripe (até 12 segundos)
-      const dados = id ? await esperarRisco(id, function () { return !procurando; }) : null;
-      procurando = false;
-      clearInterval(balancoTimer);
-      roletaAberta = false;
-
-      // 3) Sem resposta: avisa que não foi possível
-      if (!dados) {
-        ponteiro.style.transition = 'transform 1s ease';
-        ponteiro.style.transform = 'rotate(-90deg)';
-        selo.style.background = '#999';
-        selo.textContent = '?';
-        selo.classList.add('pop');
-        rotulo.textContent = 'Não foi possível determinar o score';
-        rotulo.style.color = '#777';
-        tom(300, 0, 0.2, 'triangle', 0.08);
-        return false;
-      }
-
-      // 4) Com resposta: o ponteiro para no nível certo
-      const nivel = dados.nivel;
-      const cor = COR_RISCO[nivel];
-      const temNota = typeof dados.score === 'number';
-      const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
-
-      numero.style.display = temNota ? 'inline-block' : 'none';
-      numero.textContent = '0';
-      numero.style.color = '#333';
-      selo.className = 'selo';
-      selo.style.background = cor;
-      selo.textContent = SELO_RISCO[nivel];
-      document.getElementById('risco-rotulo').textContent = ROTULO_RISCO[nivel];
-      document.getElementById('risco-rotulo').style.color = cor;
-      const textosCep = { pass: 'CEP conferido pelo banco', fail: 'CEP não confere com o do banco', unavailable: 'Banco não informou o CEP', unchecked: 'CEP não verificado' };
-      document.getElementById('risco-cep').textContent = textosCep[dados.cep] || '';
-
-      ponteiro.style.transition = 'transform 2.2s cubic-bezier(.22,1.2,.36,1)';
-      ponteiro.style.transform = 'rotate(' + (-90 + alvo / 99 * 180) + 'deg)';
-      await contar(numero, alvo, temNota, 2200);
-
-      selo.classList.add('pop');
-      numero.style.color = cor;
-      if (nivel === 'normal') { tom(880, 0, 0.3, 'sine', 0.15); tom(1175, 0.12, 0.4, 'sine', 0.15); }
-      else if (nivel === 'elevated') { tom(440, 0, 0.25, 'triangle', 0.15); tom(440, 0.3, 0.25, 'triangle', 0.15); }
-      else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
-      return true;
-    }
-
-    async function finalizar(ok, titulo, texto) {
-      const id = piAtual;
-      piAtual = '';
-      // a cor final aparece na hora (com confete se aprovado) e o score segue calculando por cima
-      if (tela.classList.contains('espera')) {
-        mostrarResultado(ok, titulo, texto, true);
-      } else {
-        mostrarResultado(ok, titulo, texto, false);
-        abrirRoleta();
-      }
-      await mostrarRisco(id);
-      await espera(800);
-      revelarBotoes(ok);
-    }
-    function revelarBotoes(ok) {
-      const b = document.getElementById('res-botao');
-      b.style.display = 'block';
-      b.classList.remove('aparecer'); void b.offsetWidth; b.classList.add('aparecer');
-      if (ok && segredoCartao) {
-        const r = document.getElementById('repetir');
-        r.style.display = 'block';
-        r.classList.remove('aparecer'); void r.offsetWidth; r.classList.add('aparecer');
-      }
-    }
-    function aprovado(titulo, texto, reserva) {
-      finalizar(true, titulo, texto);
-    }
-    function recusado(texto) {
-      finalizar(false, 'Pagamento recusado', texto);
-    }
-    document.getElementById('res-botao').onclick = () => {
-      som.clique();
-      if (tela.classList.contains('ok')) { window.location.reload(); return; }
-      tela.classList.remove('mostrar');
-      setTimeout(function () {
-        tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
-        const r = document.getElementById('risco');
-        r.classList.remove('mostrar');
-        r.style.display = 'none';
-        roletaAberta = false;
-      }, 500);
-    };
-
-    // ---------- Pagar novamente (mesmo cartão, com autorização e 3DS se o banco pedir) ----------
-    const caixaRepetir = document.getElementById('repetir');
-    
-    const botaoRepetir = document.getElementById('repetir-botao');
-    
-    botaoRepetir.onclick = async () => {
-      if (!segredoCartao) return;
-      const segredo = segredoCartao;
-      marcarOrigem(botaoRepetir);
-      caixaRepetir.style.display = 'none';
-      mostrarEspera('Calculando score', '');
-      som.enviar();
-      try {
-        const r = await fetch('/api/pagar-de-novo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ clientSecret: segredo, autorizo: true })
-        });
-        const d = await r.json();
-        if (d.id) piAtual = d.id;
-        if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar de novo');
-        segredoCartao = d.clientSecret;
-        let status = d.status;
-        if (status === 'requires_action' || status === 'precisa_autenticar') {
-          const r3 = await stripe.confirmCardPayment(d.clientSecret, d.paymentMethod ? { payment_method: d.paymentMethod } : undefined);
-          if (r3.error) throw new Error(r3.error.message);
-          status = r3.paymentIntent.status;
-        }
-        const reservado = status === 'requires_capture';
-        aprovado(reservado ? 'Valor reservado!' : 'Pagamento aprovado!', reservado ? '' : '', reservado);
-      } catch (e) {
-        recusado(e.message);
-      }
-    };
-
-    // Mostra o IP do próprio cliente na tela
-    fetch('https://api.ipify.org?format=json')
-      .then(r => r.json())
-      .then(d => { document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
-      .catch(() => {});
-
-    let metodo = 'pix';
-
-    // Google Pay / Apple Pay: o botão só aparece se o aparelho suportar
-    const pedidoCarteira = stripe.paymentRequest({
-      country: 'BR',
-      currency: 'brl',
-      total: { label: 'Pagamento', amount: 100 },
-      requestPayerName: true,
-      requestPayerEmail: true,
-    });
-    const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
-
-    // As caixas de pré-autorização, 3DS e extrato também valem para Apple Pay e Google Pay,
-    // mas só aparecem quando a forma escolhida é cartão.
-    function mostrarOpcoesCartao(mostrar) {
-      document.getElementById('area-extrato').style.display = mostrar ? 'block' : 'none';
-    }
-    pedidoCarteira.canMakePayment().then(function (resultado) {
-      if (resultado) {
-        document.getElementById('carteira-area').style.display = 'block';
-        mostrarOpcoesCartao(metodo === 'card');
-        botaoCarteira.mount('#botao-carteira');
-      }
-    });
-
-    // Ao tocar no botão, usa o valor digitado
-    pedidoCarteira.on('cancel', function () {
-      // fechou a janela da carteira sem pagar: some a tela laranja
-      if (tela.classList.contains('espera') && !piAtual) {
-        tela.classList.remove('mostrar');
-        clearInterval(balancoTimer);
-        setTimeout(function () {
-          tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
-          const r = document.getElementById('risco');
-          r.classList.remove('mostrar');
-          r.style.display = 'none';
-          roletaAberta = false;
-        }, 500);
-      }
-    });
-    botaoCarteira.on('click', function (ev) {
-      const v = Number(document.getElementById('valor').value);
-      if (!v || v < 0.5) {
-        ev.preventDefault();
-        avisar('Digite um valor de pelo menos R$ 0,50.');
-        return;
-      }
-      som.clique();
-      marcarOrigem(document.getElementById('botao-carteira'));
-      pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
-      // a tela laranja abre na hora, por baixo da janela do Google Pay ou Apple Pay
-      mostrarEspera('Calculando score', '');
-    });
-
-    pedidoCarteira.on('paymentmethod', async function (ev) {
-      try {
-        const valor = document.getElementById('valor').value;
-        const reserva = document.getElementById('preautorizar').checked;
-        const r = await fetch('/api/criar-pagamento', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
-        });
-        const dados = await r.json();
-        piAtual = String(dados.clientSecret || '').split('_secret')[0];
-        segredoCartao = dados.clientSecret || '';
-        if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-
-        const res = await stripe.confirmCardPayment(
-          dados.clientSecret,
-          { payment_method: ev.paymentMethod.id },
-          { handleActions: false }
-        );
-        if (res.error) {
-          ev.complete('fail');
-          recusado(res.error.message);
-          return;
-        }
-        ev.complete('success');
-        if (res.paymentIntent.status === 'requires_action') {
-          if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
-          const r2 = await stripe.confirmCardPayment(dados.clientSecret);
-          if (r2.error) { recusado(r2.error.message); return; }
-        }
-        if (reserva) aprovado('Valor reservado!', '', true);
-        else aprovado('Pagamento aprovado!', '', false);
-      } catch (e) {
-        ev.complete('fail');
-        recusado(e.message);
-      }
-    });
-
-    const btnPix = document.getElementById('btn-pix');
-    const btnCard = document.getElementById('btn-card');
-    const areaCartao = document.getElementById('area-cartao');
-    const botaoPagar = document.getElementById('pagar');
-
-    function escolher(m) {
-      metodo = m;
-      btnPix.classList.toggle('ativo', m === 'pix');
-      btnCard.classList.toggle('ativo', m === 'card');
-      areaCartao.style.display = m === 'card' ? 'block' : 'none';
-      document.getElementById('area-extrato').style.display = m === 'card' ? 'block' : 'none';
-      document.getElementById('area-bin').style.display = m === 'card' ? 'block' : 'none';
-      document.getElementById('area-cep').style.display = m === 'card' ? 'block' : 'none';
-      botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
-      msg.textContent = '';
-    }
-    escolher('pix');
-
-    // Identifica o banco pelos 6 primeiros dígitos (nunca o cartão inteiro)
-    const campoBin = document.getElementById('bin');
-    const infoBanco = document.getElementById('banco-info');
-    let ultimoBin = '';
-    campoBin.addEventListener('input', async () => {
-      const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
-      campoBin.value = bin;
-      if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
-      if (bin === ultimoBin) return;
-      ultimoBin = bin;
-      infoBanco.textContent = 'Buscando...';
-      try {
-        const r = await fetch('/api/banco?bin=' + bin);
-        const d = await r.json();
-        infoBanco.textContent = '';
-        if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
-        if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
-        som.clique();
-        // Linha de cima: logo e nome do banco, lado a lado
-        const linhaBanco = document.createElement('div');
-        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;'; linhaBanco.title = d.banco;
-        if (d.logo) {
-          const img = document.createElement('img');
-          img.src = d.logo;
-          img.alt = d.banco;
-          img.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;'; img.title = d.banco;
-          linhaBanco.appendChild(img);
-        }
-        if (!d.logo) { const vazio = document.createElement('span'); vazio.style.cssText = 'width:22px;flex-shrink:0;'; linhaBanco.appendChild(vazio); }
-        const nome = document.createElement('span');
-        nome.textContent = d.banco;
-        nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
-        nome.title = d.banco;
-        linhaBanco.appendChild(nome);
-        infoBanco.appendChild(linhaBanco);
-
-        // Linha de baixo: bandeira e nome do país sede do banco
-        if (d.pais) {
-          const linhaPais = document.createElement('div');
-          linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-          linhaPais.style.display = 'flex'; linhaPais.style.alignItems = 'center'; linhaPais.style.gap = '8px'; linhaPais.title = d.pais;
-          const bandeira = document.createElement('span');
-          bandeira.textContent = d.paisEmoji || '';
-          bandeira.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;flex-shrink:0;';
-          const nomePais = document.createElement('span');
-          nomePais.textContent = d.pais;
-          nomePais.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          linhaPais.appendChild(bandeira);
-          linhaPais.appendChild(nomePais);
-          infoBanco.appendChild(linhaPais);
-        }
-      } catch (e) {
-        infoBanco.textContent = 'Não foi possível identificar';
-      }
-    });
-
-    // ---------- CEP: confere na base dos Correios (ViaCEP) e manda para a Stripe ----------
-    const campoCep = document.getElementById('cep');
-    const infoCep = document.getElementById('cep-info');
-    let cepNumeros = '';
-    let cepValido = false;
-    campoCep.addEventListener('input', async () => {
-      const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
-      campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
-      cepNumeros = n;
-      cepValido = false;
-      infoCep.className = '';
-      infoCep.textContent = '';
-      if (n.length < 8) return;
-      infoCep.textContent = 'Verificando...';
-      try {
-        const r = await fetch('https://viacep.com.br/ws/' + n + '/json/');
-        const d = await r.json();
-        if (n !== cepNumeros) return;
-        if (d.erro) { infoCep.className = 'cep-erro'; infoCep.textContent = 'CEP não encontrado'; som.aviso(); return; }
-        cepValido = true;
-        infoCep.className = 'cep-ok';
-        infoCep.textContent = '';
-        const nomeEstado = d.estado || d.uf;
-        // Uma linha só: bandeira do estado, cidade e sigla (igual à linha do banco)
-        const linhaCidade = document.createElement('div');
-        linhaCidade.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
-        linhaCidade.title = d.localidade + ', ' + nomeEstado;
-        const bandeiraUf = document.createElement('img');
-        bandeiraUf.src = 'https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg';
-        bandeiraUf.alt = d.uf;
-        bandeiraUf.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;';
-        bandeiraUf.onerror = function () { bandeiraUf.style.visibility = 'hidden'; };
-        const cidade = document.createElement('span');
-        cidade.textContent = d.localidade + ', ' + d.uf;
-        cidade.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;'; cidade.title = d.localidade + ', ' + nomeEstado;
-        linhaCidade.appendChild(bandeiraUf);
-        linhaCidade.appendChild(cidade);
-        infoCep.appendChild(linhaCidade);
-        som.clique();
-      } catch (e) {
-        infoCep.className = 'cep-erro';
-        infoCep.textContent = 'Não foi possível verificar o CEP';
-      }
-    });
-
-    btnPix.onclick = () => { som.trocar(); escolher('pix'); };
-    btnCard.onclick = () => { som.trocar(); escolher('card'); };
-    document.getElementById('preautorizar').onchange = () => som.clique();
-    document.getElementById('pedir3ds').onchange = () => som.clique();
-
-    botaoPagar.onclick = async () => {
-      contexto();
-      msg.textContent = '';
-      const valor = document.getElementById('valor').value;
-      if (!valor || Number(valor) < 0.5) {
-        avisar('Digite um valor de pelo menos R$ 0,50.');
-        return;
-      }
-      const reserva = document.getElementById('preautorizar').checked;
-      // CEP é opcional: se estiver preenchido pela metade ou errado, avisa; se estiver vazio, segue normal
-      if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) {
-        avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.');
-        return;
-      }
-      marcarOrigem(botaoPagar);
-      carregando(true);
-
-      try {
-        const r = await fetch('/api/criar-pagamento', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
-        });
-        const dados = await r.json();
-        piAtual = String(dados.clientSecret || '').split('_secret')[0];
-        segredoCartao = metodo === 'card' ? (dados.clientSecret || '') : '';
-        if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-
-        if (metodo === 'card') {
-          const res = await stripe.confirmCardPayment(dados.clientSecret, {
-            payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} }
-          }, {
-            handleActions: false
+        const ang = (-90 + (Math.random() - 0.5) * 80) * Math.PI / 180;
+        const vel = 650 + Math.random() * 650;
+        const vx = Math.cos(ang) * vel;
+        const vy = Math.sin(ang) * vel;
+        const dur = 2.2 + Math.random() * 0.9;
+        const giro = (Math.random() - 0.5) * 1400;
+        const quadros = [];
+        for (let k = 0; k <= 16; k++) {
+          const p = k / 16;
+          const s = p * dur;
+          quadros.push({
+            transform: 'translate(' + (vx * s) + 'px,' + (vy * s + 0.5 * gravidade * s * s) + 'px) rotate(' + (giro * p) + 'deg)',
+            opacity: p > 0.8 ? 1 - (p - 0.8) * 5 : 1
           });
-          if (res.error) throw new Error(res.error.message);
-          let st = res.paymentIntent.status;
-          if (st === 'requires_action') {
-            mostrarEspera('Calculando score', '');
-            const r3 = await stripe.confirmCardPayment(dados.clientSecret);
-            if (r3.error) throw new Error(r3.error.message);
-            st = r3.paymentIntent.status;
-          }
-          if (st === 'requires_capture') aprovado('Valor reservado!', '', true);
-          else aprovado('Pagamento aprovado!', '', false);
-        } else {
-          const res = await stripe.confirmPixPayment(dados.clientSecret, {
-            payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } }
-          }, { handleActions: false });
-          if (res.error) throw new Error(res.error.message);
-
-          const acao = res.paymentIntent.next_action.pix_display_qr_code;
-          document.getElementById('pix-qr').src = acao.image_url_png;
-          document.getElementById('pix-codigo').value = acao.data;
-          document.getElementById('pix-area').style.display = 'block';
-          carregando(false);
-          som.sucesso();
-          aguardarPix(dados.clientSecret);
         }
-      } catch (e) {
-        recusado(e.message);
+        document.body.appendChild(c);
+        const an = c.animate(quadros, { duration: dur * 1000, easing: 'linear', fill: 'forwards' });
+        an.onfinish = function () { c.remove(); };
       }
-    };
+    }, r.t);
+  });
+}
 
-    async function aguardarPix(clientSecret) {
-      const status = document.getElementById('pix-status');
-      const timer = setInterval(async () => {
-        const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
-        if (paymentIntent.status === 'succeeded') {
-          clearInterval(timer);
-          aprovado('Pix recebido!', 'Pagamento confirmado.', false);
-        } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
-          clearInterval(timer);
-          status.textContent = 'Pix expirado. Gere um novo pagamento.';
-          recusado('O Pix expirou. Gere um novo pagamento.');
-        }
-      }, 3000);
+// ---------- Cor que nasce no botão e cobre a tela ----------
+let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
+function marcarOrigem(el) {
+  try {
+    const r = el.getBoundingClientRect();
+    origemX = r.left + r.width / 2;
+    origemY = r.top + r.height / 2;
+    origemR = (el === botaoPagar) ? 26 : 0;
+  } catch (e) {}
+}
+function explodir(classe) {
+  tela.style.setProperty('--ox', origemX + 'px');
+  tela.style.setProperty('--oy', origemY + 'px');
+  tela.style.setProperty('--r0', origemR + 'px');
+  origemR = 0;
+  if (botaoPagar.classList.contains('carregando')) botaoPagar.dataset.cor = classe;
+  const c = document.createElement('div');
+  c.className = 'camada ' + classe;
+  tela.appendChild(c);
+  void c.offsetWidth;
+  c.classList.add('abre');
+  som.whoosh();
+  setTimeout(function () {
+    tela.querySelectorAll('.camada').forEach(function (x) { if (x !== c) x.remove(); });
+  }, 800);
+}
+let piAtual = '';
+let segredoCartao = '';
+let ultimoMetodo = 'pix';
+let ultimoValor = '';
+let meuIp = '';
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const elInfo = document.getElementById('info');
+const elAcoes = document.getElementById('acoes');
+const elRisco = document.getElementById('risco');
+
+function mostrarEspera(titulo, texto) {
+  carregando(false);
+  tela.className = 'espera';
+  void tela.offsetWidth;
+  document.getElementById('res-titulo').textContent = titulo;
+  document.getElementById('res-texto').textContent = texto || '';
+  elInfo.classList.remove('ver');
+  elAcoes.classList.remove('ver');
+  tela.classList.add('mostrar');
+  explodir('espera');
+  som.laranja();
+  abrirRoleta();
+}
+function mostrarResultado(ok, titulo, texto, manterRisco, semScore) {
+  carregando(false);
+  if (manterRisco) {
+    tela.classList.remove('espera');
+    tela.classList.add(ok ? 'ok' : 'erro');
+  } else {
+    tela.className = ok ? 'ok' : 'erro';
+    elRisco.classList.remove('mostrar');
+  }
+  tela.classList.toggle('sem-score', !!semScore);
+  void tela.offsetWidth;
+  document.getElementById('res-titulo').textContent = titulo;
+  document.getElementById('res-texto').textContent = texto || '';
+  elInfo.classList.remove('ver');
+  elAcoes.classList.remove('ver');
+  tela.classList.add('mostrar');
+  explodir(ok ? 'ok' : 'erro');
+  if (ok) { som.sucesso(); vibrar([60, 40, 60]); fogos(); }
+  else { som.erro(); vibrar([200, 80, 200]); }
+}
+function fecharResultado() {
+  tela.classList.remove('mostrar');
+  clearInterval(balancoTimer);
+  setTimeout(function () {
+    tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
+    elRisco.classList.remove('mostrar');
+    elInfo.classList.remove('ver');
+    elAcoes.classList.remove('ver');
+    roletaAberta = false;
+  }, 500);
+}
+
+// ---------- Pontuação de risco (roleta) ----------
+const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
+const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
+const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
+function ponto(v, raio) {
+  const t = Math.PI * (1 - v / 99);
+  return [100 + raio * Math.cos(t), 100 - raio * Math.sin(t)];
+}
+function arco(de, ate, cor) {
+  const a = ponto(de, 80), b = ponto(ate, 80);
+  return '<path d=\'M' + a[0] + ' ' + a[1] + ' A80 80 0 0 1 ' + b[0] + ' ' + b[1] + '\' fill=\'none\' stroke=\'' + cor + '\' stroke-width=\'16\'/>';
+}
+async function buscarRisco(id) {
+  try {
+    const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d.nivel ? d : null;
+  } catch (e) { return null; }
+}
+async function esperarRisco(id, cancelado) {
+  const limite = Date.now() + 12000;
+  while (Date.now() < limite && !cancelado()) {
+    const d = await buscarRisco(id);
+    if (d && COR_RISCO[d.nivel]) return d;
+    await espera(1500);
+  }
+  return null;
+}
+function contar(el, alvo, mostrarNumero, dur) {
+  return new Promise(function (fim) {
+    const ini = performance.now();
+    let ultimo = -1;
+    function passo(agora) {
+      const p = Math.min((agora - ini) / dur, 1);
+      const v = Math.round(alvo * (1 - Math.pow(1 - p, 3)));
+      if (v !== ultimo) {
+        ultimo = v;
+        if (mostrarNumero) el.textContent = v;
+        if (v % 3 === 0) tom(500 + v * 6, 0, 0.04, 'square', 0.025);
+      }
+      if (p < 1) requestAnimationFrame(passo); else fim();
     }
-  </script>
+    requestAnimationFrame(passo);
+  });
+}
+let balancoTimer = null;
+let roletaAberta = false;
+function abrirRoleta() {
+  const ponteiro = document.getElementById('risco-ponteiro');
+  const numero = document.getElementById('risco-numero');
+  const selo = document.getElementById('risco-selo');
+  const rotulo = document.getElementById('risco-rotulo');
+  clearInterval(balancoTimer);
+  document.getElementById('risco-arcos').innerHTML = arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
+  numero.style.visibility = 'hidden';
+  numero.textContent = '0';
+  numero.style.color = '#333';
+  selo.className = 'selo';
+  selo.textContent = '';
+  selo.style.background = '#999';
+  rotulo.textContent = 'Calculando score';
+  rotulo.style.color = '#777';
+  ponteiro.style.transition = 'transform .9s ease-in-out';
+  ponteiro.style.transform = 'rotate(-90deg)';
+  void ponteiro.getBoundingClientRect();
+  void elRisco.offsetWidth;
+  elRisco.classList.add('mostrar');
+  let lado = 1;
+  balancoTimer = setInterval(function () {
+    ponteiro.style.transform = 'rotate(' + (lado > 0 ? 70 : -70) + 'deg)';
+    lado = -lado;
+    tom(320 + Math.random() * 120, 0, 0.04, 'sine', 0.02);
+  }, 900);
+  setTimeout(function () { ponteiro.style.transform = 'rotate(70deg)'; lado = -1; }, 50);
+  roletaAberta = true;
+}
+async function mostrarRisco(id) {
+  const ponteiro = document.getElementById('risco-ponteiro');
+  const numero = document.getElementById('risco-numero');
+  const selo = document.getElementById('risco-selo');
+  const rotulo = document.getElementById('risco-rotulo');
+  if (!roletaAberta) abrirRoleta();
+  let procurando = true;
+  const dados = id ? await esperarRisco(id, function () { return !procurando; }) : null;
+  procurando = false;
+  clearInterval(balancoTimer);
+  roletaAberta = false;
+  if (!dados) {
+    ponteiro.style.transition = 'transform 1s ease';
+    ponteiro.style.transform = 'rotate(-90deg)';
+    selo.style.background = '#999';
+    selo.textContent = '?';
+    selo.classList.add('pop');
+    rotulo.textContent = 'Não foi possível determinar o score';
+    rotulo.style.color = '#777';
+    tom(300, 0, 0.2, 'triangle', 0.08);
+    return null;
+  }
+  const nivel = dados.nivel;
+  const cor = COR_RISCO[nivel];
+  const temNota = typeof dados.score === 'number';
+  const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
+  numero.style.visibility = temNota ? 'visible' : 'hidden';
+  numero.textContent = '0';
+  numero.style.color = '#333';
+  selo.className = 'selo';
+  selo.style.background = cor;
+  selo.textContent = SELO_RISCO[nivel];
+  rotulo.textContent = ROTULO_RISCO[nivel];
+  rotulo.style.color = cor;
+  ponteiro.style.transition = 'transform 2.2s cubic-bezier(.22,1.2,.36,1)';
+  ponteiro.style.transform = 'rotate(' + (-90 + alvo / 99 * 180) + 'deg)';
+  await contar(numero, alvo, temNota, 2200);
+  selo.classList.add('pop');
+  numero.style.color = cor;
+  if (nivel === 'normal') { tom(880, 0, 0.3, 'sine', 0.15); tom(1175, 0.12, 0.4, 'sine', 0.15); }
+  else if (nivel === 'elevated') { tom(440, 0, 0.25, 'triangle', 0.15); tom(440, 0.3, 0.25, 'triangle', 0.15); }
+  else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
+  return dados;
+}
+
+// ---------- Cartão com as informações da transação ----------
+const LOGOS = {
+  apple_pay: ['applepay', 'Apple Pay'], google_pay: ['googlepay', 'Google Pay'], pix: ['pix', 'Pix'],
+  visa: ['visa', 'Visa'], mastercard: ['mastercard', 'Mastercard'], amex: ['americanexpress', 'American Express'],
+  discover: ['discover', 'Discover'], jcb: ['jcb', 'JCB'], unionpay: ['unionpay', 'UnionPay']
+};
+function preencherForma(chave, textoBandeira) {
+  const el = document.getElementById('info-forma');
+  el.textContent = '';
+  const item = LOGOS[chave];
+  if (item) {
+    const img = document.createElement('img');
+    img.src = 'https://cdn.simpleicons.org/' + item[0];
+    img.alt = item[1];
+    img.onerror = function () { img.remove(); };
+    el.appendChild(img);
+    el.appendChild(document.createTextNode(item[1]));
+  } else {
+    el.textContent = textoBandeira || 'Cartão';
+  }
+}
+function preencherInfo(dados, forma) {
+  dados = dados || {};
+  if (forma === 'pix') {
+    preencherForma('pix');
+  } else if (dados.carteira === 'apple_pay' || dados.carteira === 'google_pay') {
+    preencherForma(dados.carteira);
+  } else if (dados.bandeira) {
+    preencherForma(dados.bandeira, dados.bandeira.charAt(0).toUpperCase() + dados.bandeira.slice(1));
+  } else {
+    preencherForma('', 'Cartão');
+  }
+  document.getElementById('info-final').textContent = (forma !== 'pix' && dados.final) ? '•••• ' + dados.final : '-';
+  const textosCep = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
+  const cepBruto = forma === 'pix' ? '' : (dados.cepInformado || cepNumeros || '');
+  const cepSo = String(cepBruto).split('-').join('');
+  const cepFmt = cepSo.length === 8 ? cepSo.slice(0, 5) + '-' + cepSo.slice(5) : cepSo;
+  document.getElementById('info-cep').textContent = cepFmt ? cepFmt + (textosCep[dados.cep] ? ' · ' + textosCep[dados.cep] : '') : '-';
+  document.getElementById('info-ip').textContent = meuIp || '-';
+  elInfo.classList.add('ver');
+}
+
+async function finalizar(ok, titulo, texto, opcoes) {
+  const semScore = !!(opcoes && opcoes.semScore);
+  const id = piAtual;
+  piAtual = '';
+  if (semScore) {
+    mostrarResultado(ok, titulo, texto, false, true);
+    await espera(900);
+    preencherInfo({}, 'pix');
+    await espera(500);
+    revelarBotoes(ok);
+    return;
+  }
+  if (tela.classList.contains('espera')) {
+    mostrarResultado(ok, titulo, texto, true, false);
+  } else {
+    mostrarResultado(ok, titulo, texto, false, false);
+    abrirRoleta();
+  }
+  const dados = await mostrarRisco(id);
+  preencherInfo(dados, ultimoMetodo);
+  await espera(700);
+  revelarBotoes(ok);
+}
+function revelarBotoes(ok) {
+  document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
+  const rep = document.getElementById('repetir-botao');
+  rep.classList.toggle('escondido', !(ok && (segredoCartao || ultimoMetodo === 'pix')));
+  elAcoes.classList.add('ver');
+}
+function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
+function recusado(texto) { finalizar(false, 'Pagamento recusado', texto); }
+function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
+function recusadoPix(texto) { finalizar(false, 'Pix não concluído', texto, { semScore: true }); }
+
+document.getElementById('res-botao').onclick = () => {
+  som.clique();
+  if (tela.classList.contains('ok')) { window.location.reload(); return; }
+  fecharResultado();
+};
+
+// ---------- Repetir a transação ----------
+const botaoRepetir = document.getElementById('repetir-botao');
+botaoRepetir.onclick = async () => {
+  som.clique();
+  if (ultimoMetodo === 'pix') {
+    marcarOrigem(botaoRepetir);
+    fecharResultado();
+    setTimeout(function () { iniciarPix(ultimoValor); }, 650);
+    return;
+  }
+  if (!segredoCartao) return;
+  const segredo = segredoCartao;
+  marcarOrigem(botaoRepetir);
+  elAcoes.classList.remove('ver');
+  mostrarEspera('Calculando score', '');
+  som.enviar();
+  try {
+    const r = await fetch('/api/pagar-de-novo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientSecret: segredo, autorizo: true })
+    });
+    const d = await r.json();
+    if (d.id) piAtual = d.id;
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar de novo');
+    segredoCartao = d.clientSecret;
+    let status = d.status;
+    if (status === 'requires_action' || status === 'precisa_autenticar') {
+      const r3 = await stripe.confirmCardPayment(d.clientSecret, d.paymentMethod ? { payment_method: d.paymentMethod } : undefined);
+      if (r3.error) throw new Error(r3.error.message);
+      status = r3.paymentIntent.status;
+    }
+    aprovado(status === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
+  } catch (e) {
+    recusado(e.message);
+  }
+};
+// ---------- IP do cliente ----------
+fetch('https://api.ipify.org?format=json')
+  .then(r => r.json())
+  .then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
+  .catch(() => {});
+
+let metodo = 'pix';
+const btnPix = document.getElementById('btn-pix');
+const btnCard = document.getElementById('btn-card');
+const areaCartao = document.getElementById('area-cartao');
+function escolher(m) {
+  metodo = m;
+  btnPix.classList.toggle('ativo', m === 'pix');
+  btnCard.classList.toggle('ativo', m === 'card');
+  const d = m === 'card' ? 'block' : 'none';
+  areaCartao.style.display = d;
+  document.getElementById('area-extrato').style.display = d;
+  document.getElementById('area-bin').style.display = d;
+  document.getElementById('area-cep').style.display = d;
+  botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
+  msg.textContent = '';
+}
+escolher('pix');
+btnPix.onclick = () => { som.trocar(); escolher('pix'); };
+btnCard.onclick = () => { som.trocar(); escolher('card'); };
+document.getElementById('preautorizar').onchange = () => som.clique();
+document.getElementById('pedir3ds').onchange = () => som.clique();
+
+// ---------- Google Pay / Apple Pay ----------
+const pedidoCarteira = stripe.paymentRequest({ country: 'BR', currency: 'brl', total: { label: 'Pagamento', amount: 100 }, requestPayerName: true, requestPayerEmail: true });
+const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
+pedidoCarteira.canMakePayment().then(function (resultado) {
+  if (resultado) {
+    document.getElementById('carteira-area').style.display = 'block';
+    botaoCarteira.mount('#botao-carteira');
+  }
+});
+pedidoCarteira.on('cancel', function () {
+  if (tela.classList.contains('espera') && !piAtual) fecharResultado();
+});
+botaoCarteira.on('click', function (ev) {
+  const v = Number(document.getElementById('valor').value);
+  if (!v || v < 0.5) { ev.preventDefault(); avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
+  som.clique();
+  ultimoMetodo = 'card';
+  ultimoValor = String(v);
+  marcarOrigem(document.getElementById('botao-carteira'));
+  pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
+  mostrarEspera('Calculando score', '');
+});
+pedidoCarteira.on('paymentmethod', async function (ev) {
+  try {
+    const valor = document.getElementById('valor').value;
+    const reserva = document.getElementById('preautorizar').checked;
+    const r = await fetch('/api/criar-pagamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
+    });
+    const dados = await r.json();
+    piAtual = String(dados.clientSecret || '').split('_secret')[0];
+    segredoCartao = dados.clientSecret || '';
+    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
+    const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: false });
+    if (res.error) { ev.complete('fail'); recusado(res.error.message); return; }
+    ev.complete('success');
+    if (res.paymentIntent.status === 'requires_action') {
+      if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
+      const r2 = await stripe.confirmCardPayment(dados.clientSecret);
+      if (r2.error) { recusado(r2.error.message); return; }
+    }
+    aprovado(reserva ? 'Valor reservado!' : 'Pagamento aprovado!', '');
+  } catch (e) {
+    ev.complete('fail');
+    recusado(e.message);
+  }
+});
+
+// ---------- Banco pelos 6 primeiros dígitos ----------
+function linhaIcone(src, emoji, texto) {
+  const l = document.createElement('div');
+  l.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;color:var(--texto);font-size:14px;';
+  l.title = texto;
+  const ic = document.createElement('span');
+  ic.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;line-height:1;';
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = texto;
+    img.style.cssText = 'width:22px;height:20px;object-fit:contain;';
+    img.onerror = function () { img.style.visibility = 'hidden'; };
+    ic.appendChild(img);
+  } else if (emoji) { ic.textContent = emoji; }
+  const t = document.createElement('span');
+  t.textContent = texto;
+  t.style.cssText = 'min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  l.appendChild(ic);
+  l.appendChild(t);
+  return l;
+}
+const campoBin = document.getElementById('bin');
+const infoBanco = document.getElementById('banco-info');
+let ultimoBin = '';
+campoBin.addEventListener('input', async () => {
+  const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
+  campoBin.value = bin;
+  if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
+  if (bin === ultimoBin) return;
+  ultimoBin = bin;
+  infoBanco.textContent = 'Buscando...';
+  try {
+    const r = await fetch('/api/banco?bin=' + bin);
+    const d = await r.json();
+    infoBanco.textContent = '';
+    if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
+    if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
+    som.clique();
+    infoBanco.appendChild(linhaIcone(d.logo, '', d.banco));
+    if (d.pais) infoBanco.appendChild(linhaIcone('', d.paisEmoji || '', d.pais));
+  } catch (e) {
+    infoBanco.textContent = 'Não foi possível identificar';
+  }
+});
+
+// ---------- CEP (ViaCEP) ----------
+const campoCep = document.getElementById('cep');
+const infoCep = document.getElementById('cep-info');
+let cepNumeros = '';
+let cepValido = false;
+campoCep.addEventListener('input', async () => {
+  const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
+  campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
+  cepNumeros = n;
+  cepValido = false;
+  infoCep.className = '';
+  infoCep.textContent = '';
+  if (n.length < 8) return;
+  infoCep.textContent = 'Verificando...';
+  try {
+    const r = await fetch('https://viacep.com.br/ws/' + n + '/json/');
+    const d = await r.json();
+    if (n !== cepNumeros) return;
+    if (d.erro) { infoCep.className = 'cep-erro'; infoCep.textContent = 'CEP não encontrado'; som.aviso(); return; }
+    cepValido = true;
+    infoCep.className = 'cep-ok';
+    infoCep.textContent = '';
+    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
+    som.clique();
+  } catch (e) {
+    infoCep.className = 'cep-erro';
+    infoCep.textContent = 'Não foi possível verificar o CEP';
+  }
+});
+
+// ---------- Janela do Pix ----------
+const modalPix = document.getElementById('pix-modal');
+let pixTimer = null;
+function abrirPix(valor) {
+  document.getElementById('pix-valor').textContent = 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
+  document.getElementById('pix-status').textContent = 'Aguardando pagamento...';
+  modalPix.classList.add('aberto');
+  som.sucesso();
+}
+function fecharPix() {
+  clearInterval(pixTimer);
+  modalPix.classList.remove('aberto');
+}
+document.getElementById('pix-cancelar').onclick = () => { som.clique(); fecharPix(); piAtual = ''; };
+document.getElementById('pix-copiar').onclick = function () {
+  const campo = document.getElementById('pix-codigo');
+  const botao = this;
+  som.clique();
+  try {
+    if (navigator.clipboard) navigator.clipboard.writeText(campo.value);
+    else { campo.select(); document.execCommand('copy'); }
+  } catch (e) { campo.select(); document.execCommand('copy'); }
+  botao.textContent = 'Copiado!';
+  setTimeout(function () { botao.textContent = 'Copiar código'; }, 1600);
+};
+function aguardarPix(clientSecret) {
+  clearInterval(pixTimer);
+  pixTimer = setInterval(async () => {
+    const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
+    if (paymentIntent.status === 'succeeded') {
+      marcarOrigem(document.querySelector('.pix-janela'));
+      fecharPix();
+      setTimeout(aprovadoPix, 300);
+    } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
+      marcarOrigem(document.querySelector('.pix-janela'));
+      fecharPix();
+      setTimeout(function () { recusadoPix('O Pix expirou. Gere um novo pagamento.'); }, 300);
+    }
+  }, 3000);
+}
+async function iniciarPix(valor) {
+  ultimoMetodo = 'pix';
+  ultimoValor = String(valor);
+  segredoCartao = '';
+  carregando(true);
+  try {
+    const r = await fetch('/api/criar-pagamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valor, metodo: 'pix', extrato: '', preautorizar: false, pedir3ds: false })
+    });
+    const dados = await r.json();
+    piAtual = String(dados.clientSecret || '').split('_secret')[0];
+    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
+    const res = await stripe.confirmPixPayment(dados.clientSecret, { payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } } }, { handleActions: false });
+    if (res.error) throw new Error(res.error.message);
+    const acao = res.paymentIntent.next_action.pix_display_qr_code;
+    document.getElementById('pix-qr').src = acao.image_url_png;
+    document.getElementById('pix-codigo').value = acao.data;
+    carregando(false);
+    abrirPix(valor);
+    aguardarPix(dados.clientSecret);
+  } catch (e) {
+    recusadoPix(e.message);
+  }
+}
+
+// ---------- Botão de pagar ----------
+botaoPagar.onclick = async () => {
+  contexto();
+  msg.textContent = '';
+  const valor = document.getElementById('valor').value;
+  if (!valor || Number(valor) < 0.5) { avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
+  const reserva = document.getElementById('preautorizar').checked;
+  if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) {
+    avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.');
+    return;
+  }
+  marcarOrigem(botaoPagar);
+  if (metodo === 'pix') { iniciarPix(valor); return; }
+  ultimoMetodo = 'card';
+  ultimoValor = String(valor);
+  carregando(true);
+  try {
+    const r = await fetch('/api/criar-pagamento', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
+    });
+    const dados = await r.json();
+    piAtual = String(dados.clientSecret || '').split('_secret')[0];
+    segredoCartao = dados.clientSecret || '';
+    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
+    const res = await stripe.confirmCardPayment(dados.clientSecret, {
+      payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} }
+    }, { handleActions: false });
+    if (res.error) throw new Error(res.error.message);
+    let st = res.paymentIntent.status;
+    if (st === 'requires_action') {
+      mostrarEspera('Calculando score', '');
+      const r3 = await stripe.confirmCardPayment(dados.clientSecret);
+      if (r3.error) throw new Error(r3.error.message);
+      st = r3.paymentIntent.status;
+    }
+    aprovado(st === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
+  } catch (e) {
+    recusado(e.message);
+  }
+};
+</script>
 </body>
 </html>
