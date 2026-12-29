@@ -151,6 +151,37 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .status-ic { width: 16px; height: 16px; flex-shrink: 0; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
 .status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
 @keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
+/* Pix: fundo laranja e janela de vidro translúcido */
+#pix-modal { background: radial-gradient(circle at center, #f5a623, #b9770e); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pix-janela { color: #fff; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 20px 60px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.55); }
+#pix-valor, #pix-status { color: rgba(255,255,255,.92); }
+#pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
+#pix-codigo { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4); }
+#pix-copiar { color: #8a5a0b; background: rgba(255,255,255,.92); border: 0; }
+#pix-cancelar { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.5); }
+/* Modo escuro: caixas e cores em tons escuros */
+[data-tema='escuro'] #risco, [data-tema='escuro'] #info { color: #f5f5f5; background: rgba(20,20,20,.9); border: 1px solid #2e2e2e; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+[data-tema='escuro'] .risco-titulo, [data-tema='escuro'] .info-titulo, [data-tema='escuro'] .info-linha span { color: #9a9a9a; }
+[data-tema='escuro'] #risco-numero, [data-tema='escuro'] .info-linha b { color: #f5f5f5; }
+[data-tema='escuro'] .info-linha { border-top-color: #2e2e2e; }
+[data-tema='escuro'] #info-motivo { color: #ff7b6e; }
+[data-tema='escuro'] #risco-ponteiro line { stroke: #f5f5f5; }
+[data-tema='escuro'] #risco-ponteiro circle { fill: #f5f5f5; }
+[data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
+[data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #1f7a45, #0d3a22); }
+[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'], [data-tema='escuro'] #pix-modal { background: radial-gradient(circle at center, #a86d16, #523307); }
+[data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #a8352a, #451410); }
+[data-tema='escuro'] .pix-janela { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.22); }
+[data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
+/* Pix aprovado: check sobre o QR Code, que esmaece */
+#pix-qr-caixa { position: relative; display: inline-block; }
+#pix-qr { transition: opacity .9s ease, filter .9s ease; }
+#pix-qr-caixa.pago #pix-qr { opacity: .06; filter: blur(4px); }
+#pix-check { position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; opacity: 0; transform: scale(.4); transition: opacity .4s ease .1s, transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
+#pix-qr-caixa.pago #pix-check { opacity: 1; transform: none; }
+#pix-check path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#pix-qr-caixa.pago #pix-check path { animation: desenhar .6s ease .4s forwards; }
+[data-tema='escuro'] #pix-check circle { fill: #1f7a45; }
 </style>
 </head>
 <body>
@@ -199,7 +230,10 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
   <div class='pix-janela'>
     <h3>Pague com Pix</h3>
     <p id='pix-valor'></p>
-    <img id='pix-qr' alt='QR Code Pix'>
+    <div id='pix-qr-caixa'>
+      <img id='pix-qr' alt='QR Code Pix'>
+      <svg id='pix-check' viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#27ae60'/><path pathLength='100' d='M36 62 L54 80 L86 44'/></svg>
+    </div>
     <textarea id='pix-codigo' rows='3' readonly></textarea>
     <button type='button' id='pix-copiar'>Copiar código</button>
     <p id='pix-status'>Aguardando pagamento...</p>
@@ -542,7 +576,7 @@ function abrirRoleta() {
   document.getElementById('risco-arcos').innerHTML = arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
   numero.style.visibility = 'hidden';
   numero.textContent = '0';
-  numero.style.color = '#333';
+  numero.style.color = '';
   selo.className = 'selo';
   selo.textContent = '';
   selo.style.background = '#999';
@@ -590,7 +624,7 @@ async function mostrarRisco(id) {
   const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
   numero.style.visibility = temNota ? 'visible' : 'hidden';
   numero.textContent = '0';
-  numero.style.color = '#333';
+  numero.style.color = '';
   selo.className = 'selo';
   selo.style.background = cor;
   selo.textContent = SELO_RISCO[nivel];
@@ -905,6 +939,7 @@ let pixTimer = null;
 function abrirPix(valor) {
   document.getElementById('pix-valor').textContent = 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
   document.getElementById('pix-status').textContent = 'Aguardando pagamento...';
+  document.getElementById('pix-qr-caixa').classList.remove('pago');
   modalPix.classList.add('aberto');
   som.sucesso();
 }
@@ -929,6 +964,10 @@ function aguardarPix(clientSecret) {
   pixTimer = setInterval(async () => {
     const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
     if (paymentIntent.status === 'succeeded') {
+      clearInterval(pixTimer);
+      document.getElementById('pix-status').textContent = 'Pagamento confirmado!';
+      document.getElementById('pix-qr-caixa').classList.add('pago');
+      await espera(1700);
       marcarOrigem(document.querySelector('.pix-janela'));
       fecharPix();
       setTimeout(aprovadoPix, 300);
