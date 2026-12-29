@@ -18,7 +18,8 @@ body { margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); backgro
 h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
 label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
 small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--suave); }
-#seu-ip { font-size: 12px; color: var(--suave); margin: 0 0 12px; min-height: 16px; }
+#seu-ip { font-size: 12px; color: var(--suave); margin: 0 0 2px; min-height: 16px; }
+#seu-local { font-size: 12px; color: var(--suave); margin: 0 0 12px; min-height: 16px; }
 input[type=number], input[type=text] { width: 100%; height: 50px; padding: 0 20px; font-size: 16px; border: 1px solid var(--borda); border-radius: 999px; background: var(--campo); color: var(--texto); transition: border-color .2s, box-shadow .2s; }
 input[type=number]:focus, input[type=text]:focus { outline: none; border-color: var(--texto); box-shadow: 0 0 0 1px var(--texto); }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
@@ -187,7 +188,12 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pix-janela, [data-tema='escuro'] .pix-janela { border: 0; box-shadow: none; }
 #pix-qr { border: 0; }
 #pix-codigo { border: 0; }
-#pix-status { margin: 12px 0 0; line-height: 1.2; }
+#pix-status { margin: 14px 0 0; line-height: 1.2; }
+#pix-valor { margin: 0 0 14px; }
+#pix-qr-caixa { display: block; width: 200px; height: 200px; margin: 0 auto; }
+#pix-qr { display: block; width: 200px; height: 200px; }
+#pix-codigo { margin-top: 14px; padding: 12px 14px; font-size: 12px; line-height: 1.4; text-align: left; word-break: break-all; overflow: hidden; border-radius: 16px; }
+.pix-janela button { margin-top: 14px; }
 #pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
 #pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #e8890c; background: #fff; border-color: #fff; }
 [data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
@@ -198,6 +204,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 <div class='caixa'>
   <h1>Pagamento</h1>
   <p id='seu-ip'></p>
+  <p id='seu-local'></p>
   <div id='carteira-area' style='display:none'>
     <div id='botao-carteira'></div>
     <p>ou pague com Pix ou cartão</p>
@@ -281,6 +288,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
     <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
     <div class='info-linha'><span>CEP</span><b id='info-cep'>-</b></div>
     <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div>
+    <div class='info-linha'><span>Local</span><b id='info-local'>-</b></div>
     <div class='info-linha' id='info-motivo-linha'><span>Motivo</span><b id='info-motivo'>-</b></div>
   </div>
   <div id='acoes'>
@@ -297,11 +305,14 @@ cartao.mount('#area-cartao');
 // ---------- Modo claro / escuro ----------
 function aplicarTema(t) {
   document.documentElement.setAttribute('data-tema', t);
+  try { localStorage.setItem('tema', t); } catch (e) {}
   document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
   try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
 }
 const temaDoAparelho = window.matchMedia('(prefers-color-scheme: dark)');
-aplicarTema('claro');
+let temaSalvo = 'claro';
+try { temaSalvo = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro'; } catch (e) {}
+aplicarTema(temaSalvo);
 const aoMudarAparelho = function (e) { aplicarTema(e.matches ? 'escuro' : 'claro'); };
 
 
@@ -481,6 +492,7 @@ let segredoCartao = '';
 let ultimoMetodo = 'pix';
 let ultimoValor = '';
 let meuIp = '';
+let meuLocal = '';
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const elInfo = document.getElementById('info');
 const elAcoes = document.getElementById('acoes');
@@ -696,6 +708,7 @@ function preencherInfo(dados, forma) {
   const cepFmt = cepSo.length === 8 ? cepSo.slice(0, 5) + '-' + cepSo.slice(5) : cepSo;
   document.getElementById('info-cep').textContent = cepFmt ? cepFmt + (textosCep[dados.cep] ? ' · ' + textosCep[dados.cep] : '') : '-';
   document.getElementById('info-ip').textContent = meuIp || '-';
+  document.getElementById('info-local').textContent = meuLocal || '-';
   document.getElementById('info-valor').textContent = ultimoValor ? 'R$ ' + Number(ultimoValor).toFixed(2).replace('.', ',') : '-';
   document.getElementById('info-motivo').textContent = motivoAtual || '-';
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
@@ -793,10 +806,21 @@ botaoRepetir.onclick = async () => {
   } catch (e) {
     recusado(e.message);
   }
-};// ---------- IP do cliente ----------
+};// ---------- Cidade, estado e país pelo IP ----------
+function buscarLocal(ip) {
+  fetch('https://ipwho.is/' + encodeURIComponent(ip))
+    .then(r => r.json())
+    .then(g => {
+      if (!g || g.success === false) return;
+      meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
+      document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
+    })
+    .catch(() => {});
+}
+// ---------- IP do cliente ----------
 fetch('https://api.ipify.org?format=json')
   .then(r => r.json())
-  .then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
+  .then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); })
   .catch(() => {});
 let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
@@ -1005,7 +1029,10 @@ async function iniciarPix(valor) {
     if (res.error) throw new Error(res.error.message);
     const acao = res.paymentIntent.next_action.pix_display_qr_code;
     document.getElementById('pix-qr').src = acao.image_url_png;
-    document.getElementById('pix-codigo').value = acao.data;
+    const campoCodigo = document.getElementById('pix-codigo');
+    campoCodigo.value = acao.data;
+    campoCodigo.style.height = 'auto';
+    campoCodigo.style.height = (campoCodigo.scrollHeight + 2) + 'px';
     carregando(false);
     abrirPix(valor);
     aguardarPix(dados.clientSecret);
