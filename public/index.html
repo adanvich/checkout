@@ -1,140 +1,5 @@
-html_content = """<!DOCTYPE html>
-<html lang='pt-BR'>
-<head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1'>
-  <title>Checkout</title>
-  <script src='https://js.stripe.com/v3/'></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
-    .caixa { max-width: 420px; margin: 40px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
-    h1 { font-size: 22px; margin-top: 0; }
-    label { display: block; margin: 16px 0 6px; font-weight: bold; font-size: 14px; }
-    input[type=number] { width: 100%; padding: 12px; font-size: 18px; border: 1px solid #ccd; border-radius: 8px; }
-    input[type=number], input[type=text] { transition: border-color .2s, box-shadow .2s; }
-    input[type=number]:focus, input[type=text]:focus { outline: none; border-color: var(--texto) !important; box-shadow: 0 0 0 1px var(--texto); }
-    .metodos { display: flex; gap: 10px; }
-    .metodos button { flex: 1; padding: 12px; border: 2px solid #ccd; background: #fff; border-radius: 8px; font-size: 16px; cursor: pointer; transition: transform .15s, border-color .25s, background .25s; }
-    .metodos button:hover { transform: translateY(-2px); }
-    .metodos button:active { transform: scale(.96); }
-    .metodos button.ativo { border-color: #635bff; background: #efeeff; font-weight: bold; }
-    #area-cartao { padding: 12px; border: 1px solid #ccd; border-radius: 8px; margin-top: 10px; }
-    #pagar { position: relative; width: 100%; margin-top: 20px; padding: 14px; font-size: 17px; background: #635bff; color: #fff; border: 0; border-radius: 8px; cursor: pointer; transition: transform .15s, box-shadow .2s, opacity .2s; }
-    #pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
-    #pagar:active:not(:disabled) { transform: scale(.98); }
-    #pagar:disabled { opacity: .7; cursor: not-allowed; }
-    #pagar.carregando { color: transparent; }
-    #pagar { display: block; margin-left: auto; margin-right: auto; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, transform .15s, box-shadow .2s, opacity .2s; }
-    #pagar.carregando { width: 52px; padding: 0; border-radius: 50%; font-size: 0; color: transparent; }
-    #pagar.carregando:disabled { opacity: 1; cursor: default; }
-    #pagar.carregando::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(46,204,113,0) 0%, #2ecc71 30%, #f5a623 65%, #e74c3c 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: girar 1s linear infinite; }
-    #mensagem { margin-top: 14px; font-size: 14px; color: #c0392b; min-height: 20px; }
-    #mensagem.tremer { animation: tremer .45s; }
-    #pix-area { display: none; text-align: center; margin-top: 10px; }
-    #pix-area img { max-width: 220px; }
-    #pix-codigo { width: 100%; font-size: 12px; padding: 8px; margin-top: 8px; }
-    #pix-status { animation: pulsar 1.4s ease-in-out infinite; }
-    #area-cartao, #area-bin, #area-extrato, #pix-area, #carteira-area, #banco-info > div { animation: entrar .35s ease both; }
+handleCardAction: The PaymentIntent supplied does not require manual server-side confirmation. Please use confirmCardPayment instead to complete the payment.
 
-    /* Visual: cores, fundo animado e modo claro ou escuro */
-    :root { --fundo: #ffffff; --caixa: #ffffff; --texto: #222222; --suave: #717171; --borda: #dddddd; --campo: #ffffff; --destaque: #222222; --destaque-suave: #f7f7f7; }
-    [data-tema='escuro'] { --fundo: #000000; --caixa: #000000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #ffffff; --destaque-suave: #1a1a1a; }
-    body { color: var(--texto); background: var(--fundo); min-height: 100vh; transition: background .4s, color .4s; }
-    .caixa { background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); box-shadow: none; transition: background .4s, border-color .4s, color .4s; }
-    h1 { color: var(--texto); font-weight: 700; }
-    input[type=number], input[type=text], #pix-codigo { background: var(--campo) !important; color: var(--texto) !important; border-color: var(--borda) !important; }
-    .metodos button { background: var(--campo); color: var(--texto); border-color: var(--borda); }
-    .metodos button.ativo { border-color: var(--destaque); background: var(--destaque-suave); }
-    #area-cartao { background: var(--campo); border-color: var(--borda); }
-    small, #seu-ip, #carteira-area p { color: var(--suave) !important; }
-    #pagar { background: var(--texto); color: var(--fundo); }
-    #tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
-    #tema:hover { transform: scale(1.1); }
-    #tema.girando { animation: giro .6s ease; }
-    #area-cep { animation: entrar .35s ease both; }
-    #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
-    #cep-info.cep-ok { animation: entrar .35s ease both; }
-    #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
-    #risco-cep { font-size: 13px; color: #666; margin-top: 6px; }
-    @keyframes flutuar { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.2); } }
-    @keyframes brilho { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-    @keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
-
-    /* Espaçamento e tamanhos padronizados */
-    body, button, input, textarea { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
-    .caixa { padding: 28px; }
-    h1 { margin: 0 0 6px; }
-    #seu-ip { margin: 0 0 12px !important; min-height: 16px; }
-    #carteira-area { margin-bottom: 20px !important; }
-    label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
-    input[type=number], input[type=text] { width: 100% !important; height: 50px; padding: 0 14px !important; font-size: 16px !important; border-radius: 10px !important; }
-    #bin, #cep { width: 45% !important; flex-shrink: 0; }
-    #area-bin > div, #area-cep > div { gap: 12px !important; }
-    #banco-info { min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; }
-    small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; }
-    #area-extrato label:not([for]) { display: flex; align-items: center; gap: 10px; margin: 14px 0 0 !important; font-weight: normal !important; line-height: 1.35; }
-    input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
-    .metodos { gap: 12px; }
-    .metodos button { height: 50px; padding: 0 12px; border-radius: 10px; }
-    #area-cartao { margin-top: 12px; padding: 14px; border-radius: 10px; }
-    #pagar { height: 52px; margin-top: 24px; padding: 0 14px; border-radius: 10px; }
-    #mensagem { margin-top: 14px; }
-    #pix-area { margin-top: 20px; }
-    #pix-codigo { height: auto; border-radius: 10px !important; padding: 10px !important; font-size: 12px !important; }
-    @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
-
-    /* Visual minimalista: cartão branco com borda fina cinza, tudo arredondado e fluido */
-    .caixa { border: 1px solid var(--borda); border-radius: 24px; }
-    input[type=number], input[type=text] { border-radius: 999px !important; padding: 0 20px !important; border: 1px solid var(--borda) !important; background: var(--campo) !important; }
-    #area-cartao { border-radius: 999px; padding: 15px 20px; background: var(--campo); border: 1px solid var(--borda); }
-    .metodos button { border-radius: 999px; border: 1px solid var(--borda); }
-    .metodos button.ativo { border: 1px solid var(--texto); background: var(--campo); }
-    #pix-codigo { border-radius: 20px !important; }
-    #pagar { border-radius: 999px; }
-
-    /* Cartão da pontuação de risco (roleta) */
-    #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-    #risco.mostrar { opacity: 1; transform: none; }
-    #resultado #risco svg { width: 240px; height: auto; transform: none; transition: none; animation: none; }
-    .risco-titulo { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
-    #risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
-    .risco-linha { display: flex; align-items: center; justify-content: center; margin-top: 2px; }
-    #risco-numero { font-size: 44px; font-weight: bold; color: #333; transition: color .5s; min-width: 60px; text-align: center; }
-    .selo { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 20px; margin-right: 10px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
-    .selo.pop { transform: scale(1); }
-    #risco-rotulo { font-size: 15px; font-weight: bold; margin-top: 4px; }
-
-    /* Tela cheia de resultado: verde, laranja (processando) ou vermelha */
-    #resultado { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 1000; }
-    #resultado.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
-    #resultado.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    #resultado.espera svg { display: none; }
-    #girando { display: none; width: 70px; height: 70px; border: 7px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
-    #resultado.espera #girando { display: block; }
-    #repetir { display: none; margin-top: 22px; background: rgba(255,255,255,.18); border-radius: 14px; padding: 14px 18px; }
-    #repetir label { display: block; font-size: 15px; margin-bottom: 10px; cursor: pointer; }
-    #repetir-botao { padding: 10px 24px; font-size: 15px; border: 2px solid #fff; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; }
-    #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
-    #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
-    #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
-    .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%)); }
-    .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); transition: clip-path .85s cubic-bezier(.3,.6,.2,1); }
-    .camada.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
-    .camada.espera { background: radial-gradient(circle at center, #f5a623, #b9770e); }
-    .camada.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
-    #resultado.mostrar { opacity: 1; pointer-events: auto; }
-    #resultado svg { width: 130px; height: 130px; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
-    #resultado.mostrar svg { transform: scale(1); }
-    #resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
-    #resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
-    #resultado.ok .x { display: none; }
-    #resultado.erro .v { display: none; }
-    #resultado h2 { font-size: 28px; margin: 22px 0 8px; opacity: 0; transform: translateY(12px); }
-    #resultado p { font-size: 16px; margin: 0; max-width: 340px; opacity: 0; transform: translateY(12px); }
-    #resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
-    #resultado.mostrar p { animation: surgir .5s ease .75s forwards; }
-    #resultado.erro.mostrar svg { animation: tremer .5s ease .7s; }
     #res-botao { margin-top: 28px; padding: 12px 28px; font-size: 16px; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
     #res-botao:hover { background: #fff; color: #922b21; }
     #resultado.ok #res-botao:hover { color: #1e8449; }
@@ -266,9 +131,7 @@ html_content = """<!DOCTYPE html>
       som.trocar();
     };
 
-    const msg = document.getElementById('mensagem');
-
-    // ---------- Sons (gerados pelo navegador, sem arquivos) ----------
+    const msg = document.getElementById('mensagem');    // ---------- Sons (gerados pelo navegador, sem arquivos) ----------
     let audio;
     function contexto() {
       try {
@@ -379,15 +242,15 @@ html_content = """<!DOCTYPE html>
       tela.style.setProperty('--oy', origemY + 'px');
       const c = document.createElement('div');
       c.className = 'camada ' + classe;
-      tela.insertBefore(c, tela.firstChild);
+      tela.appendChild(c);
       void c.offsetWidth;
       c.classList.add('abre');
       som.whoosh();
       setTimeout(function () {
         tela.querySelectorAll('.camada').forEach(function (x) { if (x !== c) x.remove(); });
-      }, 950);
+      }, 800);
     }
-    // Tela laranja: aguardando o cliente aprovar o 3DS ou calculando o score
+    // Tela laranja: só o ponteiro "Calculando score" (o 3DS abre por cima)
     function mostrarEspera(titulo, texto) {
       carregando(false);
       tela.className = 'espera';
@@ -396,11 +259,10 @@ html_content = """<!DOCTYPE html>
       document.getElementById('res-texto').textContent = texto || '';
       document.getElementById('res-botao').style.display = 'none';
       document.getElementById('repetir').style.display = 'none';
-      document.getElementById('risco').classList.remove('mostrar');
-      document.getElementById('risco').style.display = 'none';
       tela.classList.add('mostrar');
       explodir('espera');
       som.laranja();
+      abrirRoleta();
     }
     function mostrarResultado(ok, titulo, texto, manterRisco) {
       carregando(false);
@@ -425,9 +287,7 @@ html_content = """<!DOCTYPE html>
       document.getElementById('repetir-botao').disabled = true;
       if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
       else { som.erro(); vibrar([200, 80, 200]); }
-    }
-
-    // ---------- Pontuação de risco (roleta) ----------
+    }    // ---------- Pontuação de risco (roleta) ----------
     let piAtual = '';
     let segredoCartao = '';
     const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -478,14 +338,16 @@ html_content = """<!DOCTYPE html>
         requestAnimationFrame(passo);
       });
     }
-    async function mostrarRisco(id) {
+    // Abre o cartão do score e deixa o ponteiro indo e voltando ("Calculando score")
+    let balancoTimer = null;
+    let roletaAberta = false;
+    function abrirRoleta() {
       const caixa = document.getElementById('risco');
       const ponteiro = document.getElementById('risco-ponteiro');
       const numero = document.getElementById('risco-numero');
       const selo = document.getElementById('risco-selo');
       const rotulo = document.getElementById('risco-rotulo');
-
-      // 1) Abre o cartão e deixa o ponteiro indo e voltando, como se estivesse calculando
+      clearInterval(balancoTimer);
       document.getElementById('risco-arcos').innerHTML =
         arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
       numero.style.display = 'none';
@@ -493,7 +355,7 @@ html_content = """<!DOCTYPE html>
       selo.className = 'selo';
       selo.textContent = '';
       selo.style.background = '#999';
-      rotulo.textContent = 'Calculando o risco...';
+      rotulo.textContent = 'Calculando score';
       rotulo.style.color = '#777';
       document.getElementById('risco-cep').textContent = '';
       ponteiro.style.transition = 'transform .9s ease-in-out';
@@ -502,20 +364,27 @@ html_content = """<!DOCTYPE html>
       caixa.style.display = 'block';
       void caixa.offsetWidth;
       caixa.classList.add('mostrar');
-
-      let procurando = true;
       let lado = 1;
-      const balanco = setInterval(function () {
+      balancoTimer = setInterval(function () {
         ponteiro.style.transform = 'rotate(' + (lado > 0 ? 70 : -70) + 'deg)';
         lado = -lado;
         tom(320 + Math.random() * 120, 0, 0.04, 'sine', 0.02);
       }, 900);
       setTimeout(function () { ponteiro.style.transform = 'rotate(70deg)'; lado = -1; }, 50);
-
+      roletaAberta = true;
+    }
+    async function mostrarRisco(id) {
+      const ponteiro = document.getElementById('risco-ponteiro');
+      const numero = document.getElementById('risco-numero');
+      const selo = document.getElementById('risco-selo');
+      const rotulo = document.getElementById('risco-rotulo');
+      if (!roletaAberta) abrirRoleta();
+      let procurando = true;
       // 2) Espera a resposta da Stripe (até 12 segundos)
       const dados = id ? await esperarRisco(id, function () { return !procurando; }) : null;
       procurando = false;
-      clearInterval(balanco);
+      clearInterval(balancoTimer);
+      roletaAberta = false;
 
       // 3) Sem resposta: avisa que não foi possível
       if (!dados) {
@@ -562,18 +431,13 @@ html_content = """<!DOCTYPE html>
     async function finalizar(ok, titulo, texto) {
       const id = piAtual;
       piAtual = '';
-      // a tela fica laranja enquanto o score é calculado
-      if (tela.classList.contains('espera')) {
-        document.getElementById('res-titulo').textContent = 'Calculando o risco';
-        document.getElementById('res-texto').textContent = 'Só um instante...';
-      } else {
-        mostrarEspera('Calculando o risco', 'Só um instante...');
-      }
+      // a tela fica laranja, só com o ponteiro, enquanto o score é calculado
+      if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
       if (id) await mostrarRisco(id);
       await espera(1200);
       mostrarResultado(ok, titulo, texto, true);
     }
-    function aprovado(titulo, texto) {
+    function aprovado(titulo, texto, reserva) {
       finalizar(true, titulo, texto);
     }
     function recusado(texto) {
@@ -588,6 +452,7 @@ html_content = """<!DOCTYPE html>
         const r = document.getElementById('risco');
         r.classList.remove('mostrar');
         r.style.display = 'none';
+        roletaAberta = false;
       }, 500);
     };
 
@@ -599,18 +464,9 @@ html_content = """<!DOCTYPE html>
     botaoRepetir.onclick = async () => {
       if (!marcaRepetir.checked || !segredoCartao) return;
       const segredo = segredoCartao;
-      tela.className = 'espera';
-      void tela.offsetWidth;
-      document.getElementById('res-titulo').textContent = 'Processando...';
-      document.getElementById('res-texto').textContent = 'Cobrando o mesmo cartão de novo.';
       marcarOrigem(botaoRepetir);
-      explodir('espera');
-      som.laranja();
-      document.getElementById('res-botao').style.display = 'none';
       caixaRepetir.style.display = 'none';
-      document.getElementById('risco').classList.remove('mostrar');
-      document.getElementById('risco').style.display = 'none';
-      tela.classList.add('mostrar');
+      mostrarEspera('Calculando score', '');
       som.enviar();
       try {
         const r = await fetch('/api/pagar-de-novo', {
@@ -624,7 +480,7 @@ html_content = """<!DOCTYPE html>
         segredoCartao = d.clientSecret;
         let status = d.status;
         if (status === 'requires_action') {
-          const r3 = await stripe.handleCardAction(d.clientSecret);
+          const r3 = await stripe.confirmCardPayment(d.clientSecret);
           if (r3.error) throw new Error(r3.error.message);
           status = r3.paymentIntent.status;
         }
@@ -633,9 +489,7 @@ html_content = """<!DOCTYPE html>
       } catch (e) {
         recusado(e.message);
       }
-    };
-
-    // Mostra o IP do próprio cliente na tela
+    };    // Mostra o IP do próprio cliente na tela
     fetch('https://api.ipify.org?format=json')
       .then(r => r.json())
       .then(d => { document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
@@ -706,7 +560,7 @@ html_content = """<!DOCTYPE html>
         }
         ev.complete('success');
         if (res.paymentIntent.status === 'requires_action') {
-          mostrarEspera('Confirme no seu banco', 'Aprove a autenticação 3DS para concluir.');
+          mostrarEspera('Calculando score', '');
           const r2 = await stripe.confirmCardPayment(dados.clientSecret);
           if (r2.error) { recusado(r2.error.message); return; }
         }
@@ -741,7 +595,7 @@ html_content = """<!DOCTYPE html>
     const infoBanco = document.getElementById('banco-info');
     let ultimoBin = '';
     campoBin.addEventListener('input', async () => {
-      const bin = campoBin.value.replace(/\\D/g, '').slice(0, 6);
+      const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
       campoBin.value = bin;
       if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
       if (bin === ultimoBin) return;
@@ -798,7 +652,7 @@ html_content = """<!DOCTYPE html>
     let cepNumeros = '';
     let cepValido = false;
     campoCep.addEventListener('input', async () => {
-      const n = campoCep.value.replace(/\\D/g, '').slice(0, 8);
+      const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
       campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
       cepNumeros = n;
       cepValido = false;
@@ -879,8 +733,8 @@ html_content = """<!DOCTYPE html>
           if (res.error) throw new Error(res.error.message);
           let st = res.paymentIntent.status;
           if (st === 'requires_action') {
-            mostrarEspera('Confirme no seu banco', 'Aprove a autenticação 3DS para concluir.');
-            const r3 = await stripe.handleCardAction(dados.clientSecret);
+            mostrarEspera('Calculando score', '');
+            const r3 = await stripe.confirmCardPayment(dados.clientSecret);
             if (r3.error) throw new Error(r3.error.message);
             st = r3.paymentIntent.status;
           }
@@ -922,10 +776,3 @@ html_content = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("index.html gerado com sucesso:", len(html_content), "caracteres")
-
