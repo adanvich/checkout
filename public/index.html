@@ -27,6 +27,12 @@
 <body>
   <div class="caixa">
     <h1>Pagamento</h1>
+    <p id="seu-ip" style="font-size:12px;color:#666;margin:0 0 8px;"></p>
+
+    <div id="carteira-area" style="display:none;margin-bottom:16px;">
+      <div id="botao-carteira"></div>
+      <p style="text-align:center;color:#666;font-size:13px;margin:10px 0 0;">ou pague com Pix ou cartão</p>
+    </div>
 
     <label for="valor">Valor (R$)</label>
     <input type="number" id="valor" min="0.5" step="0.01" placeholder="0,00">
@@ -43,6 +49,9 @@
       <label for="extrato">Como quer que apareça no extrato do cartão</label>
       <input type="text" id="extrato" maxlength="15" placeholder="Ex: MARIA LOJA" style="width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;">
       <small style="color:#666">Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
+
+      <label style="font-weight:normal;margin-top:16px;"><input type="checkbox" id="preautorizar"> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
+      <label style="font-weight:normal;margin-top:8px;"><input type="checkbox" id="pedir3ds"> Pedir autenticação 3DS</label>
     </div>
 
     <button id="pagar">Pagar com Pix</button>
@@ -57,10 +66,77 @@
   </div>
 
   <script>
-    const stripe = Stripe('pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg');
+    const stripe = Stripe('COLE_AQUI_SUA_CHAVE_PUBLICAVEL');
     const elements = stripe.elements();
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
+
+    // Mostra o IP do próprio cliente na tela
+    fetch('https://api.ipify.org?format=json')
+      .then(r => r.json())
+      .then(d => { document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
+      .catch(() => {});
+
+    // Google Pay / Apple Pay: o botão só aparece se o aparelho suportar
+    const pedidoCarteira = stripe.paymentRequest({
+      country: 'BR',
+      currency: 'brl',
+      total: { label: 'Pagamento', amount: 100 },
+      requestPayerName: true,
+      requestPayerEmail: true,
+    });
+    const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
+    pedidoCarteira.canMakePayment().then(function (resultado) {
+      if (resultado) {
+        document.getElementById('carteira-area').style.display = 'block';
+        botaoCarteira.mount('#botao-carteira');
+      }
+    });
+
+    // Ao tocar no botão, usa o valor digitado
+    pedidoCarteira.on('cancel', function () {});
+    botaoCarteira.on('click', function (ev) {
+      const v = Number(document.getElementById('valor').value);
+      if (!v || v < 0.5) {
+        ev.preventDefault();
+        msg.textContent = 'Digite um valor de pelo menos R$ 0,50.';
+        return;
+      }
+      pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
+    });
+
+    pedidoCarteira.on('paymentmethod', async function (ev) {
+      try {
+        const valor = document.getElementById('valor').value;
+        const r = await fetch('/api/criar-pagamento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ valor, metodo: 'card' })
+        });
+        const dados = await r.json();
+        if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
+
+        const res = await stripe.confirmCardPayment(
+          dados.clientSecret,
+          { payment_method: ev.paymentMethod.id },
+          { handleActions: false }
+        );
+        if (res.error) {
+          ev.complete('fail');
+          msg.textContent = res.error.message;
+          return;
+        }
+        ev.complete('success');
+        if (res.paymentIntent.status === 'requires_action') {
+          const r2 = await stripe.confirmCardPayment(dados.clientSecret);
+          if (r2.error) { msg.textContent = r2.error.message; return; }
+        }
+        window.location.href = '/sucesso.html';
+      } catch (e) {
+        ev.complete('fail');
+        msg.textContent = e.message;
+      }
+    });
 
     let metodo = 'pix';
     const btnPix = document.getElementById('btn-pix');
@@ -94,7 +170,7 @@
         const r = await fetch('/api/criar-pagamento', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value })
+          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: document.getElementById('preautorizar').checked, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
