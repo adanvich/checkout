@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     res.status(200).json({
       nivel: saida.risk_level,
       score: typeof saida.risk_score === 'number' ? saida.risk_score : null,
+      cep: cobranca.payment_method_details && cobranca.payment_method_details.card && cobranca.payment_method_details.card.checks ? cobranca.payment_method_details.card.checks.address_postal_code_check : null,
     });
   } catch (e) {
     res.status(500).json({ erro: 'Erro ao consultar o risco' });
