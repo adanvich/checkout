@@ -49,9 +49,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
 #pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
 #pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
-#pagar[data-cor='espera'] { background: radial-gradient(circle at center, #ff8c00, #d35400); }
-#pagar[data-cor='ok'] { background: radial-gradient(circle at center, #00d95f, #00a846); }
-#pagar[data-cor='erro'] { background: radial-gradient(circle at center, #ff2d20, #c40000); }
+#pagar[data-cor='espera'] { background: #ff8000; }
+#pagar[data-cor='ok'] { background: #00c04b; }
+#pagar[data-cor='erro'] { background: #e8180c; }
 #pagar[data-cor]::after { opacity: 0 !important; }
 /* Janela do Pix */
 #pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
@@ -71,9 +71,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #resultado.mostrar { opacity: 1; pointer-events: auto; }
 .camada { position: fixed; inset: 0; z-index: -1; opacity: 0; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
 .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); opacity: 1; transition: clip-path .75s cubic-bezier(.3,.6,.2,1), opacity .6s ease; }
-.camada.ok { background: radial-gradient(circle at center, #00d95f, #00a846); }
-.camada.espera { background: radial-gradient(circle at center, #ff8c00, #d35400); }
-.camada.erro { background: radial-gradient(circle at center, #ff2d20, #c40000); }
+.camada.ok { background: #00c04b; }
+.camada.espera { background: #ff8000; }
+.camada.erro { background: #e8180c; }
 #linha-titulo { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; max-width: 92vw; margin: 0 0 8px; }
 #resultado #linha-titulo svg { width: 64px; height: 64px; flex-shrink: 0; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
 #resultado.mostrar #linha-titulo svg { transform: scale(1); }
@@ -168,10 +168,10 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #risco-ponteiro line { stroke: #f5f5f5; }
 [data-tema='escuro'] #risco-ponteiro circle { fill: #f5f5f5; }
 [data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
-[data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #1f7a45, #0d3a22); }
-[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'] { background: radial-gradient(circle at center, #a86d16, #523307); }
+[data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: #17653a; }
+[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'] { background: #8f5a0f; }
 [data-tema='escuro'] #pix-modal { background: radial-gradient(circle at center, #a86d16, #523307); }
-[data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #a8352a, #451410); }
+[data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: #8a2a20; }
 [data-tema='escuro'] .pix-janela { background: rgba(255,170,70,.24); border-color: rgba(255,255,255,.22); }
 [data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
 /* Pix aprovado: check sobre o QR Code, que esmaece */
