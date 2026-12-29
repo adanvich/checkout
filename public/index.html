@@ -106,7 +106,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .info-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; font-size: 13px; border-top: 1px solid #eee; }
 .info-linha span { flex-shrink: 0; color: #777; }
 .info-linha b { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: #333; }
-.info-linha img { height: 16px; width: auto; max-width: 40px; } #info-motivo-linha { display: none; } #resultado.erro #info-motivo-linha { display: flex; } #info-motivo { color: #c0392b; }
+.info-linha img { height: 16px; width: auto; max-width: 40px; } #info-motivo-linha { display: none; } #resultado.erro #info-motivo-linha { display: flex; } #info-motivo { display: block; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c0392b; cursor: pointer; } #info-motivo.aberto { white-space: normal; text-align: right; } #info-motivo-linha { height: auto; min-height: 30px; }
 /* Botões: o espaço fica reservado desde o início, só ganham opacidade */
 #acoes { width: 280px; margin-top: 10px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 #acoes.ver { opacity: 1; pointer-events: auto; }
@@ -114,7 +114,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #acoes button:hover { background: #fff; color: #1e8449; }
 #resultado.erro #acoes button:hover { color: #922b21; }
 #acoes button:active { transform: scale(.96); }
-#acoes button.escondido { visibility: hidden; }
+#acoes button.escondido { display: none; }
 .confete { position: fixed; z-index: 1001; width: 8px; height: 14px; pointer-events: none; will-change: transform, opacity; }
 @keyframes subir { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -631,6 +631,7 @@ function preencherInfo(dados, forma) {
   document.getElementById('info-ip').textContent = meuIp || '-';
   document.getElementById('info-valor').textContent = ultimoValor ? 'R$ ' + Number(ultimoValor).toFixed(2).replace('.', ',') : '-';
   document.getElementById('info-motivo').textContent = motivoAtual || '-';
+  document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
   elInfo.classList.add('ver');
 }
 
@@ -665,9 +666,9 @@ function revelarBotoes(ok) {
 }
 function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
 function recusado(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', textoSemRepeticao(texto)); }
-let motivoAtual = '';
+let motivoAtual = ''; let motivoCompleto = '';
 function motivoDaRecusa(t) {
-  const s = String(t || '').toLowerCase();
+  motivoCompleto = String(t || ''); const s = motivoCompleto.toLowerCase();
   if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
@@ -677,12 +678,13 @@ function motivoDaRecusa(t) {
   if (s.indexOf('perdido') !== -1 || s.indexOf('roubado') !== -1 || s.indexOf('bloque') !== -1) return 'Cartão bloqueado';
   if (s.indexOf('inválid') !== -1 || s.indexOf('incorret') !== -1) return 'Dados do cartão inválidos';
   if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
-  return t ? String(t).slice(0, 40) : 'Motivo não informado';
+  return t ? String(t) : 'Motivo não informado';
 }
-function textoSemRepeticao(t) { t = String(t || ''); return t.toLowerCase().indexOf('recusad') !== -1 ? '' : t; }
+function textoSemRepeticao(t) { t = String(t || ''); return ''; }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
-function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', texto, { semScore: true }); }
+function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
 
+document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
 document.getElementById('res-botao').onclick = () => {
   som.clique();
   if (tela.classList.contains('ok')) { window.location.reload(); return; }
