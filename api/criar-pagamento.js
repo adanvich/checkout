@@ -58,6 +58,13 @@ module.exports = async (req, res) => {
       };
     }
 
+    // Cartão: guarda num cliente da Stripe, para poder cobrar de novo (botão Pagar novamente)
+    if (metodo === 'card') {
+      const cliente = await stripe.customers.create({ description: 'Cliente da página de pagamento' });
+      dados.customer = cliente.id;
+      dados.setup_future_usage = 'off_session';
+    }
+
     const pagamento = await stripe.paymentIntents.create(dados);
     res.status(200).json({ clientSecret: pagamento.client_secret });
   } catch (e) {
