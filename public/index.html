@@ -34,6 +34,33 @@
     #pix-status { animation: pulsar 1.4s ease-in-out infinite; }
     #area-cartao, #area-bin, #area-extrato, #pix-area, #carteira-area, #banco-info > div { animation: entrar .35s ease both; }
 
+    /* Visual: cores, fundo animado e modo claro ou escuro */
+    :root { --fundo1: #eef1ff; --fundo2: #e6f8ef; --caixa: rgba(255,255,255,.78); --texto: #1f2430; --suave: #667085; --borda: #d5d9ec; --campo: #ffffff; --destaque: #635bff; --destaque-suave: #efeeff; }
+    [data-tema='escuro'] { --fundo1: #0d1020; --fundo2: #12203a; --caixa: rgba(26,30,56,.78); --texto: #eceefb; --suave: #9aa0c0; --borda: #3a3f66; --campo: #181c36; --destaque: #7d76ff; --destaque-suave: #2a2760; }
+    body { color: var(--texto); background: linear-gradient(135deg, var(--fundo1), var(--fundo2)); background-attachment: fixed; min-height: 100vh; transition: background .5s, color .5s; }
+    body::before, body::after { content: ''; position: fixed; border-radius: 50%; z-index: -1; filter: blur(60px); pointer-events: none; }
+    body::before { width: 420px; height: 420px; top: -120px; left: -100px; background: radial-gradient(circle, rgba(99,91,255,.45), transparent 70%); animation: flutuar 14s ease-in-out infinite alternate; }
+    body::after { width: 460px; height: 460px; bottom: -140px; right: -120px; background: radial-gradient(circle, rgba(46,204,113,.35), transparent 70%); animation: flutuar 17s ease-in-out infinite alternate-reverse; }
+    .caixa { background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(60,60,120,.18); transition: background .5s, border-color .5s, color .5s; }
+    h1 { background: linear-gradient(90deg, var(--destaque), #2ecc71); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    input[type=number], input[type=text], #pix-codigo { background: var(--campo) !important; color: var(--texto) !important; border-color: var(--borda) !important; }
+    .metodos button { background: var(--campo); color: var(--texto); border-color: var(--borda); }
+    .metodos button.ativo { border-color: var(--destaque); background: var(--destaque-suave); }
+    #area-cartao { background: var(--campo); border-color: var(--borda); }
+    small, #seu-ip, #carteira-area p { color: var(--suave) !important; }
+    #pagar { background: linear-gradient(135deg, #635bff, #8a63ff, #2ecc71); background-size: 200% 200%; animation: brilho 6s ease infinite; }
+    #tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
+    #tema:hover { transform: scale(1.1); }
+    #tema.girando { animation: giro .6s ease; }
+    #area-cep { animation: entrar .35s ease both; }
+    #cep-info { font-size: 14px; margin-top: 6px; min-height: 20px; color: var(--suave); }
+    #cep-info.cep-ok { color: #27ae60; animation: entrar .35s ease both; }
+    #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
+    #risco-cep { font-size: 13px; color: #666; margin-top: 6px; }
+    @keyframes flutuar { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.2); } }
+    @keyframes brilho { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    @keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
+
     /* Cartão da pontuação de risco (roleta) */
     #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
     #risco.mostrar { opacity: 1; transform: none; }
@@ -78,6 +105,7 @@
   </style>
 </head>
 <body>
+  <button type='button' id='tema' title='Modo claro ou escuro'></button>
   <div class='caixa'>
     <h1>Pagamento</h1>
     <p id='seu-ip' style='font-size:12px;color:#666;margin:0 0 8px;'></p>
@@ -104,6 +132,12 @@
         <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000' style='width:45%;flex-shrink:0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
         <div id='banco-info' style='flex:1;min-width:0;overflow:hidden;min-height:40px;font-size:15px;'></div>
       </div>
+    </div>
+
+    <div id='area-cep' style='display:none'>
+      <label for='cep'>CEP do titular do cartão</label>
+      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000' style='width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
+      <div id='cep-info'></div>
     </div>
 
     <div id='area-extrato' style='display:none'>
@@ -147,6 +181,7 @@
       </svg>
       <div class='risco-linha'><span id='risco-selo' class='selo'></span><span id='risco-numero'>0</span></div>
       <div id='risco-rotulo'></div>
+      <div id='risco-cep'></div>
     </div>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
@@ -156,6 +191,24 @@
     const elements = stripe.elements();
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
+
+    // ---------- Modo claro / escuro ----------
+    function aplicarTema(t) {
+      document.documentElement.setAttribute('data-tema', t);
+      try { localStorage.setItem('tema', t); } catch (e) {}
+      document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
+      cartao.update({ style: { base: { color: t === 'escuro' ? '#eceefb' : '#32325d', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } });
+    }
+    let temaInicial = 'claro';
+    try { temaInicial = localStorage.getItem('tema') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'); } catch (e) {}
+    aplicarTema(temaInicial);
+    document.getElementById('tema').onclick = function () {
+      aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
+      this.classList.remove('girando');
+      void this.offsetWidth;
+      this.classList.add('girando');
+      som.trocar();
+    };
 
     const msg = document.getElementById('mensagem');
 
@@ -305,6 +358,8 @@
       selo.textContent = SELO_RISCO[nivel];
       document.getElementById('risco-rotulo').textContent = ROTULO_RISCO[nivel];
       document.getElementById('risco-rotulo').style.color = cor;
+      const textosCep = { pass: 'CEP conferido pelo banco', fail: 'CEP não confere com o do banco', unavailable: 'Banco não informou o CEP', unchecked: 'CEP não verificado' };
+      document.getElementById('risco-cep').textContent = textosCep[dados.cep] || '';
 
       ponteiro.style.transition = 'none';
       ponteiro.style.transform = 'rotate(-90deg)';
@@ -436,6 +491,7 @@
       areaCartao.style.display = m === 'card' ? 'block' : 'none';
       document.getElementById('area-extrato').style.display = m === 'card' ? 'block' : 'none';
       document.getElementById('area-bin').style.display = m === 'card' ? 'block' : 'none';
+      document.getElementById('area-cep').style.display = m === 'card' ? 'block' : 'none';
       botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
       msg.textContent = '';
     }
@@ -486,6 +542,35 @@
       }
     });
 
+    // ---------- CEP: confere na base dos Correios (ViaCEP) e manda para a Stripe ----------
+    const campoCep = document.getElementById('cep');
+    const infoCep = document.getElementById('cep-info');
+    let cepNumeros = '';
+    let cepValido = false;
+    campoCep.addEventListener('input', async () => {
+      const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
+      campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
+      cepNumeros = n;
+      cepValido = false;
+      infoCep.className = '';
+      infoCep.textContent = '';
+      if (n.length < 8) return;
+      infoCep.textContent = 'Verificando...';
+      try {
+        const r = await fetch('https://viacep.com.br/ws/' + n + '/json/');
+        const d = await r.json();
+        if (n !== cepNumeros) return;
+        if (d.erro) { infoCep.className = 'cep-erro'; infoCep.textContent = 'CEP não encontrado'; som.aviso(); return; }
+        cepValido = true;
+        infoCep.className = 'cep-ok';
+        infoCep.textContent = '✓ ' + d.localidade + ' - ' + d.uf;
+        som.clique();
+      } catch (e) {
+        infoCep.className = 'cep-erro';
+        infoCep.textContent = 'Não foi possível verificar o CEP';
+      }
+    });
+
     btnPix.onclick = () => { som.trocar(); escolher('pix'); };
     btnCard.onclick = () => { som.trocar(); escolher('card'); };
     document.getElementById('preautorizar').onchange = () => som.clique();
@@ -500,6 +585,10 @@
         return;
       }
       const reserva = document.getElementById('preautorizar').checked;
+      if (metodo === 'card' && !cepValido) {
+        avisar('Digite um CEP válido para continuar.');
+        return;
+      }
       carregando(true);
 
       try {
@@ -514,7 +603,7 @@
 
         if (metodo === 'card') {
           const res = await stripe.confirmCardPayment(dados.clientSecret, {
-            payment_method: { card: cartao }
+            payment_method: { card: cartao, billing_details: { address: { postal_code: cepNumeros, country: 'BR' } } }
           });
           if (res.error) throw new Error(res.error.message);
           if (res.paymentIntent.status === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
