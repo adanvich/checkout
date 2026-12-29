@@ -19,20 +19,29 @@ module.exports = async function (req, res) {
   if (!tokenValido(token)) return res.status(401).json({ erro: 'Sessão inválida ou expirada' });
   try {
     if (req.method === 'GET') {
-      const lista = await stripe.paymentIntents.list({ limit: 30, expand: ['data.latest_charge'] });
+      const lista = await stripe.paymentIntents.list({ limit: 40, expand: ['data.latest_charge'] });
       const itens = lista.data.map(function (p) {
         const c = p.latest_charge || {};
         const det = c.payment_method_details || {};
+        const cartao = det.card || {};
+        const meta = p.metadata || {};
+        const checks = cartao.checks || {};
         return {
           id: p.id,
           valor: p.amount / 100,
           status: p.status,
           criado: p.created * 1000,
           forma: det.type || (p.payment_method_types || [])[0] || '',
-          bandeira: det.card ? det.card.brand : '',
-          final: det.card ? det.card.last4 : '',
+          bandeira: cartao.brand || '',
+          final: cartao.last4 || '',
+          carteira: (cartao.wallet && cartao.wallet.type) || '',
+          cepChecado: checks.address_postal_code_check || '',
           reembolsado: c.amount_refunded ? c.amount_refunded / 100 : 0,
-          motivo: c.failure_message || ''
+          motivo: c.failure_message || '',
+          ip: meta.ip || '',
+          local: meta.local || '',
+          cep: meta.cep || '',
+          bin: meta.bin || ''
         };
       });
       return res.status(200).json({ itens: itens });
