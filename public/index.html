@@ -152,7 +152,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
 @keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
 /* Pix: fundo laranja e janela de vidro translúcido */
-#pix-modal { background: radial-gradient(circle at center, #f5a623, #b9770e); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#pix-modal { background: radial-gradient(circle at center, rgba(245,166,35,.5), rgba(185,119,14,.42)); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
 .pix-janela { color: #fff; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 20px 60px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.55); }
 #pix-valor, #pix-status { color: rgba(255,255,255,.92); }
 #pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
@@ -169,7 +169,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #risco-ponteiro circle { fill: #f5f5f5; }
 [data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
 [data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #1f7a45, #0d3a22); }
-[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'], [data-tema='escuro'] #pix-modal { background: radial-gradient(circle at center, #a86d16, #523307); }
+[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'] { background: radial-gradient(circle at center, #a86d16, #523307); }
+[data-tema='escuro'] #pix-modal { background: radial-gradient(circle at center, rgba(168,109,22,.45), rgba(82,51,7,.5)); }
 [data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #a8352a, #451410); }
 [data-tema='escuro'] .pix-janela { background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.22); }
 [data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
