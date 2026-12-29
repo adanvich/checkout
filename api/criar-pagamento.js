@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { valor, metodo, extrato } = req.body;
+    const { valor, metodo, extrato, preautorizar, pedir3ds } = req.body;
 
     // valor chega em reais, a Stripe quer centavos
     const centavos = Math.round(Number(valor) * 100);
@@ -44,6 +44,18 @@ module.exports = async (req, res) => {
       if (limpo.length > 0 && /[a-zA-Z]/.test(limpo)) {
         dados.statement_descriptor_suffix = limpo.toUpperCase();
       }
+    }
+
+    // Pré-autorização: só cartão. Segura o valor e você captura depois pelo painel.
+    if (metodo === 'card' && preautorizar === true) {
+      dados.capture_method = 'manual';
+    }
+
+    // 3DS: só cartão. 'any' pede autenticação sempre que o banco aceitar.
+    if (metodo === 'card' && pedir3ds === true) {
+      dados.payment_method_options = {
+        card: { request_three_d_secure: 'any' },
+      };
     }
 
     const pagamento = await stripe.paymentIntents.create(dados);
