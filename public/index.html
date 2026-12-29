@@ -34,6 +34,18 @@
     #pix-status { animation: pulsar 1.4s ease-in-out infinite; }
     #area-cartao, #area-bin, #area-extrato, #pix-area, #carteira-area, #banco-info > div { animation: entrar .35s ease both; }
 
+    /* Cartão da pontuação de risco (roleta) */
+    #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    #risco.mostrar { opacity: 1; transform: none; }
+    #resultado #risco svg { width: 240px; height: auto; transform: none; transition: none; animation: none; }
+    .risco-titulo { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
+    #risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
+    .risco-linha { display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+    #risco-numero { font-size: 44px; font-weight: bold; color: #333; transition: color .5s; min-width: 60px; text-align: center; }
+    .selo { display: inline-flex; width: 34px; height: 34px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 20px; margin-right: 10px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+    .selo.pop { transform: scale(1); }
+    #risco-rotulo { font-size: 15px; font-weight: bold; margin-top: 4px; }
+
     /* Tela cheia de resultado: verde ou vermelha */
     #resultado { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 1000; }
     #resultado.ok { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
@@ -124,6 +136,18 @@
     </svg>
     <h2 id='res-titulo'></h2>
     <p id='res-texto'></p>
+    <div id='risco'>
+      <div class='risco-titulo'>Pontuação de risco</div>
+      <svg viewBox='0 0 200 120'>
+        <g id='risco-arcos'></g>
+        <g id='risco-ponteiro'>
+          <line x1='100' y1='100' x2='100' y2='34' stroke='#333' stroke-width='4' stroke-linecap='round'/>
+          <circle cx='100' cy='100' r='8' fill='#333'/>
+        </g>
+      </svg>
+      <div class='risco-linha'><span id='risco-selo' class='selo'></span><span id='risco-numero'>0</span></div>
+      <div id='risco-rotulo'></div>
+    </div>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
 
@@ -208,6 +232,8 @@
     function mostrarResultado(ok, titulo, texto) {
       carregando(false);
       tela.className = ok ? 'ok' : 'erro';
+      document.getElementById('risco').classList.remove('mostrar');
+      document.getElementById('risco').style.display = 'none';
       void tela.offsetWidth;
       document.getElementById('res-titulo').textContent = titulo;
       document.getElementById('res-texto').textContent = texto || '';
@@ -216,12 +242,103 @@
       if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
       else { som.erro(); vibrar([200, 80, 200]); }
     }
+    // ---------- Pontuação de risco (roleta) ----------
+    let piAtual = '';
+    const espera = ms => new Promise(r => setTimeout(r, ms));
+    const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
+    const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
+    const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
+
+    function ponto(v, raio) {
+      const t = Math.PI * (1 - v / 99);
+      return [100 + raio * Math.cos(t), 100 - raio * Math.sin(t)];
+    }
+    function arco(de, ate, cor) {
+      const a = ponto(de, 80), b = ponto(ate, 80);
+      return '<path d="M' + a[0] + ' ' + a[1] + ' A80 80 0 0 1 ' + b[0] + ' ' + b[1] + '" fill="none" stroke="' + cor + '" stroke-width="16"/>';
+    }
+    async function buscarRisco(id) {
+      try {
+        const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
+        if (!r.ok) return null;
+        const d = await r.json();
+        return d.nivel ? d : null;
+      } catch (e) { return null; }
+    }
+    function contar(el, alvo, mostrarNumero, dur) {
+      return new Promise(function (fim) {
+        const ini = performance.now();
+        let ultimo = -1;
+        function passo(agora) {
+          const p = Math.min((agora - ini) / dur, 1);
+          const v = Math.round(alvo * (1 - Math.pow(1 - p, 3)));
+          if (v !== ultimo) {
+            ultimo = v;
+            if (mostrarNumero) el.textContent = v;
+            if (v % 3 === 0) tom(500 + v * 6, 0, 0.04, 'square', 0.025);
+          }
+          if (p < 1) requestAnimationFrame(passo); else fim();
+        }
+        requestAnimationFrame(passo);
+      });
+    }
+    async function mostrarRisco(id) {
+      const resultado = await Promise.all([id ? buscarRisco(id) : null, espera(1400)]);
+      const dados = resultado[0];
+      if (!dados || !COR_RISCO[dados.nivel]) return false;
+      const nivel = dados.nivel;
+      const cor = COR_RISCO[nivel];
+      const temNota = typeof dados.score === 'number';
+      const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
+
+      document.getElementById('risco-arcos').innerHTML =
+        arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
+      const caixa = document.getElementById('risco');
+      const ponteiro = document.getElementById('risco-ponteiro');
+      const numero = document.getElementById('risco-numero');
+      const selo = document.getElementById('risco-selo');
+      numero.style.display = temNota ? 'inline-block' : 'none';
+      numero.textContent = '0';
+      numero.style.color = '#333';
+      selo.className = 'selo';
+      selo.style.background = cor;
+      selo.textContent = SELO_RISCO[nivel];
+      document.getElementById('risco-rotulo').textContent = ROTULO_RISCO[nivel];
+      document.getElementById('risco-rotulo').style.color = cor;
+
+      ponteiro.style.transition = 'none';
+      ponteiro.style.transform = 'rotate(-90deg)';
+      void ponteiro.getBoundingClientRect();
+      caixa.style.display = 'block';
+      void caixa.offsetWidth;
+      caixa.classList.add('mostrar');
+      await espera(500);
+
+      ponteiro.style.transition = '';
+      ponteiro.style.transform = 'rotate(' + (-90 + alvo / 99 * 180) + 'deg)';
+      await contar(numero, alvo, temNota, 2200);
+
+      selo.classList.add('pop');
+      numero.style.color = cor;
+      if (nivel === 'normal') { tom(880, 0, 0.3, 'sine', 0.15); tom(1175, 0.12, 0.4, 'sine', 0.15); }
+      else if (nivel === 'elevated') { tom(440, 0, 0.25, 'triangle', 0.15); tom(440, 0.3, 0.25, 'triangle', 0.15); }
+      else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
+      return true;
+    }
+
     function aprovado(titulo, texto, reserva) {
       mostrarResultado(true, titulo, texto);
-      setTimeout(() => { window.location.href = '/sucesso.html' + (reserva ? '?reserva=1' : ''); }, 2800);
+      const id = piAtual;
+      piAtual = '';
+      mostrarRisco(id).then(function (mostrou) {
+        setTimeout(function () { window.location.href = '/sucesso.html' + (reserva ? '?reserva=1' : ''); }, mostrou ? 3200 : 1400);
+      });
     }
     function recusado(texto) {
       mostrarResultado(false, 'Pagamento recusado', texto);
+      const id = piAtual;
+      piAtual = '';
+      mostrarRisco(id);
     }
     document.getElementById('res-botao').onclick = () => {
       som.clique();
@@ -280,6 +397,7 @@
           body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
+        piAtual = String(dados.clientSecret || '').split('_secret')[0];
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
 
         const res = await stripe.confirmCardPayment(
@@ -341,15 +459,15 @@
         som.clique();
         // Linha de cima: logo e nome do banco, lado a lado
         const linhaBanco = document.createElement('div');
-        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
+        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;'; linhaBanco.title = d.banco;
         if (d.logo) {
           const img = document.createElement('img');
           img.src = d.logo;
           img.alt = d.banco;
-          img.style.cssText = 'width:20px;height:20px;object-fit:contain;flex-shrink:0;';
+          img.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;'; img.title = d.banco;
           linhaBanco.appendChild(img);
         }
-        const nome = document.createElement('span');
+        if (!d.logo) { const vazio = document.createElement('span'); vazio.style.cssText = 'width:22px;flex-shrink:0;'; linhaBanco.appendChild(vazio); } const nome = document.createElement('span');
         nome.textContent = d.banco;
         nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
         nome.title = d.banco;
@@ -360,7 +478,7 @@
         if (d.pais) {
           const linhaPais = document.createElement('div');
           linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-          linhaPais.textContent = (d.paisEmoji ? d.paisEmoji + ' ' : '') + d.pais;
+          linhaPais.style.display = 'flex'; linhaPais.style.alignItems = 'center'; linhaPais.style.gap = '8px'; linhaPais.title = d.pais; const bandeira = document.createElement('span'); bandeira.textContent = d.paisEmoji || ''; bandeira.style.cssText = 'width:22px;text-align:center;flex-shrink:0;'; const nomePais = document.createElement('span'); nomePais.textContent = d.pais; nomePais.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; linhaPais.appendChild(bandeira); linhaPais.appendChild(nomePais);
           infoBanco.appendChild(linhaPais);
         }
       } catch (e) {
@@ -391,6 +509,7 @@
           body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
         });
         const dados = await r.json();
+        piAtual = String(dados.clientSecret || '').split('_secret')[0];
         if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
 
         if (metodo === 'card') {
