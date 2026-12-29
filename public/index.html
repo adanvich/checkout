@@ -187,6 +187,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pix-janela, [data-tema='escuro'] .pix-janela { border: 0; box-shadow: none; }
 #pix-qr { border: 0; }
 #pix-codigo { border: 0; }
+#pix-status { margin: 12px 0 0; line-height: 1.2; }
 #pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
 #pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #e8890c; background: #fff; border-color: #fff; }
 [data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
@@ -934,7 +935,7 @@ campoCep.addEventListener('input', async () => {
     cepValido = true;
     infoCep.className = 'cep-ok';
     infoCep.textContent = '';
-    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeiras-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
+    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
     som.clique();
   } catch (e) {
     infoCep.className = 'cep-erro';
