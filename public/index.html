@@ -768,7 +768,7 @@ function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(fal
 document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
 document.getElementById('res-botao').onclick = () => {
   som.clique();
-  if (tela.classList.contains('ok')) { window.location.reload(); return; }
+  /* mantém os dados da tela anterior */
   fecharResultado();
 };// ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
