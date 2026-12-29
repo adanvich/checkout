@@ -119,6 +119,7 @@
     #resultado.erro.mostrar svg { animation: tremer .5s ease .7s; }
     #res-botao { margin-top: 28px; padding: 12px 28px; font-size: 16px; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
     #res-botao:hover { background: #fff; color: #922b21; }
+    #resultado.ok #res-botao:hover { color: #1e8449; }
     #res-botao:active { transform: scale(.96); }
     .confete { position: fixed; top: -20px; width: 9px; height: 15px; z-index: 1001; animation: cair linear forwards; pointer-events: none; }
 
@@ -322,7 +323,8 @@
       void tela.offsetWidth;
       document.getElementById('res-titulo').textContent = titulo;
       document.getElementById('res-texto').textContent = texto || '';
-      document.getElementById('res-botao').style.display = ok ? 'none' : 'inline-block';
+      document.getElementById('res-botao').style.display = 'inline-block';
+      document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
       tela.classList.add('mostrar');
       if (ok) { som.sucesso(); vibrar([60, 40, 60]); confete(); }
       else { som.erro(); vibrar([200, 80, 200]); }
@@ -417,9 +419,7 @@
       mostrarResultado(true, titulo, texto);
       const id = piAtual;
       piAtual = '';
-      mostrarRisco(id).then(function (mostrou) {
-        setTimeout(function () { window.location.href = '/sucesso.html' + (reserva ? '?reserva=1' : ''); }, mostrou ? 3200 : 1400);
-      });
+      mostrarRisco(id);
     }
     function recusado(texto) {
       mostrarResultado(false, 'Pagamento recusado', texto);
@@ -429,13 +429,17 @@
     }
     document.getElementById('res-botao').onclick = () => {
       som.clique();
+      if (tela.classList.contains('ok')) { window.location.reload(); return; }
       tela.classList.remove('mostrar');
     };
+
     // Mostra o IP do próprio cliente na tela
     fetch('https://api.ipify.org?format=json')
       .then(r => r.json())
       .then(d => { document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
       .catch(() => {});
+
+    let metodo = 'pix';
 
     // Google Pay / Apple Pay: o botão só aparece se o aparelho suportar
     const pedidoCarteira = stripe.paymentRequest({
@@ -448,14 +452,14 @@
     const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
 
     // As caixas de pré-autorização, 3DS e extrato também valem para Apple Pay e Google Pay,
-    // então elas precisam aparecer quando o botão da carteira está disponível.
+    // mas só aparecem quando a forma escolhida é cartão.
     function mostrarOpcoesCartao(mostrar) {
       document.getElementById('area-extrato').style.display = mostrar ? 'block' : 'none';
     }
     pedidoCarteira.canMakePayment().then(function (resultado) {
       if (resultado) {
         document.getElementById('carteira-area').style.display = 'block';
-        mostrarOpcoesCartao(true);
+        mostrarOpcoesCartao(metodo === 'card');
         botaoCarteira.mount('#botao-carteira');
       }
     });
@@ -509,7 +513,6 @@
       }
     });
 
-    let metodo = 'pix';
     const btnPix = document.getElementById('btn-pix');
     const btnCard = document.getElementById('btn-card');
     const areaCartao = document.getElementById('area-cartao');
@@ -526,6 +529,8 @@
       botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
       msg.textContent = '';
     }
+    escolher('pix');
+
     // Identifica o banco pelos 6 primeiros dígitos (nunca o cartão inteiro)
     const campoBin = document.getElementById('bin');
     const infoBanco = document.getElementById('banco-info');
@@ -554,7 +559,8 @@
           img.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;'; img.title = d.banco;
           linhaBanco.appendChild(img);
         }
-        if (!d.logo) { const vazio = document.createElement('span'); vazio.style.cssText = 'width:22px;flex-shrink:0;'; linhaBanco.appendChild(vazio); } const nome = document.createElement('span');
+        if (!d.logo) { const vazio = document.createElement('span'); vazio.style.cssText = 'width:22px;flex-shrink:0;'; linhaBanco.appendChild(vazio); }
+        const nome = document.createElement('span');
         nome.textContent = d.banco;
         nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
         nome.title = d.banco;
@@ -565,7 +571,15 @@
         if (d.pais) {
           const linhaPais = document.createElement('div');
           linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-          linhaPais.style.display = 'flex'; linhaPais.style.alignItems = 'center'; linhaPais.style.gap = '8px'; linhaPais.title = d.pais; const bandeira = document.createElement('span'); bandeira.textContent = d.paisEmoji || ''; bandeira.style.cssText = 'width:22px;text-align:center;flex-shrink:0;'; const nomePais = document.createElement('span'); nomePais.textContent = d.pais; nomePais.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; linhaPais.appendChild(bandeira); linhaPais.appendChild(nomePais);
+          linhaPais.style.display = 'flex'; linhaPais.style.alignItems = 'center'; linhaPais.style.gap = '8px'; linhaPais.title = d.pais;
+          const bandeira = document.createElement('span');
+          bandeira.textContent = d.paisEmoji || '';
+          bandeira.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;flex-shrink:0;';
+          const nomePais = document.createElement('span');
+          nomePais.textContent = d.pais;
+          nomePais.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          linhaPais.appendChild(bandeira);
+          linhaPais.appendChild(nomePais);
           infoBanco.appendChild(linhaPais);
         }
       } catch (e) {
@@ -596,18 +610,18 @@
         infoCep.className = 'cep-ok';
         infoCep.textContent = '';
         const nomeEstado = d.estado || d.uf;
-        // Uma linha só: bandeira do estado, cidade, vírgula e estado (igual à linha do banco)
+        // Uma linha só: bandeira do estado, cidade e sigla (igual à linha do banco)
         const linhaCidade = document.createElement('div');
         linhaCidade.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
         linhaCidade.title = d.localidade + ', ' + nomeEstado;
         const bandeiraUf = document.createElement('img');
-        bandeiraUf.src = 'https://assets.codante.io/codante-apis/bandeiras-do-brasil/' + String(d.uf).toLowerCase() + '-full.svg';
+        bandeiraUf.src = 'https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg';
         bandeiraUf.alt = d.uf;
         bandeiraUf.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;';
         bandeiraUf.onerror = function () { bandeiraUf.style.visibility = 'hidden'; };
         const cidade = document.createElement('span');
-        cidade.textContent = d.localidade + ', ' + nomeEstado;
-        cidade.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
+        cidade.textContent = d.localidade + ', ' + d.uf;
+        cidade.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;'; cidade.title = d.localidade + ', ' + nomeEstado;
         linhaCidade.appendChild(bandeiraUf);
         linhaCidade.appendChild(cidade);
         infoCep.appendChild(linhaCidade);
