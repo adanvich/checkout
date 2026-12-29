@@ -1,5 +1,9 @@
 const Stripe = require('stripe');
 
+function limparMeta(v, max) {
+  return String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, max || 100);
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ erro: 'Método não permitido' });
@@ -7,7 +11,7 @@ module.exports = async (req, res) => {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { valor, metodo, extrato, preautorizar, pedir3ds } = req.body;
+    const { valor, metodo, extrato, preautorizar, pedir3ds, ip, local, cep, bin } = req.body;
 
     // valor chega em reais, a Stripe quer centavos
     const centavos = Math.round(Number(valor) * 100);
@@ -23,6 +27,12 @@ module.exports = async (req, res) => {
       amount: centavos,
       currency: 'brl',
       payment_method_types: [metodo],
+      metadata: {
+        ip: limparMeta(ip, 60),
+        local: limparMeta(local, 120),
+        cep: limparMeta(String(cep || '').replace(/\D/g, ''), 8),
+        bin: limparMeta(String(bin || '').replace(/\D/g, ''), 6),
+      },
     };
 
     if (metodo === 'pix') {
