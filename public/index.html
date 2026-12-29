@@ -4,13 +4,16 @@
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>Checkout</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' rel='stylesheet'>
 <script src='https://js.stripe.com/v3/'></script>
 <style>
 * { box-sizing: border-box; }
 :root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; }
 [data-tema='escuro'] { --fundo: #000; --caixa: #000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #fff; --destaque-suave: #1a1a1a; }
-body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
-button, input, textarea { font-family: inherit; }
+html, body, button, input, textarea { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+body { margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
 .caixa { max-width: 420px; margin: 40px auto; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; transition: background .4s, border-color .4s, color .4s; animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
 h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
 label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
@@ -38,7 +41,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
 #tema:hover { transform: scale(1.1); }
 #tema.girando { animation: giro .6s ease; }
-@media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
+@media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
+#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
 #pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
 #pagar:active:not(:disabled) { transform: scale(.98); }
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
@@ -48,8 +52,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pagar[data-cor='ok'] { background: radial-gradient(circle at center, #2ecc71, #1e8449); }
 #pagar[data-cor='erro'] { background: radial-gradient(circle at center, #e74c3c, #922b21); }
 #pagar[data-cor]::after { opacity: 0 !important; }
-
-/* Janela do Pix: fundo escurece e a janela aparece no centro */
+/* Janela do Pix */
 #pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #pix-modal.aberto { opacity: 1; pointer-events: auto; }
 .pix-janela { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 26px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(24px) scale(.96); transition: transform .45s cubic-bezier(.34,1.56,.64,1); }
@@ -62,8 +65,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pix-janela button:active { transform: scale(.97); }
 #pix-copiar { color: var(--fundo); background: var(--texto); border: 0; }
 #pix-cancelar { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
-#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }
-/* Tela cheia de resultado. Tudo fica ancorado no topo, então nada se mexe quando algo aparece */
+#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }/* Tela cheia de resultado */
 #resultado { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(10px, 2.5vh, 28px) 20px 20px; overflow-y: auto; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s ease; }
 #resultado.mostrar { opacity: 1; pointer-events: auto; }
 .camada { position: fixed; inset: 0; z-index: -1; opacity: 0; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
@@ -75,7 +77,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #resultado #linha-titulo svg { width: 64px; height: 64px; flex-shrink: 0; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
 #resultado.mostrar #linha-titulo svg { transform: scale(1); }
 #resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
-#resultado.erro #linha-titulo svg { width: 52px; height: 52px; } #resultado.erro.mostrar #linha-titulo svg { animation: giroX .9s cubic-bezier(.3,1.3,.5,1) .15s both, tremer .5s ease 1.1s; }
+#resultado.erro #linha-titulo svg { width: 52px; height: 52px; }
+#resultado.erro.mostrar #linha-titulo svg { animation: giroX .9s cubic-bezier(.3,1.3,.5,1) .15s both, tremer .5s ease 1.1s; }
 #resultado.espera #linha-titulo, #resultado.espera #res-texto { visibility: hidden; }
 #resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 #resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
@@ -83,9 +86,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #resultado.erro .v { display: none; }
 #resultado h2 { font-size: 28px; margin: 0; text-align: left; opacity: 0; transform: translateY(12px); }
 #res-texto { font-size: 16px; margin: 0 0 8px; max-width: 340px; opacity: 0; transform: translateY(12px); }
-#resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; } #res-texto:empty { display: none; }
+#resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
+#res-texto:empty { display: none; }
 #resultado.mostrar #res-texto { animation: surgir .5s ease .75s forwards; }
-
 /* Score compacto */
 #risco { width: 280px; margin-top: 0; padding: 10px 18px; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
 #risco.mostrar { opacity: 1; transform: none; }
@@ -98,16 +101,20 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .selo { display: inline-flex; width: 28px; height: 28px; margin-right: 8px; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: bold; font-size: 16px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
 .selo.pop { transform: scale(1); }
 #risco-rotulo { min-height: 20px; font-size: 14px; font-weight: bold; }
-
-/* Cartão com as informações da transação: mesma largura e mesmo estilo do score */
+/* Cartão com as informações da transação */
 #info { width: 280px; margin-top: 10px; padding: 10px 18px 4px; text-align: left; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
 #info.ver { opacity: 1; transform: none; }
 .info-titulo { margin-bottom: 4px; text-align: center; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; }
 .info-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; font-size: 13px; border-top: 1px solid #eee; }
 .info-linha span { flex-shrink: 0; color: #777; }
 .info-linha b { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: #333; }
-.info-linha img { height: 16px; width: auto; max-width: 40px; } #info-motivo-linha { display: none; } #resultado.erro #info-motivo-linha { display: flex; } #info-motivo { display: block; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c0392b; cursor: pointer; } #info-motivo.aberto { white-space: normal; text-align: right; } #info-motivo-linha { height: auto; min-height: 30px; }
-/* Botões: o espaço fica reservado desde o início, só ganham opacidade */
+.info-linha img { height: 16px; width: auto; max-width: 40px; }
+#info-motivo-linha { display: none; }
+#resultado.erro #info-motivo-linha { display: flex; }
+#info-motivo { display: block; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c0392b; cursor: pointer; }
+#info-motivo.aberto { white-space: normal; text-align: right; }
+#info-motivo-linha { height: auto; min-height: 30px; }
+/* Botões */
 #acoes { width: 280px; margin-top: 10px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 #acoes.ver { opacity: 1; pointer-events: auto; }
 #acoes button { display: block; width: 100%; height: 46px; margin: 0 0 8px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
@@ -170,7 +177,6 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
   <button id='pagar'>Pagar com Pix</button>
   <div id='mensagem'></div>
 </div>
-
 <!-- Janela do Pix -->
 <div id='pix-modal'>
   <div class='pix-janela'>
@@ -209,30 +215,29 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
   </div>
   <div id='info'>
     <div class='info-titulo'>Dados da transação</div>
-    <div class='info-linha'><span>Valor</span><b id='info-valor'>-</b></div><div class='info-linha'><span>Pagamento</span><b id='info-forma'>-</b></div>
+    <div class='info-linha'><span>Valor</span><b id='info-valor'>-</b></div>
+    <div class='info-linha'><span>Pagamento</span><b id='info-forma'>-</b></div>
     <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
     <div class='info-linha'><span>CEP</span><b id='info-cep'>-</b></div>
-    <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div><div class='info-linha' id='info-motivo-linha'><span>Motivo</span><b id='info-motivo'>-</b></div>
+    <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div>
+    <div class='info-linha' id='info-motivo-linha'><span>Motivo</span><b id='info-motivo'>-</b></div>
   </div>
   <div id='acoes'>
     <button type='button' id='repetir-botao'>Repetir transação</button>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
 </div>
-
-<script>
-const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
+<script>const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
 if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no index.html.'); }
 const stripe = Stripe(CHAVE_PUBLICAVEL);
-const elements = stripe.elements();
+const elements = stripe.elements({ fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' }] });
 const cartao = elements.create('card', { hidePostalCode: true });
 cartao.mount('#area-cartao');
-
 // ---------- Modo claro / escuro ----------
 function aplicarTema(t) {
   document.documentElement.setAttribute('data-tema', t);
   document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
-  try { cartao.update({ style: { base: { color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
+  try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
 }
 const temaDoAparelho = window.matchMedia('(prefers-color-scheme: dark)');
 aplicarTema(temaDoAparelho.matches ? 'escuro' : 'claro');
@@ -247,7 +252,6 @@ document.getElementById('tema').onclick = function () {
   som.trocar();
 };
 const msg = document.getElementById('mensagem');
-
 // ---------- Sons (gerados pelo navegador, sem arquivos) ----------
 let audio;
 function contexto() {
@@ -290,7 +294,8 @@ function estouro(inicio, vol) {
     g.connect(a.destination);
     s.start(a.currentTime + (inicio || 0));
   } catch (e) {}
-}const som = {
+}
+const som = {
   clique() { tom(660, 0, 0.08, 'triangle', 0.08); },
   trocar() { tom(520, 0, 0.07, 'triangle', 0.08); tom(780, 0.06, 0.09, 'triangle', 0.08); },
   enviar() { tom(440, 0, 0.1, 'sine', 0.1); tom(587, 0.09, 0.12, 'sine', 0.1); },
@@ -320,7 +325,6 @@ function estouro(inicio, vol) {
   }
 };
 function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
-
 // ---------- Avisos e carregando ----------
 function avisar(texto) {
   msg.textContent = texto;
@@ -347,8 +351,7 @@ function carregando(ligado) {
     }, 1000);
   }
 }
-
-// ---------- Fogos de artifício: sobem de baixo, abrem em leque e caem ----------
+// ---------- Fogos de artifício ----------
 const tela = document.getElementById('resultado');
 function fogos() {
   const cores = ['#ffffff', '#f1c40f', '#3498db', '#e91e63', '#9b59b6', '#ff7043'];
@@ -386,7 +389,6 @@ function fogos() {
     }, r.t);
   });
 }
-
 // ---------- Cor que nasce no botão e cobre a tela ----------
 let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
 function marcarOrigem(el) {
@@ -422,7 +424,6 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const elInfo = document.getElementById('info');
 const elAcoes = document.getElementById('acoes');
 const elRisco = document.getElementById('risco');
-
 function mostrarEspera(titulo, texto) {
   carregando(false);
   tela.className = 'espera';
@@ -466,9 +467,7 @@ function fecharResultado() {
     elAcoes.classList.remove('ver');
     roletaAberta = false;
   }, 500);
-}
-
-// ---------- Pontuação de risco (roleta) ----------
+}// ---------- Pontuação de risco (roleta) ----------
 const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
 const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
 const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
@@ -589,7 +588,6 @@ async function mostrarRisco(id) {
   else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
   return dados;
 }
-
 // ---------- Cartão com as informações da transação ----------
 const LOGOS = {
   apple_pay: ['applepay', 'Apple Pay'], google_pay: ['googlepay', 'Google Pay'], pix: ['pix', 'Pix'],
@@ -634,7 +632,6 @@ function preencherInfo(dados, forma) {
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
   elInfo.classList.add('ver');
 }
-
 async function finalizar(ok, titulo, texto, opcoes) {
   const semScore = !!(opcoes && opcoes.semScore);
   const id = piAtual;
@@ -666,9 +663,11 @@ function revelarBotoes(ok) {
 }
 function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
 function recusado(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', textoSemRepeticao(texto)); }
-let motivoAtual = ''; let motivoCompleto = '';
+let motivoAtual = '';
+let motivoCompleto = '';
 function motivoDaRecusa(t) {
-  motivoCompleto = String(t || ''); const s = motivoCompleto.toLowerCase();
+  motivoCompleto = String(t || '');
+  const s = motivoCompleto.toLowerCase();
   if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
@@ -680,17 +679,15 @@ function motivoDaRecusa(t) {
   if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
   return t ? String(t) : 'Motivo não informado';
 }
-function textoSemRepeticao(t) { t = String(t || ''); return ''; }
+function textoSemRepeticao(t) { return ''; }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
 function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
-
 document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
 document.getElementById('res-botao').onclick = () => {
   som.clique();
   if (tela.classList.contains('ok')) { window.location.reload(); return; }
   fecharResultado();
 };
-
 // ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
 botaoRepetir.onclick = async () => {
@@ -727,13 +724,11 @@ botaoRepetir.onclick = async () => {
   } catch (e) {
     recusado(e.message);
   }
-};
-// ---------- IP do cliente ----------
+};// ---------- IP do cliente ----------
 fetch('https://api.ipify.org?format=json')
   .then(r => r.json())
   .then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; })
   .catch(() => {});
-
 let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
@@ -755,7 +750,6 @@ btnPix.onclick = () => { som.trocar(); escolher('pix'); };
 btnCard.onclick = () => { som.trocar(); escolher('card'); };
 document.getElementById('preautorizar').onchange = () => som.clique();
 document.getElementById('pedir3ds').onchange = () => som.clique();
-
 // ---------- Google Pay / Apple Pay ----------
 const pedidoCarteira = stripe.paymentRequest({ country: 'BR', currency: 'brl', total: { label: 'Pagamento', amount: 100 }, requestPayerName: true, requestPayerEmail: true });
 const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
@@ -805,7 +799,6 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
     recusado(e.message);
   }
 });
-
 // ---------- Banco pelos 6 primeiros dígitos ----------
 function linhaIcone(src, emoji, texto) {
   const l = document.createElement('div');
@@ -851,7 +844,6 @@ campoBin.addEventListener('input', async () => {
     infoBanco.textContent = 'Não foi possível identificar';
   }
 });
-
 // ---------- CEP (ViaCEP) ----------
 const campoCep = document.getElementById('cep');
 const infoCep = document.getElementById('cep-info');
@@ -874,14 +866,13 @@ campoCep.addEventListener('input', async () => {
     cepValido = true;
     infoCep.className = 'cep-ok';
     infoCep.textContent = '';
-    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
+    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeiras-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
     som.clique();
   } catch (e) {
     infoCep.className = 'cep-erro';
     infoCep.textContent = 'Não foi possível verificar o CEP';
   }
 });
-
 // ---------- Janela do Pix ----------
 const modalPix = document.getElementById('pix-modal');
 let pixTimer = null;
@@ -948,7 +939,6 @@ async function iniciarPix(valor) {
     recusadoPix(e.message);
   }
 }
-
 // ---------- Botão de pagar ----------
 botaoPagar.onclick = async () => {
   contexto();
