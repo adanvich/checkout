@@ -39,12 +39,12 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
 #mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
 #mensagem.tremer { animation: tremer .45s; }
-#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.15); transition: transform .2s, background .4s; }
+#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 50; transition: transform .2s, background .4s; }
 #tema:hover { transform: scale(1.1); }
 #tema.girando { animation: giro .6s ease; }
 @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
-#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, box-shadow .2s, opacity .2s; }
-#pagar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, opacity .2s; }
+#pagar:hover:not(:disabled) { transform: translateY(-2px); }
 #pagar:active:not(:disabled) { transform: scale(.98); }
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
 #pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
@@ -56,7 +56,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 /* Janela do Pix */
 #pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #pix-modal.aberto { opacity: 1; pointer-events: auto; }
-.pix-janela { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 26px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(24px) scale(.96); transition: transform .45s cubic-bezier(.34,1.56,.64,1); }
+.pix-janela { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 26px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: translateY(24px) scale(.96); transition: transform .45s cubic-bezier(.34,1.56,.64,1); }
 #pix-modal.aberto .pix-janela { transform: none; }
 .pix-janela h3 { margin: 0 0 4px; font-size: 20px; }
 #pix-valor { margin: 0 0 14px; font-size: 15px; color: var(--suave); }
@@ -91,9 +91,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #res-texto:empty { display: none; }
 #resultado.mostrar #res-texto { animation: surgir .5s ease .75s forwards; }
 /* Score compacto */
-#risco { width: 280px; margin-top: 0; padding: 10px 18px; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
-#risco.mostrar { opacity: 1; transform: none; }
 #resultado.sem-score #risco { display: none; }
+#risco { width: 280px; margin-top: 0; padding: 10px 18px; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
+#risco.mostrar { opacity: 1; transform: none; }
 #risco svg { display: block; width: 150px; height: auto; margin: 0 auto; }
 .risco-titulo { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
 #risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
@@ -103,7 +103,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .selo.pop { transform: scale(1); }
 #risco-rotulo { min-height: 20px; font-size: 14px; font-weight: bold; }
 /* Cartão com as informações da transação */
-#info { width: 280px; margin-top: 10px; padding: 10px 18px 4px; text-align: left; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+#info { width: 280px; margin-top: 10px; padding: 10px 18px 4px; text-align: left; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
 #info.ver { opacity: 1; transform: none; }
 .info-titulo { margin-bottom: 4px; text-align: center; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; }
 .info-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; font-size: 13px; border-top: 1px solid #eee; }
@@ -134,12 +134,11 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 @keyframes surgir { to { opacity: 1; transform: none; } }
 @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @keyframes anel { to { opacity: 1; } }
-@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }
-/* Ajuste visual */
+@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }/* Ajuste visual */
 #linha-titulo { height: 72px; gap: 14px; margin: 0 0 16px; }
-#resultado #linha-titulo svg { width: 58px; height: 58px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.25)); }
+#resultado #linha-titulo svg { width: 58px; height: 58px; }
 #resultado.erro #linha-titulo svg { width: 50px; height: 50px; }
-#resultado h2 { font-size: clamp(15px, 4.5vw, 18px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.1; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+#resultado h2 { font-size: clamp(15px, 4.5vw, 18px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.1; }
 #res-texto { margin: 0 0 16px; font-size: 15px; line-height: 1.4; letter-spacing: .01em; }
 #risco, #info, #acoes { width: 300px; max-width: 100%; margin-left: auto; margin-right: auto; }
 #risco { margin-top: 0; }
@@ -154,14 +153,14 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 @keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
 /* Pix: fundo laranja e janela de vidro translúcido */
 #pix-modal { background: radial-gradient(circle at center, #f5a623, #b9770e); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.pix-janela { color: #fff; background: rgba(255,196,110,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 20px 60px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.55); }
+.pix-janela { color: #fff; background: rgba(255,196,110,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,.45); }
 #pix-valor, #pix-status { color: rgba(255,255,255,.92); }
 #pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
 #pix-codigo { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4); }
 #pix-copiar { color: #8a5a0b; background: rgba(255,255,255,.92); border: 0; }
 #pix-cancelar { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.5); }
 /* Modo escuro: caixas e cores em tons escuros */
-[data-tema='escuro'] #risco, [data-tema='escuro'] #info { color: #f5f5f5; background: rgba(20,20,20,.9); border: 1px solid #2e2e2e; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+[data-tema='escuro'] #risco, [data-tema='escuro'] #info { color: #f5f5f5; background: rgba(20,20,20,.9); border: 1px solid #2e2e2e; }
 [data-tema='escuro'] .risco-titulo, [data-tema='escuro'] .info-titulo, [data-tema='escuro'] .info-linha span { color: #9a9a9a; }
 [data-tema='escuro'] #risco-numero, [data-tema='escuro'] .info-linha b { color: #f5f5f5; }
 [data-tema='escuro'] .info-linha { border-top-color: #2e2e2e; }
@@ -184,8 +183,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pix-check path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 #pix-qr-caixa.pago #pix-check path { animation: desenhar .6s ease .4s forwards; }
 [data-tema='escuro'] #pix-check circle { fill: #1f7a45; }
-/* Pix: sem sombra e sem borda branca, só os botões têm borda */
-.pix-janela, [data-tema='escuro'] .pix-janela { border: 0; box-shadow: none; }
+/* Pix: sem borda branca, só os botões têm borda */
+.pix-janela, [data-tema='escuro'] .pix-janela { border: 0; }
 #pix-qr { border: 0; }
 #pix-codigo { border: 0; }
 #pix-status { margin: 14px 0 0; line-height: 1.2; }
@@ -197,6 +196,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
 #pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #e8890c; background: #fff; border-color: #fff; }
 [data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
+/* Sem sombras em lugar nenhum */
+*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+#resultado #linha-titulo svg { filter: none !important; }
 </style>
 </head>
 <body>
@@ -295,8 +297,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
     <button type='button' id='repetir-botao'>Repetir transação</button>
     <button type='button' id='res-botao'>Tentar de novo</button>
   </div>
-</div>
-<script>const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
+</div><script>
+const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
 if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no index.html.'); }
 const stripe = Stripe(CHAVE_PUBLICAVEL);
 const elements = stripe.elements({ fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' }] });
@@ -314,7 +316,6 @@ let temaSalvo = 'claro';
 try { temaSalvo = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro'; } catch (e) {}
 aplicarTema(temaSalvo);
 const aoMudarAparelho = function (e) { aplicarTema(e.matches ? 'escuro' : 'claro'); };
-
 
 document.getElementById('tema').onclick = function () {
   aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
@@ -769,8 +770,7 @@ document.getElementById('res-botao').onclick = () => {
   som.clique();
   if (tela.classList.contains('ok')) { window.location.reload(); return; }
   fecharResultado();
-};
-// ---------- Repetir a transação ----------
+};// ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
 botaoRepetir.onclick = async () => {
   som.clique();
@@ -806,7 +806,8 @@ botaoRepetir.onclick = async () => {
   } catch (e) {
     recusado(e.message);
   }
-};// ---------- Cidade, estado e país pelo IP ----------
+};
+// ---------- Cidade, estado e país pelo IP ----------
 function buscarLocal(ip) {
   fetch('https://ipwho.is/' + encodeURIComponent(ip))
     .then(r => r.json())
