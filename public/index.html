@@ -134,6 +134,23 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @keyframes anel { to { opacity: 1; } }
 @keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }
+/* Ajuste visual */
+#linha-titulo { height: 72px; gap: 14px; margin: 0 0 16px; }
+#resultado #linha-titulo svg { width: 58px; height: 58px; filter: drop-shadow(0 4px 12px rgba(0,0,0,.25)); }
+#resultado.erro #linha-titulo svg { width: 50px; height: 50px; }
+#resultado h2 { font-size: clamp(15px, 4.5vw, 18px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.1; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+#res-texto { margin: 0 0 16px; font-size: 15px; line-height: 1.4; letter-spacing: .01em; }
+#risco, #info, #acoes { width: 300px; max-width: 100%; margin-left: auto; margin-right: auto; }
+#risco { margin-top: 0; }
+#info { margin-top: 20px; }
+#acoes { margin-top: 20px; }
+#acoes button { margin: 0 0 12px; }
+#acoes button:last-child { margin-bottom: 0; }
+/* Status dentro dos dados da transação */
+#linha-titulo, #res-texto { display: none; }
+.status-ic { width: 16px; height: 16px; flex-shrink: 0; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
+.status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
+@keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
 </style>
 </head>
 <body>
@@ -215,6 +232,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
   </div>
   <div id='info'>
     <div class='info-titulo'>Dados da transação</div>
+    <div class='info-linha'><span>Status</span><b id='info-status'>-</b></div>
     <div class='info-linha'><span>Valor</span><b id='info-valor'>-</b></div>
     <div class='info-linha'><span>Pagamento</span><b id='info-forma'>-</b></div>
     <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
@@ -609,7 +627,15 @@ function preencherForma(chave, textoBandeira) {
     el.textContent = textoBandeira || 'Cartão';
   }
 }
+function preencherStatus() {
+  const ok = tela.classList.contains('ok');
+  const el = document.getElementById('info-status');
+  el.style.color = ok ? '#27ae60' : '#e74c3c';
+  const tracos = ok ? "<path pathLength='100' d='M5 12.5 L10 17.5 L19 7'/>" : "<path pathLength='100' d='M6 6 L18 18'/><path pathLength='100' d='M18 6 L6 18'/>";
+  el.innerHTML = "<svg class='status-ic' viewBox='0 0 24 24'>" + tracos + "</svg><span style='color:inherit'>" + (ok ? 'Aprovado' : 'Recusado') + '</span>';
+}
 function preencherInfo(dados, forma) {
+  preencherStatus();
   dados = dados || {};
   if (forma === 'pix') {
     preencherForma('pix');
