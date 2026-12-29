@@ -38,9 +38,6 @@
     :root { --fundo1: #eef1ff; --fundo2: #e6f8ef; --caixa: rgba(255,255,255,.78); --texto: #1f2430; --suave: #667085; --borda: #d5d9ec; --campo: #ffffff; --destaque: #635bff; --destaque-suave: #efeeff; }
     [data-tema='escuro'] { --fundo1: #0d1020; --fundo2: #12203a; --caixa: rgba(26,30,56,.78); --texto: #eceefb; --suave: #9aa0c0; --borda: #3a3f66; --campo: #181c36; --destaque: #7d76ff; --destaque-suave: #2a2760; }
     body { color: var(--texto); background: linear-gradient(135deg, var(--fundo1), var(--fundo2)); background-attachment: fixed; min-height: 100vh; transition: background .5s, color .5s; }
-    body::before, body::after { content: ''; position: fixed; border-radius: 50%; z-index: -1; filter: blur(60px); pointer-events: none; }
-    body::before { width: 420px; height: 420px; top: -120px; left: -100px; background: radial-gradient(circle, rgba(99,91,255,.45), transparent 70%); animation: flutuar 14s ease-in-out infinite alternate; }
-    body::after { width: 460px; height: 460px; bottom: -140px; right: -120px; background: radial-gradient(circle, rgba(46,204,113,.35), transparent 70%); animation: flutuar 17s ease-in-out infinite alternate-reverse; }
     .caixa { background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(60,60,120,.18); transition: background .5s, border-color .5s, color .5s; }
     h1 { background: linear-gradient(90deg, var(--destaque), #2ecc71); -webkit-background-clip: text; background-clip: text; color: transparent; }
     input[type=number], input[type=text], #pix-codigo { background: var(--campo) !important; color: var(--texto) !important; border-color: var(--borda) !important; }
@@ -53,21 +50,13 @@
     #tema:hover { transform: scale(1.1); }
     #tema.girando { animation: giro .6s ease; }
     #area-cep { animation: entrar .35s ease both; }
-    #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
+    #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px !important; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
     #cep-info.cep-ok { animation: entrar .35s ease both; }
     #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
     #risco-cep { font-size: 13px; color: #666; margin-top: 6px; }
     @keyframes flutuar { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,40px) scale(1.2); } }
     @keyframes brilho { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
     @keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
-
-    /* Fundo em espiral, vermelho e azul */
-    :root { --esp: .28; }
-    [data-tema='escuro'] { --esp: .45; }
-    body::before, body::after { content: ''; position: fixed; top: 50%; left: 50%; right: auto; bottom: auto; border-radius: 50%; z-index: -1; pointer-events: none; filter: none; will-change: transform; -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 68%); mask-image: radial-gradient(circle, #000 12%, transparent 68%); }
-    body::before { width: 150vmax; height: 150vmax; background: repeating-conic-gradient(from 0deg, rgba(231,76,60,var(--esp)) 0deg, rgba(52,98,235,var(--esp)) 30deg, rgba(231,76,60,var(--esp)) 60deg); animation: espiral 45s linear infinite; }
-    body::after { width: 110vmax; height: 110vmax; background: repeating-conic-gradient(from 45deg, rgba(52,98,235,var(--esp)) 0deg, rgba(231,76,60,var(--esp)) 40deg, rgba(52,98,235,var(--esp)) 80deg); animation: espiral 70s linear infinite reverse; }
-    @keyframes espiral { from { transform: translate(-50%,-50%) rotate(0deg) scale(1); } 50% { transform: translate(-50%,-50%) rotate(180deg) scale(1.2); } to { transform: translate(-50%,-50%) rotate(360deg) scale(1); } }
 
     /* Espaçamento e tamanhos padronizados */
     body, button, input, textarea { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
@@ -92,16 +81,13 @@
     #pix-codigo { height: auto; border-radius: 10px !important; padding: 10px !important; font-size: 12px !important; }
     @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
 
-    /* Fundo arco-íris translúcido, leve para iPhone (vale no lugar da espiral acima) */
-    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-    @property --ang2 { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    /* Fundo: só uma animação translúcida de cores suaves, passando pela página inteira */
     :root { --esp: .30; }
-    [data-tema='escuro'] { --esp: .42; }
-    body::before, body::after { content: ''; position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; transform: none; -webkit-mask-image: none; mask-image: none; filter: none; will-change: auto; z-index: -1; pointer-events: none; }
-    body::before { background: conic-gradient(from var(--ang) at 50% 45%, rgba(255,90,95,var(--esp)), rgba(255,170,60,var(--esp)), rgba(255,225,80,var(--esp)), rgba(90,215,140,var(--esp)), rgba(60,200,255,var(--esp)), rgba(95,115,255,var(--esp)), rgba(185,100,255,var(--esp)), rgba(255,90,95,var(--esp))); animation: girarAng 28s linear infinite; }
-    body::after { background: conic-gradient(from var(--ang2) at 20% 80%, rgba(185,100,255,var(--esp)), rgba(95,115,255,var(--esp)), rgba(60,200,255,var(--esp)), rgba(90,215,140,var(--esp)), rgba(255,225,80,var(--esp)), rgba(255,170,60,var(--esp)), rgba(255,90,95,var(--esp)), rgba(185,100,255,var(--esp))); animation: girarAng2 40s linear infinite; }
-    @keyframes girarAng { to { --ang: 360deg; } }
-    @keyframes girarAng2 { from { --ang2: 360deg; } to { --ang2: 0deg; } }
+    [data-tema='escuro'] { --esp: .38; }
+    body::before, body::after { content: ''; position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; transform: none; -webkit-mask-image: none; mask-image: none; filter: none; will-change: background-position; z-index: -1; pointer-events: none; background-repeat: no-repeat; }
+    body::before { background: linear-gradient(120deg, rgba(99,91,255,var(--esp)), rgba(60,200,255,var(--esp)), rgba(90,215,140,var(--esp)), rgba(255,225,80,var(--esp)), rgba(255,130,120,var(--esp)), rgba(185,100,255,var(--esp)), rgba(99,91,255,var(--esp))); background-size: 300% 300%; animation: correr 22s ease-in-out infinite alternate; }
+    body::after { display: none; }
+    @keyframes correr { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
 
     /* Cartão da pontuação de risco (roleta) */
     #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
@@ -177,10 +163,10 @@
     </div>
 
     <div id='area-cep' style='display:none'>
-      <label for='cep'>CEP do titular do cartão</label>
+      <label for='cep'>CEP do titular do cartão (opcional)</label>
       <div style='display:flex;align-items:center;gap:12px;'>
-      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000' style='width:100%;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
-      <div id='cep-info'></div>
+      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000' style='width:45%;flex-shrink:0;padding:12px;font-size:16px;border:1px solid #ccd;border-radius:8px;'>
+      <div id='cep-info' style='flex:1;min-width:0;overflow:hidden;min-height:40px;font-size:15px;'></div>
       </div>
     </div>
 
@@ -445,7 +431,6 @@
       som.clique();
       tela.classList.remove('mostrar');
     };
-
     // Mostra o IP do próprio cliente na tela
     fetch('https://api.ipify.org?format=json')
       .then(r => r.json())
@@ -611,31 +596,21 @@
         infoCep.className = 'cep-ok';
         infoCep.textContent = '';
         const nomeEstado = d.estado || d.uf;
+        // Uma linha só: bandeira do estado, cidade, vírgula e estado (igual à linha do banco)
         const linhaCidade = document.createElement('div');
         linhaCidade.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
-        linhaCidade.title = d.localidade + ' - ' + nomeEstado;
+        linhaCidade.title = d.localidade + ', ' + nomeEstado;
         const bandeiraUf = document.createElement('img');
         bandeiraUf.src = 'https://assets.codante.io/codante-apis/bandeiras-do-brasil/' + String(d.uf).toLowerCase() + '-full.svg';
         bandeiraUf.alt = d.uf;
         bandeiraUf.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;';
         bandeiraUf.onerror = function () { bandeiraUf.style.visibility = 'hidden'; };
         const cidade = document.createElement('span');
-        cidade.textContent = d.localidade;
+        cidade.textContent = d.localidade + ', ' + nomeEstado;
         cidade.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
         linhaCidade.appendChild(bandeiraUf);
         linhaCidade.appendChild(cidade);
-        const linhaEstado = document.createElement('div');
-        linhaEstado.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;overflow:hidden;';
-        linhaEstado.title = nomeEstado;
-        const vazioUf = document.createElement('span');
-        vazioUf.style.cssText = 'width:22px;flex-shrink:0;';
-        const estado = document.createElement('span');
-        estado.textContent = nomeEstado + ' (' + d.uf + ')';
-        estado.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
-        linhaEstado.appendChild(vazioUf);
-        linhaEstado.appendChild(estado);
         infoCep.appendChild(linhaCidade);
-        infoCep.appendChild(linhaEstado);
         som.clique();
       } catch (e) {
         infoCep.className = 'cep-erro';
@@ -657,8 +632,9 @@
         return;
       }
       const reserva = document.getElementById('preautorizar').checked;
-      if (metodo === 'card' && !cepValido) {
-        avisar('Digite um CEP válido para continuar.');
+      // CEP é opcional: se estiver preenchido pela metade ou errado, avisa; se estiver vazio, segue normal
+      if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) {
+        avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.');
         return;
       }
       carregando(true);
@@ -675,7 +651,7 @@
 
         if (metodo === 'card') {
           const res = await stripe.confirmCardPayment(dados.clientSecret, {
-            payment_method: { card: cartao, billing_details: { address: { postal_code: cepNumeros, country: 'BR' } } }
+            payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} }
           });
           if (res.error) throw new Error(res.error.message);
           if (res.paymentIntent.status === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
