@@ -93,7 +93,6 @@
     #pix-codigo { border-radius: 20px !important; }
     #pagar { border-radius: 999px; }
 
-
     /* Cartão da pontuação de risco (roleta) */
     #risco { display: none; margin-top: 26px; background: rgba(255,255,255,.96); color: #333; border-radius: 18px; padding: 16px 22px 18px; width: 280px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
     #risco.mostrar { opacity: 1; transform: none; }
@@ -117,6 +116,13 @@
     #repetir label { display: block; font-size: 15px; margin-bottom: 10px; cursor: pointer; }
     #repetir-botao { padding: 10px 24px; font-size: 15px; border: 2px solid #fff; background: #fff; color: #1e8449; border-radius: 999px; cursor: pointer; font-weight: bold; }
     #repetir-botao:disabled { opacity: .4; cursor: not-allowed; }
+    /* Caixa do pagar novamente: arredondada, borda fina e fundo suave, no estilo dos campos */
+    #repetir { width: 100%; max-width: 340px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.55); border-radius: 28px; padding: 18px 22px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+    #repetir label { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font-size: 15px; font-weight: normal; }
+    #repetir input[type=checkbox] { width: 20px; height: 20px; accent-color: #fff; }
+    #repetir-botao { width: 100%; height: 48px; padding: 0 24px; border-radius: 999px; transition: transform .15s, box-shadow .2s, opacity .2s; }
+    #repetir-botao:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+    #repetir-botao:active:not(:disabled) { transform: scale(.98); }
     #resultado.erro { background: radial-gradient(circle at center, #e74c3c, #922b21); }
     #resultado.ok, #resultado.erro, #resultado.espera { background: none; }
     .camada { position: absolute; inset: 0; z-index: -1; clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%)); }
@@ -403,11 +409,17 @@
       explodir('espera');
       som.laranja();
     }
-    function mostrarResultado(ok, titulo, texto) {
+    function mostrarResultado(ok, titulo, texto, manterRisco) {
       carregando(false);
-      tela.className = ok ? 'ok' : 'erro';
-      document.getElementById('risco').classList.remove('mostrar');
-      document.getElementById('risco').style.display = 'none';
+      if (manterRisco) {
+        // vem da tela laranja: só troca a cor, sem piscar
+        tela.classList.remove('espera');
+        tela.classList.add(ok ? 'ok' : 'erro');
+      } else {
+        tela.className = ok ? 'ok' : 'erro';
+        document.getElementById('risco').classList.remove('mostrar');
+        document.getElementById('risco').style.display = 'none';
+      }
       void tela.offsetWidth;
       document.getElementById('res-titulo').textContent = titulo;
       document.getElementById('res-texto').textContent = texto || '';
@@ -553,23 +565,36 @@
       return true;
     }
 
-    function aprovado(titulo, texto, reserva) {
-      mostrarResultado(true, titulo, texto);
+    // A tela fica laranja enquanto o score é calculado; depois vira verde ou vermelha, com o score na tela
+    async function finalizar(ok, titulo, texto) {
       const id = piAtual;
       piAtual = '';
-      mostrarRisco(id);
+      if (tela.classList.contains('espera')) {
+        document.getElementById('res-titulo').textContent = 'Calculando o risco';
+        document.getElementById('res-texto').textContent = 'Só um instante...';
+      } else {
+        mostrarEspera('Calculando o risco', 'Só um instante...');
+      }
+      if (id) await mostrarRisco(id);
+      await espera(1200);
+      mostrarResultado(ok, titulo, texto, true);
+    }
+    function aprovado(titulo, texto) {
+      finalizar(true, titulo, texto);
     }
     function recusado(texto) {
-      mostrarResultado(false, 'Pagamento recusado', texto);
-      const id = piAtual;
-      piAtual = '';
-      mostrarRisco(id);
+      finalizar(false, 'Pagamento recusado', texto);
     }
     document.getElementById('res-botao').onclick = () => {
       som.clique();
       if (tela.classList.contains('ok')) { window.location.reload(); return; }
       tela.classList.remove('mostrar');
-      setTimeout(function () { tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); }); }, 500);
+      setTimeout(function () {
+        tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
+        const r = document.getElementById('risco');
+        r.classList.remove('mostrar');
+        r.style.display = 'none';
+      }, 500);
     };
 
     // ---------- Pagar novamente (mesmo cartão, com autorização e 3DS se o banco pedir) ----------
@@ -715,190 +740,3 @@
       msg.textContent = '';
     }
     escolher('pix');
-
-    // Identifica o banco pelos 6 primeiros dígitos (nunca o cartão inteiro)
-    const campoBin = document.getElementById('bin');
-    const infoBanco = document.getElementById('banco-info');
-    let ultimoBin = '';
-    campoBin.addEventListener('input', async () => {
-      const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
-      campoBin.value = bin;
-      if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
-      if (bin === ultimoBin) return;
-      ultimoBin = bin;
-      infoBanco.textContent = 'Buscando...';
-      try {
-        const r = await fetch('/api/banco?bin=' + bin);
-        const d = await r.json();
-        infoBanco.textContent = '';
-        if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
-        if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
-        som.clique();
-        // Linha de cima: logo e nome do banco, lado a lado
-        const linhaBanco = document.createElement('div');
-        linhaBanco.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;'; linhaBanco.title = d.banco;
-        if (d.logo) {
-          const img = document.createElement('img');
-          img.src = d.logo;
-          img.alt = d.banco;
-          img.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;'; img.title = d.banco;
-          linhaBanco.appendChild(img);
-        }
-        if (!d.logo) { const vazio = document.createElement('span'); vazio.style.cssText = 'width:22px;flex-shrink:0;'; linhaBanco.appendChild(vazio); }
-        const nome = document.createElement('span');
-        nome.textContent = d.banco;
-        nome.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;';
-        nome.title = d.banco;
-        linhaBanco.appendChild(nome);
-        infoBanco.appendChild(linhaBanco);
-
-        // Linha de baixo: bandeira e nome do país sede do banco
-        if (d.pais) {
-          const linhaPais = document.createElement('div');
-          linhaPais.style.cssText = 'margin-top:6px;color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-          linhaPais.style.display = 'flex'; linhaPais.style.alignItems = 'center'; linhaPais.style.gap = '8px'; linhaPais.title = d.pais;
-          const bandeira = document.createElement('span');
-          bandeira.textContent = d.paisEmoji || '';
-          bandeira.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;flex-shrink:0;';
-          const nomePais = document.createElement('span');
-          nomePais.textContent = d.pais;
-          nomePais.style.cssText = 'min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          linhaPais.appendChild(bandeira);
-          linhaPais.appendChild(nomePais);
-          infoBanco.appendChild(linhaPais);
-        }
-      } catch (e) {
-        infoBanco.textContent = 'Não foi possível identificar';
-      }
-    });
-
-    // ---------- CEP: confere na base dos Correios (ViaCEP) e manda para a Stripe ----------
-    const campoCep = document.getElementById('cep');
-    const infoCep = document.getElementById('cep-info');
-    let cepNumeros = '';
-    let cepValido = false;
-    campoCep.addEventListener('input', async () => {
-      const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
-      campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
-      cepNumeros = n;
-      cepValido = false;
-      infoCep.className = '';
-      infoCep.textContent = '';
-      if (n.length < 8) return;
-      infoCep.textContent = 'Verificando...';
-      try {
-        const r = await fetch('https://viacep.com.br/ws/' + n + '/json/');
-        const d = await r.json();
-        if (n !== cepNumeros) return;
-        if (d.erro) { infoCep.className = 'cep-erro'; infoCep.textContent = 'CEP não encontrado'; som.aviso(); return; }
-        cepValido = true;
-        infoCep.className = 'cep-ok';
-        infoCep.textContent = '';
-        const nomeEstado = d.estado || d.uf;
-        // Uma linha só: bandeira do estado, cidade e sigla (igual à linha do banco)
-        const linhaCidade = document.createElement('div');
-        linhaCidade.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;';
-        linhaCidade.title = d.localidade + ', ' + nomeEstado;
-        const bandeiraUf = document.createElement('img');
-        bandeiraUf.src = 'https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg';
-        bandeiraUf.alt = d.uf;
-        bandeiraUf.style.cssText = 'width:22px;height:20px;object-fit:contain;flex-shrink:0;';
-        bandeiraUf.onerror = function () { bandeiraUf.style.visibility = 'hidden'; };
-        const cidade = document.createElement('span');
-        cidade.textContent = d.localidade + ', ' + d.uf;
-        cidade.style.cssText = 'color:#555;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;'; cidade.title = d.localidade + ', ' + nomeEstado;
-        linhaCidade.appendChild(bandeiraUf);
-        linhaCidade.appendChild(cidade);
-        infoCep.appendChild(linhaCidade);
-        som.clique();
-      } catch (e) {
-        infoCep.className = 'cep-erro';
-        infoCep.textContent = 'Não foi possível verificar o CEP';
-      }
-    });
-
-    btnPix.onclick = () => { som.trocar(); escolher('pix'); };
-    btnCard.onclick = () => { som.trocar(); escolher('card'); };
-    document.getElementById('preautorizar').onchange = () => som.clique();
-    document.getElementById('pedir3ds').onchange = () => som.clique();
-
-    botaoPagar.onclick = async () => {
-      contexto();
-      msg.textContent = '';
-      const valor = document.getElementById('valor').value;
-      if (!valor || Number(valor) < 0.5) {
-        avisar('Digite um valor de pelo menos R$ 0,50.');
-        return;
-      }
-      const reserva = document.getElementById('preautorizar').checked;
-      // CEP é opcional: se estiver preenchido pela metade ou errado, avisa; se estiver vazio, segue normal
-      if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) {
-        avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.');
-        return;
-      }
-      marcarOrigem(botaoPagar);
-      carregando(true);
-
-      try {
-        const r = await fetch('/api/criar-pagamento', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked })
-        });
-        const dados = await r.json();
-        piAtual = String(dados.clientSecret || '').split('_secret')[0];
-        segredoCartao = metodo === 'card' ? (dados.clientSecret || '') : '';
-        if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-
-        if (metodo === 'card') {
-          const res = await stripe.confirmCardPayment(dados.clientSecret, {
-            payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} }
-          }, {
-            handleActions: false
-          });
-          if (res.error) throw new Error(res.error.message);
-          let st = res.paymentIntent.status;
-          if (st === 'requires_action') {
-            mostrarEspera('Confirme no seu banco', 'Aprove a autenticação 3DS para concluir.');
-            const r3 = await stripe.handleCardAction(dados.clientSecret);
-            if (r3.error) throw new Error(r3.error.message);
-            st = r3.paymentIntent.status;
-          }
-          if (st === 'requires_capture') aprovado('Valor reservado!', 'Nada foi cobrado ainda.', true);
-          else aprovado('Pagamento aprovado!', 'Tudo certo com o seu pagamento.', false);
-        } else {
-          const res = await stripe.confirmPixPayment(dados.clientSecret, {
-            payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } }
-          }, { handleActions: false });
-          if (res.error) throw new Error(res.error.message);
-
-          const acao = res.paymentIntent.next_action.pix_display_qr_code;
-          document.getElementById('pix-qr').src = acao.image_url_png;
-          document.getElementById('pix-codigo').value = acao.data;
-          document.getElementById('pix-area').style.display = 'block';
-          carregando(false);
-          som.sucesso();
-          aguardarPix(dados.clientSecret);
-        }
-      } catch (e) {
-        recusado(e.message);
-      }
-    };
-
-    async function aguardarPix(clientSecret) {
-      const status = document.getElementById('pix-status');
-      const timer = setInterval(async () => {
-        const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
-        if (paymentIntent.status === 'succeeded') {
-          clearInterval(timer);
-          aprovado('Pix recebido!', 'Pagamento confirmado.', false);
-        } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
-          clearInterval(timer);
-          status.textContent = 'Pix expirado. Gere um novo pagamento.';
-          recusado('O Pix expirou. Gere um novo pagamento.');
-        }
-      }, 3000);
-    }
-  </script>
-</body>
-</html>
