@@ -188,8 +188,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pix-qr { border: 0; }
 #pix-codigo { border: 0; }
 #pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
-#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #fff; background: #f5a623; border-color: #f5a623; }
-[data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { background: #a86d16; border-color: #a86d16; }
+#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #e8890c; background: #fff; border-color: #fff; }
+[data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
 </style>
 </head>
 <body>
@@ -300,10 +300,10 @@ function aplicarTema(t) {
   try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
 }
 const temaDoAparelho = window.matchMedia('(prefers-color-scheme: dark)');
-aplicarTema(temaDoAparelho.matches ? 'escuro' : 'claro');
+aplicarTema('claro');
 const aoMudarAparelho = function (e) { aplicarTema(e.matches ? 'escuro' : 'claro'); };
-if (temaDoAparelho.addEventListener) temaDoAparelho.addEventListener('change', aoMudarAparelho);
-else if (temaDoAparelho.addListener) temaDoAparelho.addListener(aoMudarAparelho);
+
+
 document.getElementById('tema').onclick = function () {
   aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
   this.classList.remove('girando');
@@ -977,8 +977,8 @@ function aguardarPix(clientSecret) {
       document.getElementById('pix-qr-caixa').classList.add('pago');
       await espera(1700);
       marcarOrigem(document.querySelector('.pix-janela'));
-      fecharPix();
-      setTimeout(aprovadoPix, 300);
+      aprovadoPix();
+      setTimeout(fecharPix, 1400);
     } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
       marcarOrigem(document.querySelector('.pix-janela'));
       fecharPix();
