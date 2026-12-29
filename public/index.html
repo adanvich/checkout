@@ -66,7 +66,7 @@
   </div>
 
   <script>
-    const stripe = Stripe('COLE_AQUI_SUA_CHAVE_PUBLICAVEL');
+    const stripe = Stripe('pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg');
     const elements = stripe.elements();
     const cartao = elements.create('card', { hidePostalCode: true });
     cartao.mount('#area-cartao');
