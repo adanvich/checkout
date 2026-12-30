@@ -71,7 +71,9 @@ module.exports = async function (req, res) {
           ip: meta.ip || '',
           local: meta.local || '',
           cep: meta.cep || '',
-          bin: meta.bin || ''
+          bin: meta.bin || '',
+          risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
+          nivelRisco: (c.outcome && c.outcome.risk_level) || ''
         };
       }));
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null };
