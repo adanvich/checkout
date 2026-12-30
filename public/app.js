@@ -1092,6 +1092,14 @@ function adminRepasseDetalhes(sd) {
   det.appendChild(adminItem('Saldo disponível', function (b) { adminTexto(b, adminDinheiro(sd.disponivel)); }));
   det.appendChild(adminItem('A receber', function (b) { adminTexto(b, adminDinheiro(sd.aReceber)); }));
   if (p && p.criado) det.appendChild(adminItem('Solicitado em', function (b) { adminTexto(b, new Date(p.criado).toLocaleString('pt-BR')); }));
+  if (p && p.metodo) det.appendChild(adminItem('Tipo', function (b) { adminTexto(b, (p.metodo === 'instant' ? 'Instantâneo' : 'Padrão') + (p.automatico ? ' · automático' : ' · manual')); }));
+  if (p && p.destino) det.appendChild(adminItem('Destino', function (b) { adminTexto(b, p.destino, 'quebra'); }));
+  if (p && p.descricao) det.appendChild(adminItem('Descrição', function (b) { adminTexto(b, p.descricao, 'quebra'); }));
+  if (p && p.motivoFalha) det.appendChild(adminItem('Falha', function (b) { adminTexto(b, traduzirMotivo(p.motivoFalha), 'quebra'); }));
+  if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
+  detalheAbrir(document.createElement('div'), det);
+  document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
+}
 function adminDesenharLista() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
@@ -1307,7 +1315,7 @@ function adminDesenharLista() {
     });
   } catch (e) { adminErro.textContent = e.message; }
 }
-  // Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
+// Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
 async function adminBanco(bin, b) {
   try {
     const r = await fetch('/api/banco?bin=' + bin);
@@ -1491,7 +1499,7 @@ document.getElementById('sq-confirmar').onclick = async function () {
     }
   } catch (e) {
     som.erro();
-    s    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
+    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
   }
 };
 document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
