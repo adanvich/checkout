@@ -241,8 +241,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-painel.entrando { animation: painelSuave .7s ease both; }
 @keyframes painelSuave { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 /* Ícone de status da conta, ao lado de Pagamentos */
-#admin-conta { display: none; align-items: center; margin: 0 0 0 -4px; cursor: default; }
-#admin-conta svg { width: 26px; height: 26px; }
+#admin-conta { position: relative; display: none; align-items: center; margin: 0 0 0 -4px; cursor: pointer; }
+.conta-dica { display: none; position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 6px; padding: 6px 10px; font-size: 12.5px; font-weight: 400; line-height: 1.3; white-space: nowrap; color: var(--fundo); background: var(--texto); border-radius: 10px; pointer-events: none; }
+#admin-conta.dica-aberta .conta-dica { display: block; }#admin-conta svg { width: 26px; height: 26px; }
 #admin-conta.c-ok { color: #27ae60; }
 #admin-conta.c-doc { color: #f39c12; }
 #admin-conta.c-bloq { color: #e74c3c; }
@@ -281,7 +282,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .st-cor.ok { color: #27ae60; }
 .st-cor.ruim { color: #e74c3c; }
 .st-cor.espera { color: #f39c12; }
-.pg-detalhe { display: none; margin: 0 0 14px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--destaque-suave); max-height: 70vh; overflow-y: auto; }
+.pg-detalhe { display: none; margin: 0 0 14px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--fundo); max-height: 70vh; overflow-y: auto; }
 .pg.aberto .pg-detalhe { display: block; animation: entrar .3s ease both; }
 .pg-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13px; border-top: 1px solid var(--borda); }
 .pg-item:first-child { border-top: 0; }
