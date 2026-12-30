@@ -306,8 +306,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .admin-pag { flex-shrink: 0; min-width: 44px; height: 44px; padding: 0 14px; font-size: 15px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .2s, color .2s; }
 .admin-pag:hover { transform: translateY(-2px); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
 .admin-pag.ativa { font-weight: bold; border-color: var(--texto); }
-.pg-rf { margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--borda); border-radius: 0; background: transparent; }.pg-rf .pg-status { padding: 2px 10px; }
-/* Cartão Dados da transação maior */
+.pg-rf { margin-top: 10px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--fundo); } .pg-rf .pg-status { padding: 2px 10px; }/* Cartão Dados da transação maior */
 #risco, #info, #acoes { width: 340px; }
 #info { padding: 14px 22px 8px; }
 .info-titulo { margin-bottom: 8px; font-size: 12px; }
@@ -454,7 +453,17 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 #seu-ip, #seu-local { transition: opacity .9s ease; }
 #seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0; }
 /* Celular: na tela de pagamento os botões rolam com a página e não cobrem o conteúdo */
-@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema, #btn-atualizar { position: absolute !important; } body:not(:has(#admin-modal.aberto)) .caixa { margin-top: 78px; } }</style></head><body>
+@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema, #btn-atualizar { position: absolute !important; } body:not(:has(#admin-modal.aberto)) .caixa { margin-top: 78px; } }
+#resultado { padding-top: 90px !important; }
+#admin-resumo, #admin-lista, #admin-paginas { transition: opacity .25s ease, transform .25s ease; }
+#admin-resumo.saindo, #admin-lista.saindo, #admin-paginas.saindo { opacity: 0; transform: scale(.97); }
+#cantoEsq, #tema, #btn-atualizar { transition: transform .3s ease, background .2s, color .2s, border-color .2s; }
+.pg-status.cinza { color: #8a8f98; border-color: #8a8f98; }
+.pg-btn-verde { background: var(--verde) !important; border-color: var(--verde) !important; color: #fff !important; }
+.pg-btn-vermelho { background: var(--vermelho) !important; border-color: var(--vermelho) !important; color: #fff !important; }
+.pg-botoes { display: flex; gap: 10px; }
+.pg-botoes .admin-botao { flex: 1; }
+</style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
   <button type='button' id='btn-admin'>Admin</button>
