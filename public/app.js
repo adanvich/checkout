@@ -1254,6 +1254,8 @@ function adminDesenharLista() {
       }));
       det.appendChild(adminItem('IP', function (b) { adminTexto(b, p.ip || '-'); }));
       det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
+      let vpnB = null;
+det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '...' : '-'); }));
       det.appendChild(adminItem('Dispositivo', function (b) {
         const nome = p.dispositivo || '-';
         const curto = abreviar(nome, 28);
@@ -1314,8 +1316,17 @@ b.appendChild(t);
         area.appendChild(aviso);
         det.appendChild(area);
       }
-      linha.onclick = function () { som.clique(); detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]); };
-      el.appendChild(linha);
+linha.onclick = function () {
+  som.clique();
+  detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
+  if (vpnB && p.ip && !vpnB.dataset.ok) {
+    vpnB.dataset.ok = '1';
+    fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
+      vpnB.textContent = '';
+      adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
+    }).catch(function () { vpnB.textContent = '-'; });
+  }
+};      el.appendChild(linha);
       el.appendChild(det);
       lista.appendChild(el);
       adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
@@ -1382,23 +1393,19 @@ document.getElementById('rb-fechar').onclick = async function () {
   const id = rbUltimoId;
   document.getElementById('reembolso-modal').className = '';
   const paginaAntes = adminPagina;
-  await adminCarregar();
-  adminPagina = paginaAntes;
-  adminDesenharLista();
-  const x = id ? adminDetalhes[id] : null;
-  if (x) { detalheOrigem = null; detalheNo = null; detalheAbrir(x.el, x.det, x.titulo); }
+  const x0 = id ? adminDetalhes[id] : null;
+  if (x0) { detalheOrigem = null; detalheNo = null; detalheAbrir(x0.el, x0.det, x0.titulo); }
   else detalheFechar();
+  adminCarregar().then(function () {
+    adminPagina = paginaAntes;
+    adminDesenharLista();
+    const y = id ? adminDetalhes[id] : null;
+    if (y) { detalheOrigem = null; detalheNo = null; detalheAbrir(y.el, y.det, y.titulo); }
+  });
 };
-// Reembolso pendente: fica laranja e girando, conferindo a cada 4 segundos, até virar verde ou vermelho
-async function rbAcompanhar(id, v) {
-  for (let i = 0; i < 15; i++) {
-    await espera(4000);
-    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
-    try {
       const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
       const d = await r.json();
-      if (!r.ok) continue;
-      if (d.status === 'succeeded') {
+if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }      if (d.status === 'succeeded') {
         som.sucesso();
         rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
         return;
@@ -1410,8 +1417,8 @@ async function rbAcompanhar(id, v) {
       }
     } catch (e) {}
   }
-  rbAbrir('carregando', 'Reembolso pendente', 'O banco ainda está processando o reembolso de ' + adminDinheiro(v) + '. Você pode fechar e conferir mais tarde.', true);
-}
+som.erro();
+rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');}
 async function adminReembolsar(p, campo, botao, aviso, restante) {
   aviso.className = 'pg-msg';
   aviso.textContent = '';
@@ -1515,3 +1522,11 @@ sqModal.onclick = function (e) { if (e.target === this && (this.classList.contai
 const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M6 6 L18 18 M18 6 L6 18'/></svg>`;
 document.getElementById('sq-x').innerHTML = XGROSSO;
 document.getElementById('dt-fechar').innerHTML = XGROSSO;
+document.getElementById('btn-atualizar').onclick = function () {
+  som.clique();
+  meuIp = ''; meuLocal = ''; meuLocalBandeira = '';
+  document.getElementById('seu-ip').textContent = 'Seu IP: ...';
+  document.getElementById('seu-local').textContent = '';
+  meuDispositivo = detectarDispositivo();
+  buscarIpLocal(0);
+};
