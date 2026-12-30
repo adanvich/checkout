@@ -3,7 +3,7 @@ if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk
 // Estilo extra: botão Fechar do reembolso pendente (laranja)
 (function () {
   const e = document.createElement('style');
-  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; } #saque-modal.semsaldo #sq-icone { color: var(--vermelho); } body:has(#detalhe-modal.aberto, #saque-modal.aberto):not(:has(#reembolso-modal.aberto)) #btn-admin, body:has(#detalhe-modal.aberto, #saque-modal.aberto):not(:has(#reembolso-modal.aberto)) #tema { z-index: 1140; opacity: 0; pointer-events: none; transition: opacity .25s; }';
+  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; } #saque-modal.semsaldo #sq-icone { color: var(--vermelho); }';
   document.head.appendChild(e);
 })();
 const stripe = Stripe(CHAVE_PUBLICAVEL);
@@ -748,7 +748,9 @@ try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
 const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
 // Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
 function adminRotulo() {
-  const aberto = adminModal.classList.contains('aberto');  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
+  const aberto = adminModal.classList.contains('aberto');
+  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
+  document.getElementById('btn-voltar').style.display = (aberto && adminToken) ? 'block' : 'none';
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
@@ -776,6 +778,7 @@ document.getElementById('btn-admin').onclick = function () {
   else adminMostrar(false);
 };
 adminRotulo();
+document.getElementById('btn-voltar').onclick = function () { som.clique(); adminModal.classList.remove('aberto'); adminRotulo(); };
 document.getElementById('admin-fechar').onclick = function () {
   som.clique();
   if (adminToken) document.getElementById('admin-sair').click();
@@ -837,10 +840,10 @@ function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','
 // Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
 function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
 function adminIconeStatus(nome) {
-  const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:6px'>"; };
+  const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
   if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
   if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
-  if (nome.indexOf('Reembolsado') === 0) return base('#e67e22') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
+  if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
 }
 function adminStatus(p) {
