@@ -36,6 +36,7 @@ module.exports = async function (req, res) {
         const cartao = det.card || pm.card || {};
         const meta = p.metadata || {};
         const checks = cartao.checks || {};
+        const ultimoErro = p.last_payment_error || {};
         let reembolsos = [];
         if (c.amount_refunded && c.id) {
           try {
@@ -65,7 +66,7 @@ module.exports = async function (req, res) {
           cepChecado: checks.address_postal_code_check || '',
           reembolsado: c.amount_refunded ? c.amount_refunded / 100 : 0,
           reembolsos: reembolsos,
-          motivo: c.failure_message || '',
+          motivo: c.failure_message || ultimoErro.message || '',
           recusado: c.status === 'failed' || !!c.failure_code,
           ip: meta.ip || '',
           local: meta.local || '',
@@ -73,7 +74,7 @@ module.exports = async function (req, res) {
           bin: meta.bin || ''
         };
       }));
-      const saldo = { disponivel: 0, aReceber: 0, data: null };
+      const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null };
       try {
         const b = await stripe.balance.retrieve();
         const soma = function (lista) {
@@ -85,6 +86,12 @@ module.exports = async function (req, res) {
         const bt = await stripe.balanceTransactions.list({ limit: 100 });
         const datas = bt.data.filter(function (t) { return t.status === 'pending' && t.available_on; }).map(function (t) { return t.available_on; });
         if (datas.length) saldo.data = Math.min.apply(null, datas) * 1000;
+      } catch (e) {}
+      try {
+        const pl = await stripe.payouts.list({ limit: 20 });
+        const futuros = pl.data.filter(function (x) { return x.status === 'pending' || x.status === 'in_transit'; });
+        futuros.sort(function (a, b) { return a.arrival_date - b.arrival_date; });
+        if (futuros.length) saldo.proximo = { valor: futuros[0].amount / 100, data: futuros[0].arrival_date * 1000, status: futuros[0].status };
       } catch (e) {}
       let conta = null;
       try {
@@ -101,11 +108,26 @@ module.exports = async function (req, res) {
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      if (body.acao === 'sacar') {
+        const centavos = Math.round(Number(body.valor) * 100);
+        if (!centavos || centavos <= 0) return res.status(400).json({ erro: 'Valor do saque inválido' });
+        const b = await stripe.balance.retrieve();
+        const brl = (b.available || []).find(function (i) { return i.currency === 'brl'; });
+        const disponivel = brl ? brl.amount : 0;
+        if (centavos > disponivel) return res.status(400).json({ erro: 'O valor é maior que o saldo disponível' });
+        const saque = await stripe.payouts.create({ amount: centavos, currency: 'brl' });
+        return res.status(200).json({ status: saque.status, id: saque.id, valor: saque.amount / 100, chegada: saque.arrival_date * 1000, motivoFalha: saque.failure_message || '' });
+      }
+      if (body.acao === 'consultar') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id do reembolso' });
+        const r = await stripe.refunds.retrieve(body.id);
+        return res.status(200).json({ status: r.status, id: r.id, motivoFalha: r.failure_reason || '' });
+      }
       if (!body.id) return res.status(400).json({ erro: 'Falta o id do pagamento' });
       const dados = { payment_intent: body.id };
       if (body.valor) dados.amount = Math.round(Number(body.valor) * 100);
       const reembolso = await stripe.refunds.create(dados);
-      return res.status(200).json({ status: reembolso.status, id: reembolso.id });
+      return res.status(200).json({ status: reembolso.status, id: reembolso.id, motivoFalha: reembolso.failure_reason || '' });
     }
     res.status(405).json({ erro: 'Método não permitido' });
   } catch (e) {
