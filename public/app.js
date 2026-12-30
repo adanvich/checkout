@@ -968,15 +968,16 @@ function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','
 function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
 function adminIconeStatus(nome) {
   const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
-  if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
-  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Liberado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
-  if (nome === 'Reservado') return base('#8a8f98') + "<path d='M12 5 V13 M12 18.5 V19'/></svg>";
+  if (nome === 'Aprovado' || nome === 'Capturado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
+  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
+  if (nome === 'Reservado' || nome === 'Liberado') return base('#8a8f98') + "<path d='M12 5 V13 M12 18.5 V19'/></svg>";
   if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
-}function adminStatus(p) {
-  if (p.status === 'canceled' && !p.reembolsado) return ['Liberado', 'ruim'];
+}
+function adminStatus(p) {
+  if (p.status === 'canceled' && !p.reembolsado) return ['Liberado', 'cinza'];
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
-  const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'cinza'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Liberado', 'ruim'] };
+  const mapa = { succeeded: [p.reservado ? 'Capturado' : 'Aprovado', 'ok'], requires_capture: ['Reservado', 'cinza'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Liberado', 'cinza'] };
   if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'espera'];
   if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
   return mapa[p.status] || [p.status, 'espera'];
