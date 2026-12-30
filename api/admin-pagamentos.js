@@ -94,6 +94,7 @@ module.exports = async function (req, res) {
         if (futuros.length) saldo.proximo = { valor: futuros[0].amount / 100, data: futuros[0].arrival_date * 1000, status: futuros[0].status };
       } catch (e) {}
       let conta = null;
+      let contaErro = '';
       try {
         const a = await stripe.accounts.retrieve();
         const rq = a.requirements || {};
@@ -103,8 +104,8 @@ module.exports = async function (req, res) {
         else if (razao || pend > 0) conta = 'documentos';
         else if (a.charges_enabled === false) conta = 'bloqueada';
         else conta = 'ok';
-      } catch (e) {}
-      return res.status(200).json({ itens: itens, saldo: saldo, conta: { estado: conta } });
+      } catch (e) { conta = 'desconhecido'; contaErro = e.message; }
+      return res.status(200).json({ itens: itens, saldo: saldo, conta: { estado: conta, erro: contaErro } });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
