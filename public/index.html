@@ -51,7 +51,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pagar:hover:not(:disabled):not([data-cor]) { transform: translateY(-2px); color: var(--texto); background: var(--fundo); }
 #pagar:active:not(:disabled) { transform: scale(.98); }
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
-#pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
+#pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; border: 0; }
 #pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
 #pagar[data-cor] { border-color: transparent; }
 #pagar[data-cor='espera'] { background: var(--laranja); }
@@ -210,7 +210,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .admin-caixa { position: relative; width: 100%; max-width: 560px; height: fit-content; margin: 70px auto 30px; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; animation: subir .5s cubic-bezier(.2,.8,.2,1) both; }
 .admin-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .admin-topo h1 { margin: 0; }
-.admin-caixa:not(.logado) .admin-topo { justify-content: center; }
+.admin-caixa:not(.logado) .admin-topo { justify-content: center; margin-bottom: 28px; }
 .admin-caixa:not(.logado) .admin-topo h1 { width: 100%; text-align: center; }
 .admin-acoes { display: none; align-items: center; gap: 8px; margin-left: auto; }
 /* Botões do admin: cor invertida ao passar o mouse */
@@ -229,8 +229,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-erro:empty { display: none; min-height: 0; margin: 0; }
 /* Botão Entrar: vira uma bolinha preta girando e depois um check */
 #admin-entrar.carregando, #admin-entrar.concluido { width: 50px; padding: 0; font-size: 0; color: transparent; opacity: 1; pointer-events: none; transform: none; }
-#admin-entrar.carregando { background: transparent; border-color: transparent; }
-#admin-entrar.carregando::after { content: ''; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--texto); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
+#admin-entrar.carregando { background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-entrar.carregando::after { content: ''; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--inv-fg); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
 #admin-entrar.concluido { background: #27ae60; border-color: #27ae60; }
 #admin-entrar.concluido::after { content: ''; position: absolute; top: 50%; left: 50%; width: 10px; height: 20px; margin: -14px 0 0 -5px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); animation: checkpop .35s cubic-bezier(.34,1.56,.64,1) both; }
 #admin-painel.entrando { animation: painelSuave .7s ease both; }
