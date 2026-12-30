@@ -969,14 +969,14 @@ function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZon
 function adminIconeStatus(nome) {
   const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
   if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
-  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
+  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Liberado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
   if (nome === 'Reservado') return base('#8a8f98') + "<path d='M12 5 V13 M12 18.5 V19'/></svg>";
   if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
-}
-function adminStatus(p) {
+}function adminStatus(p) {
+  if (p.status === 'canceled' && !p.reembolsado) return ['Liberado', 'ruim'];
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
-  const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'cinza'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
+  const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'cinza'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Liberado', 'ruim'] };
   if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'espera'];
   if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
   return mapa[p.status] || [p.status, 'espera'];
@@ -1208,13 +1208,14 @@ function adminDesenharLista() {
         adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
       }));
       det.appendChild(adminItem('Pagamento', function (b) {
-        if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
-        adminTexto(b, forma ? forma[1] : (p.forma === 'card' ? 'Cartão' : (p.forma || '-')));
-        if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
+        const ehCarteira = p.carteira === 'apple_pay' || p.carteira === 'google_pay';
+        if (ehCarteira) {
           const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+          b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
           adminTexto(b, '-');
-          b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
         }
+        if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g'));
+        else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
       det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
       det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
@@ -1262,7 +1263,7 @@ function adminDesenharLista() {
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
-        areaCap.style.cssText = 'display:flex;justify-content:center;gap:16px;margin:16px 0 6px;';
+        areaCap.style.cssText = 'display:flex;justify-content:center;gap:16px;margin:4px 0 14px;';
         const botaoCap = document.createElement('button');
         botaoCap.type = 'button';
         botaoCap.className = 'admin-botao pg-btn-verde';
@@ -1275,7 +1276,7 @@ function adminDesenharLista() {
         botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
         areaCap.appendChild(botaoCap);
         areaCap.appendChild(botaoLib);
-        det.appendChild(areaCap);
+        reembolsosCaixas.push(areaCap);
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
@@ -1382,21 +1383,20 @@ function rbAbrir(estado, titulo, texto, fechar) {
   else ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
   const mostrarFechar = typeof fechar === 'boolean' ? fechar : estado !== 'carregando';
   document.getElementById('rb-fechar').style.display = mostrarFechar ? 'block' : 'none';
-}
-document.getElementById('rb-fechar').onclick = async function () {
-  som.clique();
-  const id = rbUltimoId;
-  document.getElementById('reembolso-modal').className = '';
+}// Atualiza a lista e os detalhes por trás da tela colorida, para o resultado só aparecer com tudo já atualizado
+async function rbAtualizarAntes(id) {
   const paginaAntes = adminPagina;
-  const x0 = id ? adminDetalhes[id] : null;
-  if (x0) { detalheOrigem = null; detalheNo = null; detalheAbrir(x0.el, x0.det, x0.titulo); }
-  else detalheFechar();
-  adminCarregar().then(function () {
-    adminPagina = paginaAntes;
-    adminDesenharLista();
-    const y = id ? adminDetalhes[id] : null;
-    if (y) { detalheOrigem = null; detalheNo = null; detalheAbrir(y.el, y.det, y.titulo); }
-  });
+  try { await adminCarregar(); } catch (e) {}
+  adminPagina = paginaAntes;
+  adminDesenharLista();
+  detalheOrigem = null;
+  detalheNo = null;
+  const y = id ? adminDetalhes[id] : null;
+  if (y) detalheAbrir(y.el, y.det, y.titulo);
+}
+document.getElementById('rb-fechar').onclick = function () {
+  som.clique();
+  document.getElementById('reembolso-modal').className = '';
 };
   // Reembolso pendente: confere a cada 4 segundos até virar verde ou vermelho
 async function rbAcompanhar(id, v) {
@@ -1407,6 +1407,7 @@ async function rbAcompanhar(id, v) {
 const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
       const d = await r.json();
 if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }      if (d.status === 'succeeded') {
+        await rbAtualizarAntes(id);
         som.sucesso();
         rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
         return;
@@ -1436,6 +1437,7 @@ async function adminReembolsar(p, campo, botao, aviso, restante) {
     if (!r.ok) throw new Error(d.erro || 'Não foi possível reembolsar');
     const st = d.status;
     if (st === 'succeeded') {
+      await rbAtualizarAntes(p.id);
       som.sucesso();
       rbAbrir('ok', 'Reembolso concluído', 'Reembolso ' + tipo + ' de ' + adminDinheiro(v) + ' feito com sucesso.');
     } else if (st === 'pending' || st === 'requires_action') {
@@ -1443,6 +1445,7 @@ async function adminReembolsar(p, campo, botao, aviso, restante) {
       rbAbrir('carregando', 'Reembolso pendente', 'O reembolso de ' + adminDinheiro(v) + ' está sendo processado. Aguarde.', false);
       rbAcompanhar(d.id, v);
     } else {
+      await rbAtualizarAntes(p.id);
       som.erro();
       rbAbrir('erro', 'Reembolso não concluído', 'Não foi possível concluir o reembolso.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
     }
@@ -1601,6 +1604,7 @@ async function adminLiberar(p, botao) {
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível liberar');
     await espera(1500);
+    await rbAtualizarAntes(p.id);
     if (d.status === 'canceled') {
       som.sucesso();
       vibrar([60, 40, 60]);
@@ -1630,6 +1634,7 @@ async function adminCapturar(p, botao) {
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível capturar');
     await espera(1500);
+    await rbAtualizarAntes(p.id);
     if (d.status === 'succeeded') {
       som.sucesso();
       vibrar([60, 40, 60]);
