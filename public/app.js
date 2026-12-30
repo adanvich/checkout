@@ -756,7 +756,7 @@ function adminMostrar(logado) {
   document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
   document.getElementById('admin-acoes').style.display = logado ? 'flex' : 'none';
   document.getElementById('admin-caixa').classList.toggle('logado', logado);
-  if (!logado) adminContaDesenhar(null);
+  if (!logado) adminContaDesenhar(null); else if (adminContaPend) adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
   adminRotulo();
 }
 document.getElementById('btn-admin').onclick = function () {
@@ -877,7 +877,7 @@ function adminTexto(b, texto, classe) {
   b.appendChild(t);
 }
 let adminItens = [];
-let adminSaldo = null;
+let adminSaldo = null; let adminContaPend = null;
 let detalheOrigem = null;
 let detalheNo = null;
 function detalheAbrir(origem, no, titulo) {
@@ -948,7 +948,7 @@ async function adminCarregar() {
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.recusado; });
     adminSaldo = d.saldo || null;
-    adminContaDesenhar(d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '');
+    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
