@@ -1021,6 +1021,7 @@ function detalheAbrir(origem, no, titulo) {
   const corpo = document.getElementById('dt-corpo');
   corpo.innerHTML = '';
   corpo.appendChild(no);
+  (no._rfCaixas || []).forEach(function (c) { corpo.appendChild(c); });
   document.getElementById('dt-titulo').textContent = 'Detalhes da transação';
   m.classList.add('aberto');
 }
@@ -1030,53 +1031,12 @@ function detalheFechar() {
   const n = detalheNo;
   detalheOrigem = null;
   detalheNo = null;
-  setTimeout(function () { if (o && n && !detalheNo) o.appendChild(n); }, 400);
-}
-document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
-document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) detalheFechar(); };
-let adminPagina = 1;
-const ADMIN_POR_PAGINA = 20;
-function adminDesenharPaginas() {
-  const nav = document.getElementById('admin-paginas');
-  nav.innerHTML = '';
-  const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
-  if (total <= 1) return;
-  const ini = Math.max(1, Math.min(adminPagina - 4, total - 9));
-  const fim = Math.min(total, ini + 9);
-  for (let n = ini; n <= fim; n++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'admin-pag' + (n === adminPagina ? ' ativa' : '');
-    b.textContent = String(n);
-    b.onclick = function () { som.clique(); adminPagina = n; adminDesenharLista(); };
-    nav.appendChild(b);
-  }
-}
-// Ícone do estado da conta, ao lado de Pagamentos: verde com check, laranja com exclamação, vermelho com X
-function adminContaDesenhar(estado, erro) {
-  const el = document.getElementById('admin-conta');
-  const mapa = {
-    ok: ['c-ok', `<path d='M7 12.5 L10.5 16 L17 8.5'/>`, 'Conta em dia'],
-    bloqueada: ['c-bloq', `<path d='M8 8 L16 16 M16 8 L8 16'/>`, 'Conta bloqueada'],
-    desconhecido: ['c-desc', `<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>`, 'Não foi possível verificar a conta: ' + (erro || '')],
-    documentos: ['c-doc', `<path d='M12 9.5 L12 14.5 M12 17.6 L12 17.7'/>`, 'A Stripe pediu documentos', "<path class='c' stroke-linejoin='round' d='M12 2.8 L22 20.5 L2 20.5 Z'/>"]
-  };
-  const c = estado ? mapa[estado] : (erro ? mapa.desconhecido : null);
-  if (!c) { el.style.display = 'none'; el.className = ''; el.innerHTML = ''; return; }
-  el.className = c[0];
-  el.innerHTML = `<svg viewBox='0 0 24 24'>${c[3] || "<circle class='c' cx='12' cy='12' r='11'/>"}<g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
-  el.title = c[2];
-const dica = document.createElement('span');
-dica.className = 'conta-dica';
-dica.textContent = c[2];
-el.appendChild(dica);
-el.onclick = function (ev) {
-  ev.stopPropagation();
-  el.classList.add('dica-aberta');
-  clearTimeout(el._t);
-  el._t = setTimeout(function () { el.classList.remove('dica-aberta'); }, 3000);
-};
-el.style.display = 'flex';
+  setTimeout(function () {
+    if (o && n && !detalheNo) {
+      o.appendChild(n);
+      (n._rfCaixas || []).forEach(function (c) { o.appendChild(c); });
+    }
+  }, 400);
 }
 async function adminCarregar() {
   const lista = document.getElementById('admin-lista');
@@ -1206,7 +1166,7 @@ function adminDesenharLista() {
       linha.appendChild(esq);
       const dir = document.createElement('div');
       dir.className = 'pg-dir';
-      if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
+            if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
         const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
         const logoCarteira = document.createElement('div');
         logoCarteira.className = 'pg-carteira';
@@ -1230,6 +1190,7 @@ function adminDesenharLista() {
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
       det.appendChild(adminItem('Score', function (b) {
         const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
+        const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
         const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
         const nomeRisco = nomesRisco[nivelRisco] || '';
         const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
@@ -1237,7 +1198,7 @@ function adminDesenharLista() {
         if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
         else if (notaRisco !== null) txt = String(notaRisco);
         else if (nomeRisco) txt = nomeRisco;
-        adminTexto(b, txt);
+        adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
       }));
       det.appendChild(adminItem('Pagamento', function (b) {
         if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
@@ -1255,7 +1216,7 @@ function adminDesenharLista() {
       det.appendChild(adminItem('IP', function (b) { adminTexto(b, p.ip || '-'); }));
       det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
       let vpnB = null;
-det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '...' : '-'); }));
+      det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '...' : '-'); }));
       det.appendChild(adminItem('Dispositivo', function (b) {
         const nome = p.dispositivo || '-';
         const curto = abreviar(nome, 28);
@@ -1263,75 +1224,20 @@ det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '
         t.className = 'banco-nome';
         t.textContent = curto;
         t.title = nome;
-let aberto = false;
-t.onclick = function (ev) {
-  ev.stopPropagation();
-  aberto = !aberto;
-  t.textContent = aberto ? nome : curto;
-  t.classList.toggle('aberto', aberto);
-};
-b.appendChild(t);
+        let aberto = false;
+        t.onclick = function (ev) {
+          ev.stopPropagation();
+          aberto = !aberto;
+          t.textContent = aberto ? nome : curto;
+          t.classList.toggle('aberto', aberto);
+        };
+        b.appendChild(t);
       }));
+      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
       (p.reembolsos || []).forEach(function (rf) {
         const caixa = document.createElement('div');
-        caixa.className = 'pg-rf';
-        const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-        const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
-        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        det.appendChild(caixa);
-      });
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
-      if ((p.status === 'succeeded' || p.status === 'requires_capture') && p.reembolsado < p.valor) {
-        const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
-        const area = document.createElement('div');
-        area.className = 'pg-reembolso';
-        const rot = document.createElement('label');
-        rot.textContent = 'Reembolso (máximo ' + adminDinheiro(restante) + ')';
-        rot.style.margin = '0 0 8px';
-        const campoLinha = document.createElement('div');
-        campoLinha.className = 'linha-campo';
-        const campo = document.createElement('input');
-        campo.type = 'number';
-        campo.min = '0.01';
-        campo.max = String(restante);
-        campo.step = '0.01';
-        campo.value = restante.toFixed(2);
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'admin-botao';
-        botao.textContent = 'Reembolsar';
-        const aviso = document.createElement('div');
-        aviso.className = 'pg-msg';
-        const peq = document.createElement('small');
-        peq.textContent = 'Deixe o valor cheio para reembolso total, ou diminua para reembolso parcial.';
-        botao.onclick = function () { adminReembolsar(p, campo, botao, aviso, restante); };
-        campoLinha.appendChild(campo);
-        campoLinha.appendChild(botao);
-        area.appendChild(rot);
-        area.appendChild(campoLinha);
-        area.appendChild(peq);
-        area.appendChild(aviso);
-        det.appendChild(area);
-      }
-linha.onclick = function () {
-  som.clique();
-  detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
-  if (vpnB && p.ip && !vpnB.dataset.ok) {
-    vpnB.dataset.ok = '1';
-    fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
-      vpnB.textContent = '';
-      adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
-    }).catch(function () { vpnB.textContent = '-'; });
-  }
-};      el.appendChild(linha);
-      el.appendChild(det);
-      lista.appendChild(el);
-      adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
-    });
-  } catch (e) { adminErro.textContent = e.message; }
+        caixa.className = 'pg-rf-caixa';
+        const stMapa = { succeeded: ['Concluído',
 }
 // Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
 async function adminBanco(bin, b) {
