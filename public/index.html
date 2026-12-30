@@ -297,8 +297,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pg-item .quebra { white-space: normal; word-break: break-all; font-size: 12px; }
 .pg-item .banco-nome { cursor: pointer; }
 .pg-item .banco-nome.aberto { white-space: normal; text-overflow: clip; }
-.pg-reembolso { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
-.pg-reembolso .linha-campo input { height: 44px; }
+.pg-reembolso { padding-top: 14px; }.pg-reembolso .linha-campo input { height: 44px; }
 .pg-reembolso .admin-botao { height: 44px; white-space: nowrap; }
 .pg-reembolso small { margin-top: 6px; }
 .pg-msg { min-height: 18px; margin-top: 8px; font-size: 13px; color: #c0392b; }
@@ -455,8 +454,7 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 #seu-ip, #seu-local { transition: opacity .9s ease; }
 #seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0; }
 /* Celular: na tela de pagamento os botões rolam com a página e não cobrem o conteúdo */
-@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema { position: absolute; } }
-</style></head><body>
+@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema, #btn-atualizar { position: absolute !important; } body:not(:has(#admin-modal.aberto)) .caixa { margin-top: 78px; } }</style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
   <button type='button' id='btn-admin'>Admin</button>
