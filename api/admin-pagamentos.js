@@ -90,10 +90,25 @@ module.exports = async function (req, res) {
         if (datas.length) saldo.data = Math.min.apply(null, datas) * 1000;
       } catch (e) {}
       try {
-        const pl = await stripe.payouts.list({ limit: 20 });
+        const pl = await stripe.payouts.list({ limit: 20, expand: ['data.destination'] });
         const futuros = pl.data.filter(function (x) { return x.status === 'pending' || x.status === 'in_transit'; });
         futuros.sort(function (a, b) { return a.arrival_date - b.arrival_date; });
-        if (futuros.length) saldo.proximo = { valor: futuros[0].amount / 100, data: futuros[0].arrival_date * 1000, status: futuros[0].status };
+        if (futuros.length) {
+          const f = futuros[0];
+          const d = (f.destination && typeof f.destination === 'object') ? f.destination : {};
+          saldo.proximo = {
+            id: f.id,
+            valor: f.amount / 100,
+            data: f.arrival_date * 1000,
+            status: f.status,
+            criado: f.created * 1000,
+            metodo: f.method || '',
+            automatico: !!f.automatic,
+            destino: (d.bank_name || d.brand || '') + (d.last4 ? ' •••• ' + d.last4 : ''),
+            descricao: f.description || '',
+            motivoFalha: f.failure_message || ''
+          };
+        }
       } catch (e) {}
       let conta = null;
       let contaErro = '';
