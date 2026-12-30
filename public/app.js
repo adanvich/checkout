@@ -635,6 +635,7 @@ pedidoCarteira.on('cancel', function () { if (tela.classList.contains('espera') 
 botaoCarteira.on('click', function (ev) {
   const v = Number(document.getElementById('valor').value);
   if (!v || v < 0.5) { ev.preventDefault(); avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
+    if (!document.getElementById('preautorizar').checked && !confirm('Tem certeza que deseja fazer o pagamento direto, sem reservar o valor antes?')) { ev.preventDefault(); return; }
   som.clique();
   ultimoMetodo = 'card';
   ultimoValor = String(v);
@@ -1053,12 +1054,10 @@ async function adminCarregar() {
   resumo.textContent = '';
   document.getElementById('admin-paginas').innerHTML = '';
   adminErro.textContent = '';  try {
-    const r = await fetch('/api/admin-pagamentos', { headers: { Authorization: 'Bearer ' + adminToken } });
-    const d = await r.json();
+    const r = await fetch('/api/admin-pagamentos', { cache: 'no-store', headers: { Authorization: 'Bearer ' + adminToken } });    const d = await r.json();
     if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
-    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado; });
-    adminSaldo = d.saldo || null;
+    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });    adminSaldo = d.saldo || null;
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     adminDesenharLista();
@@ -1264,8 +1263,7 @@ function adminDesenharLista() {
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
-        areaCap.style.cssText = 'display:flex;justify-content:center;gap:16px;margin:4px 0 14px;';
-        const botaoCap = document.createElement('button');
+  if (!document.getElementById('preautorizar').checked && !confirm('Tem certeza que deseja fazer o pagamento direto, sem reservar o valor antes?')) { ev.preventDefault(); return; }        const botaoCap = document.createElement('button');
         botaoCap.type = 'button';
         botaoCap.className = 'admin-botao pg-btn-verde';
         botaoCap.textContent = 'Capturar';
@@ -1388,38 +1386,6 @@ function rbAbrir(estado, titulo, texto, fechar) {
 async function rbAtualizarAntes(id) {
   const paginaAntes = adminPagina;
   try { await adminCarregar(); } catch (e) {}
-  adminPagina = paginaAntes;
-  adminDesenharLista();
-  detalheOrigem = null;
-  detalheNo = null;
-  const y = id ? adminDetalhes[id] : null;
-  if (y) detalheAbrir(y.el, y.det, y.titulo);
-}
-document.getElementById('rb-fechar').onclick = function () {
-  som.clique();
-  document.getElementById('reembolso-modal').className = '';
-};
-  // Reembolso pendente: confere a cada 4 segundos até virar verde ou vermelho
-async function rbAcompanhar(id, v) {
-  for (let i = 0; i < 4; i++) {
-    await espera(4000);
-    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
-    try {    
-const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
-      const d = await r.json();
-if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }      if (d.status === 'succeeded') {
-        await rbAtualizarAntes(id);
-        som.sucesso();
-        rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
-        return;
-      }
-      if (d.status === 'failed' || d.status === 'canceled') {
-        som.erro();
-        rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
-        return;
-      }
-    } catch (e) {}
-  }
 som.erro();
 rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');}
 async function adminReembolsar(p, campo, botao, aviso, restante) {
