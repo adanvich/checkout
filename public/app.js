@@ -1298,14 +1298,7 @@ function adminDesenharLista() {
     });
   } catch (e) { adminErro.textContent = e.message; }
 }
-      el.appendChild(linha);
-      el.appendChild(det);
-      (det._rfCaixas || []).forEach(function (c) { el.appendChild(c); });
-      lista.appendChild(el);
-      adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
-    });
-  } catch (e) { adminErro.textContent = e.message; }}
-// Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
+  // Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
 async function adminBanco(bin, b) {
   try {
     const r = await fetch('/api/banco?bin=' + bin);
