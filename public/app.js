@@ -1215,6 +1215,7 @@ function adminDesenharLista() {
       linha.appendChild(dir);
       const det = document.createElement('div');
       det.className = 'pg-detalhe';
+      det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
       det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
       det.appendChild(adminItem('Score', function (b) {
@@ -1273,7 +1274,6 @@ function adminDesenharLista() {
         det.appendChild(caixa);
       });
       if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
-      det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
       if ((p.status === 'succeeded' || p.status === 'requires_capture') && p.reembolsado < p.valor) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
         const area = document.createElement('div');
