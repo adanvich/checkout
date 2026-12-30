@@ -1262,7 +1262,7 @@ function adminDesenharLista() {
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
-        areaCap.className = 'pg-detalhe pg-reembolso pg-botoes';
+        areaCap.style.cssText = 'display:flex;justify-content:center;gap:16px;margin:16px 0 6px;';
         const botaoCap = document.createElement('button');
         botaoCap.type = 'button';
         botaoCap.className = 'admin-botao pg-btn-verde';
@@ -1275,7 +1275,7 @@ function adminDesenharLista() {
         botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
         areaCap.appendChild(botaoCap);
         areaCap.appendChild(botaoLib);
-        reembolsosCaixas.push(areaCap);
+        det.appendChild(areaCap);
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
@@ -1588,47 +1588,61 @@ function adminDesenharPaginas() {
 }
 document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
 document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) { som.clique(); detalheFechar(); } };
-  // Capturar um pagamento reservado: laranja carregando, verde concluído, vermelho devolvido ao cliente
+// Liberar: tela vermelha o tempo todo, carregando e concluído
 async function adminLiberar(p, botao) {
   if (!confirm('Confirmar a liberação de ' + adminDinheiro(p.valor) + ' ao cliente?')) return;
   botao.disabled = true;
   rbUltimoId = p.id;
-  rbAbrir('carregando', 'Liberando...', 'Aguarde, não feche esta tela.');
+  rbAbrir('erro', 'Liberando...', 'Aguarde, não feche esta tela.', false);
+  document.getElementById('rb-icone').innerHTML = `<div class='roda'></div>`;
+  som.enviar();
   try {
     const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'liberar', id: p.id }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível liberar');
+    await espera(1500);
     if (d.status === 'canceled') {
       som.sucesso();
-      rbAbrir('ok', 'Valor liberado', adminDinheiro(p.valor) + ' devolvido ao cliente.');
+      vibrar([60, 40, 60]);
+      rbAbrir('erro', 'Valor liberado', adminDinheiro(p.valor) + ' devolvido ao cliente.');
+      document.getElementById('rb-icone').innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44' style='stroke:var(--vermelho)'/></svg>`;
     } else {
       som.erro();
+      vibrar([200, 80, 200]);
       rbAbrir('erro', 'Liberação não concluída', 'Não foi possível liberar o valor.');
     }
   } catch (e) {
     som.erro();
+    vibrar([200, 80, 200]);
     rbAbrir('erro', 'Liberação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
 }
+// Capturar: tela laranja carregando, verde com confete quando capturar
 async function adminCapturar(p, botao) {
   if (!confirm('Confirmar a captura de ' + adminDinheiro(p.valor) + '?')) return;
   botao.disabled = true;
   rbUltimoId = p.id;
   rbAbrir('carregando', 'Capturando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
   try {
     const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'capturar', id: p.id }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível capturar');
+    await espera(1500);
     if (d.status === 'succeeded') {
       som.sucesso();
+      vibrar([60, 40, 60]);
       rbAbrir('ok', 'Pagamento capturado', adminDinheiro(p.valor) + ' capturado com sucesso.');
+      fogos();
     } else {
       som.erro();
+      vibrar([200, 80, 200]);
       rbAbrir('erro', 'Captura não concluída', 'O valor foi devolvido ao cliente.');
     }
   } catch (e) {
     som.erro();
+    vibrar([200, 80, 200]);
     rbAbrir('erro', 'Captura não concluída', 'O valor foi devolvido ao cliente. Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
