@@ -1,1373 +1,609 @@
-const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
-if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no app.js.'); }
-// Estilo extra: botão Fechar do reembolso pendente (laranja)
-(function () {
-  const e = document.createElement('style');
-  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; } #saque-modal.semsaldo #sq-icone { color: var(--vermelho); }';
-  document.head.appendChild(e);
-})();
-const stripe = Stripe(CHAVE_PUBLICAVEL);
-const elements = stripe.elements({ fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' }] });
-const cartao = elements.create('card', { hidePostalCode: true });
-cartao.mount('#area-cartao');
-let cartaoCompleto = false;
-cartao.on('change', function (e) { cartaoCompleto = !!e.complete; });
-// ---------- Modo claro / escuro ----------
-function aplicarTema(t) {
-  document.documentElement.setAttribute('data-tema', t);
-  try { localStorage.setItem('tema', t); } catch (e) {}
-  document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
-  try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
+<!DOCTYPE html>
+<html lang='pt-BR'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Checkout</title>
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' rel='stylesheet'>
+<script src='https://js.stripe.com/v3/'></script>
+<style>
+* { box-sizing: border-box; }
+:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; --laranja: #ff8000; --verde: #00c04b; --vermelho: #e8180c; --inv-bg: #000; --inv-fg: #fff; }
+[data-tema='escuro'] { --fundo: #000; --caixa: #000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #fff; --destaque-suave: #1a1a1a; --laranja: #8f5a0f; --verde: #17653a; --vermelho: #8a2a20; --inv-bg: #fff; --inv-fg: #000; }
+html, body, button, input, textarea { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+body { margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
+.caixa { max-width: 420px; margin: 40px auto; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; transition: background .4s, border-color .4s, color .4s; animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
+h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+label { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: bold; }
+small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--suave); }
+#seu-ip { font-size: 12px; color: var(--suave); margin: 0 0 2px; min-height: 16px; }
+#seu-local { font-size: 12px; color: var(--suave); margin: 0 0 12px; min-height: 16px; }
+input[type=number], input[type=text], input[type=password] { width: 100%; height: 50px; padding: 0 20px; font-size: 16px; border: 1px solid var(--borda); border-radius: 999px; background: var(--campo); color: var(--texto); transition: border-color .2s, box-shadow .2s; }
+input[type=number]:focus, input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--texto); box-shadow: 0 0 0 1px var(--texto); }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
+/* Botões Pix e Cartão: com ícone, e cor invertida ao passar o mouse ou ficar ativo */
+.metodos { display: flex; gap: 12px; }
+.metodos button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 12px; font-size: 16px; cursor: pointer; background: var(--campo); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .25s, color .25s; }
+.metodos button svg { width: 20px; height: 20px; flex-shrink: 0; }
+.metodos button:hover, .metodos button.ativo { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.metodos button.ativo { font-weight: bold; }
+.metodos button:hover { transform: translateY(-2px); }
+.metodos button:active { transform: scale(.96); }
+#area-cartao { margin-top: 12px; padding: 15px 20px; background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
+.linha-campo { display: flex; align-items: center; gap: 12px; }
+#bin, #cep { width: 45%; flex-shrink: 0; }
+#banco-info, #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
+#cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
+#area-extrato .opcao { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-weight: normal; line-height: 1.35; }
+#area-cartao, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
+#carteira-area { margin-bottom: 20px; }
+#carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
+#mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
+#mensagem.tremer { animation: tremer .45s; }
+#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 1200; transition: transform .2s, background .2s, color .2s, border-color .2s; }
+#tema:hover { transform: scale(1.1); background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+#tema.girando { animation: giro .6s ease; }
+@media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
+/* Botão de pagar: cor invertida ao passar o mouse */
+#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 1px solid var(--texto); border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .25s, color .25s, transform .15s, opacity .2s; }
+#pagar:hover:not(:disabled):not([data-cor]) { transform: translateY(-2px); color: var(--texto); background: var(--fundo); }
+#pagar:active:not(:disabled) { transform: scale(.98); }
+#pagar:disabled { opacity: .7; cursor: not-allowed; }
+#pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; border: 0; }
+#pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
+#pagar[data-cor] { border-color: transparent; }
+#pagar[data-cor='espera'] { background: var(--laranja); }
+#pagar[data-cor='ok'] { background: var(--verde); }
+#pagar[data-cor='erro'] { background: var(--vermelho); }
+#pagar[data-cor]::after { opacity: 0 !important; }
+/* Janela do Pix */
+#pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#pix-modal.aberto { opacity: 1; pointer-events: auto; }
+.pix-janela { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; padding: 26px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: scale(.9); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
+#pix-modal.aberto .pix-janela { transform: none; opacity: 1; }
+.pix-janela h3 { margin: 0 0 4px; font-size: 20px; }
+#pix-valor { margin: 0 0 14px; font-size: 15px; color: var(--suave); }
+#pix-qr { width: 200px; height: 200px; padding: 8px; background: #fff; border-radius: 16px; border: 1px solid var(--borda); }
+#pix-codigo { display: block; width: 100%; margin-top: 14px; padding: 10px 14px; font-size: 12px; resize: none; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 20px; }
+.pix-janela button { display: block; width: 100%; height: 48px; margin-top: 12px; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 999px; transition: transform .15s, opacity .2s; }
+.pix-janela button:active { transform: scale(.97); }
+#pix-copiar { color: var(--fundo); background: var(--texto); border: 0; }
+#pix-cancelar { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
+#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }
+/* Tela cheia de resultado */
+#resultado { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(10px, 2.5vh, 28px) 20px 20px; overflow-y: auto; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+#resultado.mostrar { opacity: 1; pointer-events: auto; }
+.camada { position: fixed; inset: 0; z-index: -1; opacity: 0; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
+.camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); opacity: 1; transition: clip-path 1.1s cubic-bezier(.3,.6,.2,1), opacity .9s ease; }
+.camada.ok { background: var(--verde); }
+.camada.espera { background: var(--laranja); }
+.camada.erro { background: var(--vermelho); }
+#linha-titulo { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; max-width: 92vw; margin: 0 0 8px; }
+#resultado #linha-titulo svg { width: 64px; height: 64px; flex-shrink: 0; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
+#resultado.mostrar #linha-titulo svg { transform: scale(1); }
+#resultado.ok.mostrar #linha-titulo svg { animation: respirar 1.8s ease-in-out 1.3s infinite; }
+#resultado.erro #linha-titulo svg { width: 52px; height: 52px; }
+#resultado.erro.mostrar #linha-titulo svg { animation: giroX .9s cubic-bezier(.3,1.3,.5,1) .15s both, tremer .5s ease 1.1s; }
+#resultado.espera #linha-titulo, #resultado.espera #res-texto { visibility: hidden; }
+#resultado .traco { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#resultado.mostrar .traco { animation: desenhar .6s ease .45s forwards; }
+#resultado.ok .x { display: none; }
+#resultado.erro .v { display: none; }
+#resultado h2 { font-size: 28px; margin: 0; text-align: left; opacity: 0; transform: scale(.94); }
+#res-texto { font-size: 16px; margin: 0 0 8px; max-width: 340px; opacity: 0; transform: scale(.94); }
+#resultado.mostrar h2 { animation: surgir .5s ease .6s forwards; }
+#res-texto:empty { display: none; }
+#resultado.mostrar #res-texto { animation: surgir .5s ease .75s forwards; }
+/* Score compacto */
+#resultado.sem-score #risco { display: none; }
+#risco { width: 280px; margin-top: 0; padding: 10px 18px; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; opacity: 0; transform: translateY(20px) scale(.95); transition: opacity .5s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
+#risco.mostrar { opacity: 1; transform: none; }
+#risco svg { display: block; width: 150px; height: auto; margin: 0 auto; }
+.risco-titulo { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; margin-bottom: 4px; }
+#risco-ponteiro { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 2.2s cubic-bezier(.22,1.2,.36,1); }
+.risco-linha { display: flex; align-items: center; justify-content: center; height: 40px; }
+#risco-numero { min-width: 52px; font-size: 32px; font-weight: bold; color: #333; text-align: center; transition: color .5s; }
+.selo { display: inline-flex; width: 28px; height: 28px; margin-right: 8px; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: bold; font-size: 16px; transform: scale(0); transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+.selo.pop { transform: scale(1); }
+#risco-rotulo { min-height: 20px; font-size: 14px; font-weight: bold; }
+/* Cartão com as informações da transação */
+#info { width: 280px; margin-top: 10px; padding: 10px 18px 4px; text-align: left; color: #333; background: rgba(255,255,255,.96); border-radius: 18px; opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+#info.ver { opacity: 1; transform: none; }
+.info-titulo { margin-bottom: 4px; text-align: center; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: #777; }
+.info-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30px; font-size: 13px; border-top: 1px solid #eee; }
+.info-linha span { flex-shrink: 0; color: #777; }
+.info-linha b { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: #333; }
+.info-linha img { height: 16px; width: auto; max-width: 40px; }
+#info-motivo-linha { display: none; }
+#resultado.erro #info-motivo-linha { display: flex; }
+#info-motivo { display: block; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c0392b; cursor: pointer; }
+#info-motivo.aberto { white-space: normal; text-align: right; }
+#info-motivo-linha { height: auto; min-height: 30px; }
+/* Botões da tela de resultado */
+#acoes { width: 280px; margin-top: 10px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+#acoes.ver { opacity: 1; pointer-events: auto; }
+#acoes button { display: block; width: 100%; height: 46px; margin: 0 0 8px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+#acoes button:hover { background: #fff; color: var(--verde); }
+#resultado.erro #acoes button:hover { color: var(--vermelho); }
+#acoes button:active { transform: scale(.96); }
+#acoes button.escondido { display: none; }
+.confete { position: fixed; z-index: 1001; width: 8px; height: 14px; pointer-events: none; will-change: transform, opacity; }
+@keyframes subir { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes entrar { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes giro { from { transform: rotate(-180deg) scale(.6); } to { transform: none; } }
+@keyframes tremer { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes pulsar { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+@keyframes desenhar { to { stroke-dashoffset: 0; } }
+@keyframes surgir { to { opacity: 1; transform: none; } }
+@keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes anel { to { opacity: 1; } }
+@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }
+@keyframes xentra { from { transform: rotate(-180deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes checkpop { from { transform: translateY(-2px) rotate(45deg) scale(0); } to { transform: translateY(-2px) rotate(45deg) scale(1); } }
+/* Ajuste visual */
+#linha-titulo { height: 72px; gap: 14px; margin: 0 0 16px; }
+#resultado #linha-titulo svg { width: 58px; height: 58px; }
+#resultado.erro #linha-titulo svg { width: 50px; height: 50px; }
+#resultado h2 { font-size: clamp(15px, 4.5vw, 18px); font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.1; }
+#res-texto { margin: 0 0 16px; font-size: 15px; line-height: 1.4; letter-spacing: .01em; }
+#risco, #info, #acoes { width: 300px; max-width: 100%; margin-left: auto; margin-right: auto; }
+#risco { margin-top: 0; }
+#info { margin-top: 20px; }
+#acoes { margin-top: 20px; }
+#acoes button { margin: 0 0 12px; }
+#acoes button:last-child { margin-bottom: 0; }
+/* Status dentro dos dados da transação */
+#linha-titulo, #res-texto { display: none; }
+.status-ic { width: 16px; height: 16px; flex-shrink: 0; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
+.status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
+@keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
+/* Pix: fundo laranja e janela de vidro translúcido */
+#pix-modal { background: var(--laranja); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pix-janela { color: #fff; background: rgba(255,196,110,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,.45); }
+#pix-valor, #pix-status { color: rgba(255,255,255,.92); }
+#pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
+#pix-codigo { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4); }
+#pix-copiar { color: #8a5a0b; background: rgba(255,255,255,.92); border: 0; }
+#pix-cancelar { color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.5); }
+/* Modo escuro: caixas e cores em tons escuros */
+[data-tema='escuro'] #risco, [data-tema='escuro'] #info { color: #f5f5f5; background: rgba(20,20,20,.9); border: 1px solid #2e2e2e; }
+[data-tema='escuro'] .risco-titulo, [data-tema='escuro'] .info-titulo, [data-tema='escuro'] .info-linha span { color: #9a9a9a; }
+[data-tema='escuro'] #risco-numero, [data-tema='escuro'] .info-linha b { color: #f5f5f5; }
+[data-tema='escuro'] .info-linha { border-top-color: #2e2e2e; }
+[data-tema='escuro'] #info-motivo { color: #ff7b6e; }
+[data-tema='escuro'] #risco-ponteiro line { stroke: #f5f5f5; }
+[data-tema='escuro'] #risco-ponteiro circle { fill: #f5f5f5; }
+[data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
+[data-tema='escuro'] .pix-janela { background: rgba(255,170,70,.24); border-color: rgba(255,255,255,.22); }
+[data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
+/* Pix aprovado: check sobre o QR Code, que esmaece */
+#pix-qr-caixa { position: relative; display: inline-block; }
+#pix-qr { transition: opacity .9s ease, filter .9s ease; }
+#pix-qr-caixa.pago #pix-qr { opacity: .06; filter: blur(4px); }
+#pix-check { position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; opacity: 0; transform: scale(.4); transition: opacity .4s ease .1s, transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
+#pix-qr-caixa.pago #pix-check { opacity: 1; transform: none; }
+#pix-check path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#pix-qr-caixa.pago #pix-check path { animation: desenhar .6s ease .4s forwards; }
+[data-tema='escuro'] #pix-check circle { fill: #1f7a45; }
+/* Pix: sem borda branca, só os botões têm borda */
+.pix-janela, [data-tema='escuro'] .pix-janela { border: 0; }
+#pix-qr { border: 0; }
+#pix-codigo { border: 0; }
+#pix-status { margin: 14px 0 0; line-height: 1.2; }
+#pix-valor { margin: 0 0 14px; }
+#pix-qr-caixa { display: block; width: 200px; height: 200px; margin: 0 auto; }
+#pix-qr { display: block; width: 200px; height: 200px; }
+#pix-codigo { margin-top: 14px; padding: 12px 14px; font-size: 12px; line-height: 1.4; text-align: left; word-break: break-all; overflow: hidden; border-radius: 16px; }
+.pix-janela button { margin-top: 14px; }
+#pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
+#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: var(--laranja); background: #fff; border-color: #fff; }
+[data-tema='escuro'] #pix-cancelar:hover { color: var(--laranja); background: #fff; border-color: #fff; }
+/* Sem sombras em lugar nenhum */
+*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+#resultado #linha-titulo svg { filter: none !important; }
+/* ADMIN */
+#btn-admin { position: static; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+#btn-admin:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+#btn-voltar { position: static; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; max-width: 140px; opacity: 1; transform: translateX(0); transition: max-width .4s cubic-bezier(.4,0,.2,1), padding .4s cubic-bezier(.4,0,.2,1), margin .4s cubic-bezier(.4,0,.2,1), opacity .3s ease, transform .4s cubic-bezier(.4,0,.2,1), border-width .4s, background .2s, color .2s, border-color .2s; }
+#btn-voltar.fora { max-width: 0; padding-left: 0; padding-right: 0; margin-right: -8px; border-width: 0; opacity: 0; transform: translateX(-40px); pointer-events: none; }
+#btn-voltar:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+#admin-modal { position: fixed; inset: 0; z-index: 1100; display: none; justify-content: center; padding: 20px; overflow-y: auto; background: var(--fundo); color: var(--texto); }
+#admin-modal.aberto { display: flex; }
+.admin-caixa { position: relative; width: 100%; max-width: 560px; height: fit-content; margin: 70px auto 30px; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; animation: subir .5s cubic-bezier(.2,.8,.2,1) both; }
+.admin-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.admin-topo h1 { margin: 0; }
+.admin-caixa:not(.logado) .admin-topo { justify-content: center; margin-bottom: 28px; }
+.admin-caixa:not(.logado) .admin-topo h1 { width: 100%; text-align: center; }
+.admin-acoes { display: none; align-items: center; gap: 8px; margin-left: auto; }
+/* Botões do admin: cor invertida ao passar o mouse */
+.admin-botao { height: 44px; padding: 0 20px; font-size: 15px; font-weight: bold; cursor: pointer; color: var(--fundo); background: var(--texto); border: 1px solid var(--texto); border-radius: 999px; transition: transform .15s, opacity .2s, background .2s, color .2s, border-color .2s, width .35s cubic-bezier(.4,0,.2,1); }
+.admin-botao:hover:not(:disabled) { transform: translateY(-2px); color: var(--texto); background: var(--fundo); }
+.admin-botao:active:not(:disabled) { transform: scale(.97); }
+.admin-botao:disabled { opacity: .6; cursor: not-allowed; }
+.admin-botao.claro { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
+.admin-botao.claro:hover:not(:disabled) { color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-fechar, #admin-sair { display: none; }
+#admin-barra { height: 0; margin: 0; }
+/* Login: tudo centralizado */
+#admin-senha { text-align: center; }
+#admin-login-area .admin-botao { display: block; position: relative; width: 100%; height: 50px; margin: 14px auto 0; }
+#admin-erro { min-height: 20px; margin-top: 12px; font-size: 14px; text-align: center; color: #c0392b; }
+#admin-erro:empty { display: none; min-height: 0; margin: 0; }
+/* Botão Entrar: vira uma bolinha preta girando e depois um check */
+#admin-entrar.carregando, #admin-entrar.concluido { width: 50px; min-width: 50px; height: 50px; padding: 0; margin-left: auto; margin-right: auto; font-size: 0; line-height: 0; color: transparent; opacity: 1; pointer-events: none; transform: none; box-sizing: border-box; overflow: hidden; }
+#admin-entrar.carregando { background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-entrar.carregando::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 26px; height: 26px; margin: auto; box-sizing: border-box; border: 3px solid var(--inv-fg); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
+#admin-entrar.concluido { background: #27ae60; border-color: #27ae60; }
+#admin-entrar.concluido::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 10px; height: 20px; margin: auto; box-sizing: border-box; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); animation: checkpop .35s cubic-bezier(.34,1.56,.64,1) both; }
+#admin-painel.entrando { animation: painelSuave .7s ease both; }
+@keyframes painelSuave { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+/* Ícone de status da conta, ao lado de Pagamentos */
+#admin-conta { display: none; align-items: center; margin: 0 0 0 -4px; cursor: default; }
+#admin-conta svg { width: 26px; height: 26px; }
+#admin-conta.c-ok { color: #27ae60; }
+#admin-conta.c-doc { color: #f39c12; }
+#admin-conta.c-bloq { color: #e74c3c; }
+#admin-conta .c { fill: transparent; stroke: currentColor; stroke-width: 2; transition: fill .2s; }
+#admin-conta .g { stroke: currentColor; transition: stroke .2s; }
+#admin-conta:hover .c { fill: currentColor; }
+#admin-conta:hover .g { stroke: #fff; }
+/* Atualizar e Sacar */
+#admin-atualizar, #admin-sacar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: 40px; background: transparent; }
+#admin-atualizar { width: 40px; padding: 0; }
+#admin-sacar { padding: 0 18px; font-size: 14px; }
+#admin-atualizar:hover:not(:disabled), #admin-sacar:hover:not(:disabled) { transform: none; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-atualizar svg { width: 20px; height: 20px; transition: transform .5s ease; }
+#admin-atualizar:hover svg { transform: rotate(180deg); }
+#admin-atualizar:active svg { transform: rotate(360deg); }
+#admin-atualizar.girando { pointer-events: none; }
+#admin-atualizar.girando svg, #admin-atualizar.girando:hover svg, #admin-atualizar.girando:active svg { transition: none; animation: girar .8s linear infinite; }
+/* Resumo: espaçamentos iguais em cima e embaixo */
+#admin-resumo { margin: 0 0 8px; padding: 0 2px; font-size: 14px; }
+.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--suave); border-top: 1px solid var(--borda); }
+.rs-linha:first-child { border-top: 0; }
+.rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
+.rs-data { font-weight: 400; font-size: 12.5px; color: var(--suave); }
+.pg { border-top: 1px solid var(--borda); animation: entrar .35s ease both; }
+.pg-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 2px; cursor: pointer; }
+.pg-esq { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pg-logo { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borda); border-radius: 50%; overflow: hidden; background: #fff; }
+.pg-logo img { width: 22px; height: 22px; object-fit: contain; }
+.pg-valor { font-size: 17px; font-weight: 700; }
+.pg-data { font-size: 12.5px; color: var(--suave); }
+.pg-dir { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pg-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; min-width: 96px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; border-radius: 999px; border: 1px solid var(--borda); }
+.pg-status.ok { color: #27ae60; border-color: #27ae60; }
+.pg-status.ruim { color: #e74c3c; border-color: #e74c3c; }
+.pg-status.espera { color: #f39c12; border-color: #f39c12; }
+.st-cor.ok { color: #27ae60; }
+.st-cor.ruim { color: #e74c3c; }
+.st-cor.espera { color: #f39c12; }
+.pg-detalhe { display: none; margin: 0 0 14px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--destaque-suave); max-height: 70vh; overflow-y: auto; }
+.pg.aberto .pg-detalhe { display: block; animation: entrar .3s ease both; }
+.pg-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13px; border-top: 1px solid var(--borda); }
+.pg-item:first-child { border-top: 0; }
+.pg-item > span { flex-shrink: 0; color: var(--suave); }
+.pg-item > b { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; overflow: hidden; font-weight: 600; text-align: right; }
+.pg-item > b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-item img { width: 22px; height: 18px; object-fit: contain; flex-shrink: 0; }
+.pg-item .bandeira { width: 22px; height: 16px; object-fit: cover; border-radius: 3px; }
+.pg-item .quebra { white-space: normal; word-break: break-all; font-size: 12px; }
+.pg-item .banco-nome { cursor: pointer; }
+.pg-item .banco-nome.aberto { white-space: normal; text-overflow: clip; }
+.pg-reembolso { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.pg-reembolso .linha-campo input { height: 44px; }
+.pg-reembolso .admin-botao { height: 44px; white-space: nowrap; }
+.pg-reembolso small { margin-top: 6px; }
+.pg-msg { min-height: 18px; margin-top: 8px; font-size: 13px; color: #c0392b; }
+.pg-msg.certo { color: #27ae60; }
+#admin-paginas { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; gap: 8px; margin-top: 18px; padding-bottom: 6px; }
+.admin-pag { flex-shrink: 0; min-width: 44px; height: 44px; padding: 0 14px; font-size: 15px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .2s, color .2s; }
+.admin-pag:hover { transform: translateY(-2px); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+.admin-pag.ativa { font-weight: bold; border-color: var(--texto); }
+.pg-rf { margin-top: 10px; padding: 4px 12px; border: 1px solid var(--borda); border-radius: 14px; background: var(--campo); }
+.pg-rf .pg-status { padding: 2px 10px; }
+/* Cartão Dados da transação maior */
+#risco, #info, #acoes { width: 340px; }
+#info { padding: 14px 22px 8px; }
+.info-titulo { margin-bottom: 8px; font-size: 12px; }
+.info-linha { height: 40px; font-size: 15px; }
+.info-linha img { height: 18px; }
+#info-motivo-linha { min-height: 40px; }
+/* Botões do canto nas telas laranja, verde e vermelha */
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-voltar,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema {
+  background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.75);
+  transition: background .2s, color .2s;
 }
-let temaSalvo = 'claro';
-try { temaSalvo = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro'; } catch (e) {}
-aplicarTema(temaSalvo);
-document.getElementById('tema').onclick = function () {
-  aplicarTema(document.documentElement.getAttribute('data-tema') === 'escuro' ? 'claro' : 'escuro');
-  this.classList.remove('girando');
-  void this.offsetWidth;
-  this.classList.add('girando');
-  som.trocar();
-};
-const msg = document.getElementById('mensagem');
-// ---------- Sons (gerados pelo navegador, sem arquivos) ----------
-let audio;
-function contexto() {
-  try {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-  } catch (e) {}
-  return audio;
-}
-function tom(freq, inicio, dur, tipo, vol) {
-  const a = contexto();
-  if (!a) return;
-  const o = a.createOscillator();
-  const g = a.createGain();
-  o.type = tipo || 'sine';
-  o.frequency.value = freq;
-  const t = a.currentTime + inicio;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g);
-  g.connect(a.destination);
-  o.start(t);
-  o.stop(t + dur + 0.05);
-}
-const som = {
-  clique() { tom(660, 0, 0.08, 'triangle', 0.08); },
-  trocar() { tom(520, 0, 0.07, 'triangle', 0.08); tom(780, 0.06, 0.09, 'triangle', 0.08); },
-  enviar() { tom(440, 0, 0.1, 'sine', 0.1); tom(587, 0.09, 0.12, 'sine', 0.1); },
-  tique() { tom(400, 0, 0.05, 'sine', 0.04); },
-  aviso() { tom(300, 0, 0.15, 'square', 0.06); },
-  sucesso() { [523, 659, 784, 1047].forEach((f, i) => tom(f, i * 0.12, 0.35, 'sine', 0.18)); },
-  erro() { tom(220, 0, 0.25, 'sawtooth', 0.12); tom(165, 0.22, 0.4, 'sawtooth', 0.12); },
-  laranja() { tom(520, 0, 0.12, 'triangle', 0.12); tom(520, 0.16, 0.12, 'triangle', 0.12); tom(700, 0.32, 0.2, 'triangle', 0.12); },
-  whoosh() {
-    try {
-      const a = contexto();
-      if (!a) return;
-      const o = a.createOscillator();
-      const g = a.createGain();
-      const t = a.currentTime;
-      o.type = 'sine';
-      o.frequency.setValueAtTime(200, t);
-      o.frequency.exponentialRampToValueAtTime(900, t + 0.6);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-      o.connect(g);
-      g.connect(a.destination);
-      o.start(t);
-      o.stop(t + 0.75);
-    } catch (e) {}
-  }
-};
-function vibrar(padrao) { try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) {} }
-// ---------- Avisos e carregando ----------
-function avisar(texto) {
-  msg.textContent = texto;
-  msg.classList.remove('tremer');
-  void msg.offsetWidth;
-  msg.classList.add('tremer');
-  som.aviso();
-}
-const botaoPagar = document.getElementById('pagar');
-let tiqueTimer, soltarTimer;
-function carregando(ligado) {
-  clearInterval(tiqueTimer);
-  clearTimeout(soltarTimer);
-  if (ligado) {
-    botaoPagar.classList.add('carregando');
-    botaoPagar.disabled = true;
-    som.enviar();
-    tiqueTimer = setInterval(som.tique, 900);
-  } else {
-    soltarTimer = setTimeout(function () {
-      botaoPagar.classList.remove('carregando');
-      delete botaoPagar.dataset.cor;
-      botaoPagar.disabled = false;
-    }, 1000);
-  }
-}
-// ---------- Fogos de artifício ----------
-const tela = document.getElementById('resultado');
-function fogos() {
-  const cores = ['#ffffff', '#f1c40f', '#3498db', '#e91e63', '#9b59b6', '#ff7043'];
-  const rajadas = [{ x: 0.2, t: 0 }, { x: 0.8, t: 350 }, { x: 0.5, t: 700 }, { x: 0.35, t: 1100 }, { x: 0.65, t: 1100 }];
-  const gravidade = 1100;
-  rajadas.forEach(function (r) {
-    setTimeout(function () {
-      const baseX = r.x * window.innerWidth;
-      for (let i = 0; i < 34; i++) {
-        const c = document.createElement('div');
-        c.className = 'confete';
-        c.style.left = baseX + 'px';
-        c.style.top = window.innerHeight + 'px';
-        c.style.background = cores[i % cores.length];
-        const ang = (-90 + (Math.random() - 0.5) * 80) * Math.PI / 180;
-        const vel = 650 + Math.random() * 650;
-        const vx = Math.cos(ang) * vel;
-        const vy = Math.sin(ang) * vel;
-        const dur = 2.2 + Math.random() * 0.9;
-        const giro = (Math.random() - 0.5) * 1400;
-        const quadros = [];
-        for (let k = 0; k <= 16; k++) {
-          const p = k / 16;
-          const s = p * dur;
-          quadros.push({
-            transform: 'translate(' + (vx * s) + 'px,' + (vy * s + 0.5 * gravidade * s * s) + 'px) rotate(' + (giro * p) + 'deg)',
-            opacity: p > 0.8 ? 1 - (p - 0.8) * 5 : 1
-          });
-        }
-        document.body.appendChild(c);
-        const an = c.animate(quadros, { duration: dur * 1000, easing: 'linear', fill: 'forwards' });
-        an.onfinish = function () { c.remove(); };
-      }
-    }, r.t);
-  });
-}
-// ---------- Cor que nasce no botão e cobre a tela ----------
-let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
-function marcarOrigem(el) {
-  try {
-    const r = el.getBoundingClientRect();
-    origemX = r.left + r.width / 2;
-    origemY = r.top + r.height / 2;
-    origemR = (el === botaoPagar) ? 26 : 0;
-  } catch (e) {}
-}
-function explodir(classe) {
-  tela.style.setProperty('--ox', origemX + 'px');
-  tela.style.setProperty('--oy', origemY + 'px');
-  tela.style.setProperty('--r0', origemR + 'px');
-  origemR = 0;
-  if (botaoPagar.classList.contains('carregando')) botaoPagar.dataset.cor = classe;
-  const c = document.createElement('div');
-  c.className = 'camada ' + classe;
-  tela.appendChild(c);
-  void c.offsetWidth;
-  c.classList.add('abre');
-  som.whoosh();
-  setTimeout(function () {
-    tela.querySelectorAll('.camada').forEach(function (x) { if (x !== c) x.remove(); });
-  }, 800);
-}
-let piAtual = '';
-let segredoCartao = '';
-let ultimoMetodo = 'pix';
-let ultimoValor = '';
-let meuIp = '';
-let meuLocal = '';
-let meuLocalBandeira = '';
-const espera = ms => new Promise(r => setTimeout(r, ms));
-const elInfo = document.getElementById('info');
-const elAcoes = document.getElementById('acoes');
-const elRisco = document.getElementById('risco');
-function mostrarEspera(titulo, texto) {
-  carregando(false);
-  tela.className = 'espera';
-  void tela.offsetWidth;
-  document.getElementById('res-titulo').textContent = titulo;
-  document.getElementById('res-texto').textContent = texto || '';
-  elInfo.classList.remove('ver');
-  elAcoes.classList.remove('ver');
-  tela.classList.add('mostrar');
-  explodir('espera');
-  som.laranja();
-  abrirRoleta();
-}
-function mostrarResultado(ok, titulo, texto, manterRisco, semScore) {
-  carregando(false);
-  if (manterRisco) {
-    tela.classList.remove('espera');
-    tela.classList.add(ok ? 'ok' : 'erro');
-  } else {
-    tela.className = ok ? 'ok' : 'erro';
-    elRisco.classList.remove('mostrar');
-  }
-  tela.classList.toggle('sem-score', !!semScore);  void tela.offsetWidth;
-  document.getElementById('res-titulo').textContent = titulo;
-  document.getElementById('res-texto').textContent = texto || '';
-  elInfo.classList.remove('ver');
-  elAcoes.classList.remove('ver');
-  tela.classList.add('mostrar');
-  explodir(ok ? 'ok' : 'erro');
-  if (ok) { som.sucesso(); vibrar([60, 40, 60]); fogos(); }
-  else { som.erro(); vibrar([200, 80, 200]); }
-}
-function fecharResultado() {
-  tela.classList.remove('mostrar');
-  clearInterval(balancoTimer);
-  setTimeout(function () {
-    tela.querySelectorAll('.camada').forEach(function (x) { x.remove(); });
-    elRisco.classList.remove('mostrar');
-    elInfo.classList.remove('ver');
-    elAcoes.classList.remove('ver');
-    roletaAberta = false;
-  }, 500);
-}
-// ---------- Pontuação de risco (roleta) ----------
-const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
-const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
-const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
-function ponto(v, raio) {
-  const t = Math.PI * (1 - v / 99);
-  return [100 + raio * Math.cos(t), 100 - raio * Math.sin(t)];
-}
-function arco(de, ate, cor) {
-  const a = ponto(de, 80), b = ponto(ate, 80);
-  return `<path d='M${a[0]} ${a[1]} A80 80 0 0 1 ${b[0]} ${b[1]}' fill='none' stroke='${cor}' stroke-width='16'/>`;
-}
-async function buscarRisco(id) {
-  try {
-    const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
-    if (!r.ok) return null;
-    const d = await r.json();
-    return d.nivel ? d : null;
-  } catch (e) { return null; }
-}
-async function esperarRisco(id, cancelado) {
-  const limite = Date.now() + 12000;
-  while (Date.now() < limite && !cancelado()) {
-    const d = await buscarRisco(id);
-    if (d && COR_RISCO[d.nivel]) return d;
-    await espera(1500);
-  }
-  return null;
-}
-function contar(el, alvo, mostrarNumero, dur) {
-  return new Promise(function (fim) {
-    const ini = performance.now();
-    let ultimo = -1;
-    function passo(agora) {
-      const p = Math.min((agora - ini) / dur, 1);
-      const v = Math.round(alvo * (1 - Math.pow(1 - p, 3)));
-      if (v !== ultimo) {
-        ultimo = v;
-        if (mostrarNumero) el.textContent = v;
-        if (v % 3 === 0) tom(500 + v * 6, 0, 0.04, 'square', 0.025);
-      }
-      if (p < 1) requestAnimationFrame(passo); else fim();
-    }
-    requestAnimationFrame(passo);
-  });
-}
-let balancoTimer = null;
-let roletaAberta = false;
-function abrirRoleta() {
-  const ponteiro = document.getElementById('risco-ponteiro');
-  const numero = document.getElementById('risco-numero');
-  const selo = document.getElementById('risco-selo');
-  const rotulo = document.getElementById('risco-rotulo');
-  clearInterval(balancoTimer);
-  document.getElementById('risco-arcos').innerHTML = arco(0, 65, COR_RISCO.normal) + arco(65, 75, COR_RISCO.elevated) + arco(75, 99, COR_RISCO.highest);
-  numero.style.visibility = 'hidden';
-  numero.textContent = '0';
-  numero.style.color = '';
-  selo.className = 'selo';
-  selo.textContent = '';
-  selo.style.background = '#999';
-  rotulo.textContent = 'Calculando score';
-  rotulo.style.color = '#777';
-  ponteiro.style.transition = 'transform .9s ease-in-out';
-  ponteiro.style.transform = 'rotate(-90deg)';
-  void ponteiro.getBoundingClientRect();
-  void elRisco.offsetWidth;
-  elRisco.classList.add('mostrar');
-  let lado = 1;
-  balancoTimer = setInterval(function () {
-    ponteiro.style.transform = 'rotate(' + (lado > 0 ? 70 : -70) + 'deg)';
-    lado = -lado;
-    tom(320 + Math.random() * 120, 0, 0.04, 'sine', 0.02);
-  }, 900);
-  setTimeout(function () { ponteiro.style.transform = 'rotate(70deg)'; lado = -1; }, 50);
-  roletaAberta = true;
-}
-async function mostrarRisco(id) {
-  const ponteiro = document.getElementById('risco-ponteiro');
-  const numero = document.getElementById('risco-numero');
-  const selo = document.getElementById('risco-selo');
-  const rotulo = document.getElementById('risco-rotulo');
-  if (!roletaAberta) abrirRoleta();
-  let procurando = true;
-  const dados = id ? await esperarRisco(id, function () { return !procurando; }) : null;
-  procurando = false;
-  clearInterval(balancoTimer);
-  roletaAberta = false;
-  if (!dados) {
-    ponteiro.style.transition = 'transform 1s ease';
-    ponteiro.style.transform = 'rotate(-90deg)';
-    selo.style.background = '#999';
-    selo.textContent = '?';
-    selo.classList.add('pop');
-    rotulo.textContent = 'Não foi possível determinar o score';
-    rotulo.style.color = '#777';
-    tom(300, 0, 0.2, 'triangle', 0.08);
-    return null;
-  }
-  const nivel = dados.nivel;
-  const cor = COR_RISCO[nivel];
-  const temNota = typeof dados.score === 'number';
-  const alvo = temNota ? dados.score : ({ normal: 20, elevated: 70, highest: 88 })[nivel];
-  numero.style.visibility = temNota ? 'visible' : 'hidden';
-  numero.textContent = '0';
-  numero.style.color = '';
-  selo.className = 'selo';
-  selo.style.background = cor;
-  selo.textContent = SELO_RISCO[nivel];
-  rotulo.textContent = ROTULO_RISCO[nivel];
-  rotulo.style.color = cor;
-  ponteiro.style.transition = 'transform 2.2s cubic-bezier(.22,1.2,.36,1)';
-  ponteiro.style.transform = 'rotate(' + (-90 + alvo / 99 * 180) + 'deg)';
-  await contar(numero, alvo, temNota, 2200);
-  selo.classList.add('pop');
-  numero.style.color = cor;
-  if (nivel === 'normal') { tom(880, 0, 0.3, 'sine', 0.15); tom(1175, 0.12, 0.4, 'sine', 0.15); }
-  else if (nivel === 'elevated') { tom(440, 0, 0.25, 'triangle', 0.15); tom(440, 0.3, 0.25, 'triangle', 0.15); }
-  else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
-  return dados;
-}
-// ---------- Informações da transação ----------
-const LOGOS = {
-  apple_pay: ['applepay', 'Apple Pay'], google_pay: ['googlepay', 'Google Pay'], pix: ['pix', 'Pix'],
-  visa: ['visa', 'Visa'], mastercard: ['mastercard', 'Mastercard'], amex: ['americanexpress', 'American Express'],
-  discover: ['discover', 'Discover'], jcb: ['jcb', 'JCB'], unionpay: ['unionpay', 'UnionPay']
-};
-function preencherForma(chave, textoBandeira) {
-  const el = document.getElementById('info-forma');
-  el.textContent = '';
-  const item = LOGOS[chave];
-  if (item) {
-    const img = document.createElement('img');
-    img.src = chave === 'mastercard' ? MC_DATA : 'https://cdn.simpleicons.org/' + item[0];
-    img.alt = item[1];
-    img.onerror = function () { img.remove(); };
-    el.appendChild(img);
-    el.appendChild(document.createTextNode(item[1]));
-  } else {
-    el.textContent = textoBandeira || 'Cartão';
-  }
-}
-// O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
-function preencherStatus(carteira) {
-  const ok = tela.classList.contains('ok');
-  const el = document.getElementById('info-status');
-  el.style.color = ok ? '#27ae60' : '#e74c3c';
-  const tracos = ok ? `<path pathLength='100' d='M5 12.5 L10 17.5 L19 7'/>` : `<path pathLength='100' d='M6 6 L18 18'/><path pathLength='100' d='M18 6 L6 18'/>`;
-  el.innerHTML = `<svg class='status-ic' viewBox='0 0 24 24'>${tracos}</svg><span style='color:inherit'>${ok ? 'Aprovado' : 'Recusado'}</span>`;
-  if (carteira === 'apple_pay' || carteira === 'google_pay') {
-    const img = document.createElement('img');
-    img.src = 'https://cdn.simpleicons.org/' + (carteira === 'apple_pay' ? 'applepay' : 'googlepay');
-    img.alt = carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
-    if (document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
-    img.onerror = function () { img.remove(); };
-    el.appendChild(img);
-  }
-}
-let motivoAtual = '';
-let motivoCompleto = '';
-function preencherInfo(dados, forma) {
-  dados = dados || {};
-  preencherStatus(forma === 'pix' ? '' : dados.carteira);
-  if (forma === 'pix') preencherForma('pix');
-  else if (dados.bandeira) preencherForma(dados.bandeira, dados.bandeira.charAt(0).toUpperCase() + dados.bandeira.slice(1));
-  else preencherForma('', 'Cartão');
-  document.getElementById('info-final').textContent = (forma !== 'pix' && dados.final) ? '•••• ' + dados.final : '-';
-  const textosCep = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
-  const cepBruto = forma === 'pix' ? '' : (dados.cepInformado || cepNumeros || '');
-  const cepSo = String(cepBruto).split('-').join('');
-  const cepFmt = cepSo.length === 8 ? cepSo.slice(0, 5) + '-' + cepSo.slice(5) : cepSo;
-  document.getElementById('info-cep').textContent = cepFmt ? cepFmt + (textosCep[dados.cep] ? ' · ' + textosCep[dados.cep] : '') : '-';
-  document.getElementById('info-ip').textContent = meuIp || '-';
-  const elInfoLocal = document.getElementById('info-local');
-  elInfoLocal.textContent = '';
-  if (meuLocal) elInfoLocal.appendChild(linhaIcone(meuLocalBandeira, '', meuLocal, 28));
-  else elInfoLocal.textContent = '-';
-  document.getElementById('info-valor').textContent = ultimoValor ? 'R$ ' + Number(ultimoValor).toFixed(2).replace('.', ',') : '-';
-  document.getElementById('info-motivo').textContent = motivoAtual || '-';
-  document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
-  elInfo.classList.add('ver');
-}
-async function finalizar(ok, titulo, texto, opcoes) {  const semScore = !!(opcoes && opcoes.semScore);
-  const id = piAtual;
-  piAtual = '';
-  if (semScore) {
-    mostrarResultado(ok, titulo, texto, false, true);
-    await espera(900);
-    preencherInfo({}, 'pix');
-    await espera(500);
-    revelarBotoes(ok);
-    return;
-  }
-  if (tela.classList.contains('espera')) mostrarResultado(ok, titulo, texto, true, false);
-  else { mostrarResultado(ok, titulo, texto, false, false); abrirRoleta(); }
-  const dados = await mostrarRisco(id);
-  preencherInfo(dados, ultimoMetodo);
-  await espera(700);
-  revelarBotoes(ok);
-}
-function revelarBotoes(ok) {
-  document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
-  const rep = document.getElementById('repetir-botao');
-  rep.classList.toggle('escondido', !(ok && (segredoCartao || ultimoMetodo === 'pix')));
-  elAcoes.classList.add('ver');
-}
-function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
-function recusado(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', ''); }
-function motivoDaRecusa(t) {
-  motivoCompleto = String(t || '');
-  const s = motivoCompleto.toLowerCase();
-  if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
-  if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
-  if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
-  if (s.indexOf('expir') !== -1 || s.indexOf('venc') !== -1) return 'Cartão vencido';
-  if (s.indexOf('cvc') !== -1 || s.indexOf('segurança') !== -1) return 'Código de segurança inválido';
-  if (s.indexOf('autentic') !== -1) return 'Falha na autenticação';
-  if (s.indexOf('perdido') !== -1 || s.indexOf('roubado') !== -1 || s.indexOf('bloque') !== -1) return 'Cartão bloqueado';
-  if (s.indexOf('inválid') !== -1 || s.indexOf('incorret') !== -1) return 'Dados do cartão inválidos';
-  if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
-  return t ? String(t) : 'Motivo não informado';
-}
-function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
-function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
-document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
-document.getElementById('res-botao').onclick = () => { som.clique(); fecharResultado(); };
-// ---------- Repetir a transação ----------
-const botaoRepetir = document.getElementById('repetir-botao');
-botaoRepetir.onclick = async () => {
-  som.clique();
-  if (ultimoMetodo === 'pix') {
-    marcarOrigem(botaoRepetir);
-    fecharResultado();
-    setTimeout(function () { iniciarPix(ultimoValor); }, 650);
-    return;
-  }
-  if (!segredoCartao) return;
-  const segredo = segredoCartao;
-  marcarOrigem(botaoRepetir);
-  elAcoes.classList.remove('ver');
-  mostrarEspera('Calculando score', '');
-  som.enviar();
-  try {
-    const r = await fetch('/api/pagar-de-novo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientSecret: segredo, autorizo: true }) });
-    const d = await r.json();
-    if (d.id) piAtual = d.id;
-    if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar de novo');
-    segredoCartao = d.clientSecret;
-    let status = d.status;
-    if (status === 'requires_action' || status === 'precisa_autenticar') {
-      const r3 = await stripe.confirmCardPayment(d.clientSecret, d.paymentMethod ? { payment_method: d.paymentMethod } : undefined);
-      if (r3.error) throw new Error(r3.error.message);
-      status = r3.paymentIntent.status;
-    }
-    aprovado(status === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
-  } catch (e) { recusado(e.message); }
-};
-// ---------- Local pelo IP ----------
-// No Brasil usa a bandeira do estado (igual ao CEP). Fora do Brasil usa a bandeira do país.
-function bandeiraDoLocal(g) {
-  if (!g) return '';
-  if (g.country_code === 'BR' && g.region_code) return 'https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(g.region_code).toLowerCase() + '.svg';
-  if (g.flag && g.flag.img) return g.flag.img;
-  if (g.country_code) return 'https://flagcdn.com/' + String(g.country_code).toLowerCase() + '.svg';
-  return '';
-}
-function buscarLocal(ip) {
-  fetch('https://ipwho.is/' + encodeURIComponent(ip)).then(r => r.json()).then(g => {
-    if (!g || g.success === false) return;
-    meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
-    meuLocalBandeira = bandeiraDoLocal(g);
-    const elLocal = document.getElementById('seu-local');
-    elLocal.textContent = '';
-    if (meuLocal) elLocal.appendChild(linhaIcone(meuLocalBandeira, '', 'Local: ' + meuLocal));
-  }).catch(() => {});
-}
-fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});
-let metodo = 'pix';
-const btnPix = document.getElementById('btn-pix');
-const btnCard = document.getElementById('btn-card');
-const areaCartao = document.getElementById('area-cartao');
-function escolher(m) {
-  metodo = m;
-  btnPix.classList.toggle('ativo', m === 'pix');
-  btnCard.classList.toggle('ativo', m === 'card');
-  const d = m === 'card' ? 'block' : 'none';
-  areaCartao.style.display = d;
-  document.getElementById('area-extrato').style.display = d;
-  document.getElementById('area-bin').style.display = d;
-  document.getElementById('area-cep').style.display = d;
-  botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
-  msg.textContent = '';
-}
-escolher('pix');
-btnPix.onclick = () => { som.trocar(); escolher('pix'); };
-btnCard.onclick = () => { som.trocar(); escolher('card'); };
-document.getElementById('preautorizar').onchange = () => som.clique();
-document.getElementById('pedir3ds').onchange = () => som.clique();
-function dadosExtras() {
-  return { ip: meuIp, local: meuLocal, cep: cepNumeros, bin: campoBin.value.replace(/[^0-9]/g, '').slice(0, 6) };
-}
-// ---------- Google Pay / Apple Pay ----------
-const pedidoCarteira = stripe.paymentRequest({ country: 'BR', currency: 'brl', total: { label: 'Pagamento', amount: 100 }, requestPayerName: true, requestPayerEmail: true });
-const botaoCarteira = elements.create('paymentRequestButton', { paymentRequest: pedidoCarteira });
-pedidoCarteira.canMakePayment().then(function (resultado) {
-  if (resultado) { document.getElementById('carteira-area').style.display = 'block'; botaoCarteira.mount('#botao-carteira'); }
-});
-pedidoCarteira.on('cancel', function () { if (tela.classList.contains('espera') && !piAtual) fecharResultado(); });
-botaoCarteira.on('click', function (ev) {
-  const v = Number(document.getElementById('valor').value);
-  if (!v || v < 0.5) { ev.preventDefault(); avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
-  som.clique();
-  ultimoMetodo = 'card';
-  ultimoValor = String(v);
-  marcarOrigem(document.getElementById('botao-carteira'));
-  pedidoCarteira.update({ total: { label: 'Pagamento', amount: Math.round(v * 100) } });
-  mostrarEspera('Calculando score', '');
-});
-pedidoCarteira.on('paymentmethod', async function (ev) {
-  try {
-    const valor = document.getElementById('valor').value;
-    const reserva = document.getElementById('preautorizar').checked;
-    const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, cep: x.cep, bin: x.bin }) });
-    const dados = await r.json();
-    piAtual = String(dados.clientSecret || '').split('_secret')[0];
-    segredoCartao = dados.clientSecret || '';
-    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-    const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: false });
-    if (res.error) { ev.complete('fail'); recusado(res.error.message); return; }
-    ev.complete('success');
-    if (res.paymentIntent.status === 'requires_action') {
-      if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
-      const r2 = await stripe.confirmCardPayment(dados.clientSecret);
-      if (r2.error) { recusado(r2.error.message); return; }
-    }
-    aprovado(reserva ? 'Valor reservado!' : 'Pagamento aprovado!', '');
-  } catch (e) { ev.complete('fail'); recusado(e.message); }
-});
-// ---------- Banco pelos 6 primeiros dígitos ----------
-// Corta o texto em no máximo 'max' letras e põe três pontinhos
-function abreviar(texto, max) {
-  texto = String(texto || '');
-  return texto.length > max ? texto.slice(0, max).trimEnd() + '...' : texto;
-}
-// O nome completo aparece ao passar o mouse, ou ao tocar no celular
-function linhaIcone(src, emoji, texto, max) {
-  const completo = String(texto || '');
-  const curto = max ? abreviar(completo, max) : completo;
-  const l = document.createElement('div');
-  l.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;color:var(--texto);font-size:14px;';
-  l.title = completo;
-  const ic = document.createElement('span');
-  ic.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;line-height:1;';
-  if (src) {    const img = document.createElement('img');
-    img.src = src;
-    img.alt = completo;
-    img.style.cssText = 'width:22px;height:20px;object-fit:contain;';
-    img.onerror = function () { img.style.visibility = 'hidden'; };
-    ic.appendChild(img);
-  } else if (emoji) { ic.textContent = emoji; }
-  const t = document.createElement('span');
-  t.textContent = curto;
-  t.style.cssText = 'min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-  if (curto !== completo) {
-    let aberto = false;
-    t.style.cursor = 'pointer';
-    t.onclick = function () {
-      aberto = !aberto;
-      t.textContent = aberto ? completo : curto;
-      t.style.whiteSpace = aberto ? 'normal' : 'nowrap';
-    };
-  }
-  l.appendChild(ic);
-  l.appendChild(t);
-  return l;
-}
-const campoBin = document.getElementById('bin');
-const infoBanco = document.getElementById('banco-info');
-let ultimoBin = '';
-campoBin.addEventListener('input', async () => {
-  const bin = campoBin.value.replace(/[^0-9]/g, '').slice(0, 6);
-  campoBin.value = bin;
-  if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
-  if (bin === ultimoBin) return;
-  ultimoBin = bin;
-  infoBanco.textContent = 'Buscando...';
-  try {
-    const r = await fetch('/api/banco?bin=' + bin);
-    const d = await r.json();
-    infoBanco.textContent = '';
-    if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
-    if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
-    som.clique();
-    infoBanco.appendChild(linhaIcone(d.logo, '', d.banco, 40));
-    if (d.pais) infoBanco.appendChild(linhaIcone('', d.paisEmoji || '', d.pais));
-  } catch (e) { infoBanco.textContent = 'Não foi possível identificar'; }
-});
-// ---------- CEP (ViaCEP) ----------
-const campoCep = document.getElementById('cep');
-const infoCep = document.getElementById('cep-info');
-let cepNumeros = '';
-let cepValido = false;
-campoCep.addEventListener('input', async () => {
-  const n = campoCep.value.replace(/[^0-9]/g, '').slice(0, 8);
-  campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
-  cepNumeros = n;
-  cepValido = false;
-  infoCep.className = '';
-  infoCep.textContent = '';
-  if (n.length < 8) return;
-  infoCep.textContent = 'Verificando...';
-  try {
-    const r = await fetch('https://viacep.com.br/ws/' + n + '/json/');
-    const d = await r.json();
-    if (n !== cepNumeros) return;
-    if (d.erro) { infoCep.className = 'cep-erro'; infoCep.textContent = 'CEP não encontrado'; som.aviso(); return; }
-    cepValido = true;
-    infoCep.className = 'cep-ok';
-    infoCep.textContent = '';
-    infoCep.appendChild(linhaIcone('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', '', d.localidade + ', ' + d.uf));
-    som.clique();
-  } catch (e) { infoCep.className = 'cep-erro'; infoCep.textContent = 'Não foi possível verificar o CEP'; }
-});
-// ---------- Janela do Pix ----------
-const modalPix = document.getElementById('pix-modal');
-let pixTimer = null;
-function abrirPix(valor) {
-  document.getElementById('pix-valor').textContent = 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
-  document.getElementById('pix-status').textContent = 'Aguardando pagamento...';
-  document.getElementById('pix-qr-caixa').classList.remove('pago');
-  modalPix.classList.add('aberto');
-  som.sucesso();
-}
-function fecharPix() { clearInterval(pixTimer); modalPix.classList.remove('aberto'); }
-document.getElementById('pix-cancelar').onclick = () => { som.clique(); fecharPix(); piAtual = ''; };
-document.getElementById('pix-copiar').onclick = function () {
-  const campo = document.getElementById('pix-codigo');
-  const botao = this;
-  som.clique();
-  try { if (navigator.clipboard) navigator.clipboard.writeText(campo.value); else { campo.select(); document.execCommand('copy'); } } catch (e) { campo.select(); document.execCommand('copy'); }
-  botao.textContent = 'Copiado!';
-  setTimeout(function () { botao.textContent = 'Copiar código'; }, 1600);
-};
-function aguardarPix(clientSecret) {
-  clearInterval(pixTimer);
-  pixTimer = setInterval(async () => {
-    const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret);
-    if (paymentIntent.status === 'succeeded') {
-      clearInterval(pixTimer);
-      document.getElementById('pix-status').textContent = 'Pagamento confirmado!';
-      document.getElementById('pix-qr-caixa').classList.add('pago');
-      await espera(1700);
-      marcarOrigem(document.querySelector('.pix-janela'));
-      aprovadoPix();
-      setTimeout(fecharPix, 1400);
-    } else if (paymentIntent.status === 'canceled' || paymentIntent.status === 'requires_payment_method') {
-      marcarOrigem(document.querySelector('.pix-janela'));
-      fecharPix();
-      setTimeout(function () { recusadoPix('O Pix expirou. Gere um novo pagamento.'); }, 300);
-    }
-  }, 3000);
-}
-async function iniciarPix(valor) {
-  ultimoMetodo = 'pix';
-  ultimoValor = String(valor);
-  segredoCartao = '';
-  carregando(true);
-  try {
-    const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'pix', extrato: '', preautorizar: false, pedir3ds: false, ip: x.ip, local: x.local, cep: '', bin: '' }) });
-    const dados = await r.json();
-    piAtual = String(dados.clientSecret || '').split('_secret')[0];
-    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-    const res = await stripe.confirmPixPayment(dados.clientSecret, { payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } } }, { handleActions: false });
-    if (res.error) throw new Error(res.error.message);
-    const acao = res.paymentIntent.next_action.pix_display_qr_code;
-    document.getElementById('pix-qr').src = acao.image_url_png;
-    const campoCodigo = document.getElementById('pix-codigo');
-    campoCodigo.value = acao.data;
-    campoCodigo.style.height = 'auto';
-    campoCodigo.style.height = (campoCodigo.scrollHeight + 2) + 'px';
-    carregando(false);
-    abrirPix(valor);
-    aguardarPix(dados.clientSecret);
-  } catch (e) { recusadoPix(e.message); }
-}
-// ---------- Botão de pagar ----------
-botaoPagar.onclick = async () => {
-  contexto();
-  msg.textContent = '';
-  const valor = document.getElementById('valor').value;
-  if (!valor || Number(valor) < 0.5) { avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
-  const reserva = document.getElementById('preautorizar').checked;
-  if (metodo === 'card' && !cartaoCompleto) { avisar('Preencha os dados do cartão.'); return; }
-  if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) { avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.'); return; }
-  marcarOrigem(botaoPagar);
-  if (metodo === 'pix') { iniciarPix(valor); return; }
-  ultimoMetodo = 'card';
-  ultimoValor = String(valor);
-  carregando(true);
-  try {
-    const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, cep: x.cep, bin: x.bin }) });
-    const dados = await r.json();
-    piAtual = String(dados.clientSecret || '').split('_secret')[0];
-    segredoCartao = dados.clientSecret || '';
-    if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-    const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} } }, { handleActions: false });
-    if (res.error) {
-      const er = new Error(res.error.message);
-      er.validacao = res.error.type === 'validation_error';
-      throw er;
-    }
-    let st = res.paymentIntent.status;
-    if (st === 'requires_action') {
-      mostrarEspera('Calculando score', '');
-      const r3 = await stripe.confirmCardPayment(dados.clientSecret);
-      if (r3.error) throw new Error(r3.error.message);
-      st = r3.paymentIntent.status;
-    }
-    aprovado(st === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
-  } catch (e) {
-    if (e && e.validacao) { carregando(false); piAtual = ''; segredoCartao = ''; avisar(e.message); return; }
-    recusado(e.message);
-  }
-};
-// ---------- Painel de administrador ----------
-const adminModal = document.getElementById('admin-modal');
-const adminErro = document.getElementById('admin-erro');
-let adminToken = '';
-try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
-const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
-// Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
-function adminRotulo() {
-  const aberto = adminModal.classList.contains('aberto');
-  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
-  document.getElementById('btn-voltar').classList.toggle('fora', !(aberto && adminToken));
-}
-function adminMostrar(logado) {
-  document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
-  document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
-  document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
-  document.getElementById('admin-acoes').style.display = logado ? 'flex' : 'none';
-  document.getElementById('admin-caixa').classList.toggle('logado', logado);
-  if (!logado) adminContaDesenhar(null); else if (adminContaPend) adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
-  adminRotulo();
-}
-document.getElementById('btn-admin').onclick = function () {
-  contexto();
-  som.clique();
-  const aberto = adminModal.classList.contains('aberto');
-  if (aberto && adminToken) {
-    document.getElementById('admin-sair').click();
-    adminModal.classList.remove('aberto');
-    adminRotulo();
-    return;
-  }
-  if (aberto) { adminModal.classList.remove('aberto'); adminRotulo(); return; }
-  adminErro.textContent = '';
-  adminModal.classList.add('aberto');
-  if (adminToken) { adminMostrar(true); adminCarregar(); }
-  else adminMostrar(false);
-};
-adminRotulo();
-document.getElementById('btn-voltar').onclick = function () { som.clique(); adminModal.classList.remove('aberto'); adminRotulo(); };
-document.getElementById('admin-fechar').onclick = function () {
-  som.clique();
-  if (adminToken) document.getElementById('admin-sair').click();
-  adminModal.classList.remove('aberto');
-  adminRotulo();
-};
-document.getElementById('admin-sair').onclick = function () {
-  som.clique();
-  adminToken = '';
-  try { localStorage.removeItem('adminToken'); } catch (e) {}
-  document.getElementById('admin-lista').innerHTML = '';
-  document.getElementById('admin-resumo').textContent = '';
-  adminMostrar(false);
-};
-document.getElementById('admin-atualizar').onclick = async function () {
-  if (this.classList.contains('girando')) return;
-  som.clique();
-  this.classList.add('girando');
-  const inicio = Date.now();
-  try { await adminCarregar(); } catch (e) {}
-  const resto = 600 - (Date.now() - inicio);
-  if (resto > 0) await espera(resto);
-  this.classList.remove('girando');
-};
-document.getElementById('admin-senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('admin-entrar').click(); });
-// Entrar: bolinha preta girando, depois um check, depois aparecem as transações
-document.getElementById('admin-entrar').onclick = async function () {
-  adminErro.textContent = '';
-  const senha = document.getElementById('admin-senha').value;
-  if (!senha) { adminErro.textContent = 'Digite a senha.'; som.aviso(); return; }
-  const botao = this;
-  botao.classList.add('carregando');
-  botao.disabled = true;
-  try {
-    const r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: senha }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar');
-    await espera(500);
-    adminToken = d.token;
-    try { localStorage.setItem('adminToken', adminToken); } catch (e) {}
-    document.getElementById('admin-senha').value = '';
-    await adminCarregar();
-    if (adminToken) {
-      botao.classList.remove('carregando');
-      botao.classList.add('concluido');
-      som.sucesso();
-      await espera(900);
-      const painel = document.getElementById('admin-painel');
-      painel.classList.remove('entrando');
-      adminMostrar(true);
-      setTimeout(function () { painel.classList.add('entrando'); }, 20);
-    }
-  } catch (e) { adminErro.textContent = e.message; som.aviso(); }
-  botao.classList.remove('carregando');
-  botao.classList.remove('concluido');
-  botao.disabled = false;
-};
-function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
-// Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
-function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
-function adminIconeStatus(nome) {
-  const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
-  if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
-  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
-  if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
-  return '';
-}
-function adminStatus(p) {
-  if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
-  const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'espera'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-  if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'espera'];
-  if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
-  return mapa[p.status] || [p.status, 'espera'];
-}
-// A logo da forma de pagamento é sempre a bandeira (ou Pix). Apple Pay e Google Pay ficam só ao lado do status.
-function adminLogoForma(p) {
-  if (p.forma === 'pix') return ['pix', 'Pix'];
-  if (ADMIN_BANDEIRAS[p.bandeira]) return [ADMIN_BANDEIRAS[p.bandeira], p.bandeira.charAt(0).toUpperCase() + p.bandeira.slice(1)];
-  return null;
-}
-const MC_DATA = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'><circle cx='17' cy='15' r='15' fill='#eb001b'/><circle cx='31' cy='15' r='15' fill='#f79e1b'/><path d='M24 3.2a15 15 0 0 1 0 23.6a15 15 0 0 1 0-23.6z' fill='#ff5f00'/></svg>");
-function adminImagem(src, alt, classe) {
-  const img = document.createElement('img');
-  img.src = src;
-  img.alt = alt;
-  if (String(src).indexOf('simpleicons.org/mastercard') !== -1) img.src = MC_DATA;
-  if (classe) img.className = classe;
-  img.onerror = function () { img.style.visibility = 'hidden'; };
-  return img;
-}
-function adminItem(rotulo, preencher) {
-  const linha = document.createElement('div');
-  linha.className = 'pg-item';
-  const s = document.createElement('span');
-  s.textContent = rotulo;
-  const b = document.createElement('b');
-  preencher(b);
-  linha.appendChild(s);
-  linha.appendChild(b);
-  return linha;
-}
-function adminTexto(b, texto, classe) {
-  const t = document.createElement('span');
-  t.textContent = texto;
-  if (classe) t.className = classe;
-  b.appendChild(t);
-}
-let adminItens = [];
-let adminSaldo = null; let adminContaPend = null;
-let detalheOrigem = null;
-let detalheNo = null;
-function detalheAbrir(origem, no, titulo) {
-  const m = document.getElementById('detalhe-modal');
-  if (detalheNo && detalheOrigem) detalheOrigem.appendChild(detalheNo);
-  detalheOrigem = origem;
-  detalheNo = no;
-  const corpo = document.getElementById('dt-corpo');
-  corpo.innerHTML = '';
-  corpo.appendChild(no);
-  document.getElementById('dt-titulo').textContent = 'Detalhes da transação';
-  m.classList.add('aberto');
-}
-function detalheFechar() {
-  document.getElementById('detalhe-modal').classList.remove('aberto');
-  const o = detalheOrigem;
-  const n = detalheNo;
-  detalheOrigem = null;
-  detalheNo = null;
-  setTimeout(function () { if (o && n && !detalheNo) o.appendChild(n); }, 400);
-}
-document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
-document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) detalheFechar(); };
-let adminPagina = 1;
-const ADMIN_POR_PAGINA = 20;
-function adminDesenharPaginas() {
-  const nav = document.getElementById('admin-paginas');
-  nav.innerHTML = '';
-  const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
-  if (total <= 1) return;
-  const ini = Math.max(1, Math.min(adminPagina - 4, total - 9));
-  const fim = Math.min(total, ini + 9);
-  for (let n = ini; n <= fim; n++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'admin-pag' + (n === adminPagina ? ' ativa' : '');
-    b.textContent = String(n);
-    b.onclick = function () { som.clique(); adminPagina = n; adminDesenharLista(); };
-    nav.appendChild(b);
-  }
-}
-// Ícone do estado da conta, ao lado de Pagamentos: verde com check, laranja com exclamação, vermelho com X
-function adminContaDesenhar(estado, erro) {
-  const el = document.getElementById('admin-conta');
-  const mapa = {
-    ok: ['c-ok', `<path d='M7 12.5 L10.5 16 L17 8.5'/>`, 'Conta em dia'],
-    bloqueada: ['c-bloq', `<path d='M8 8 L16 16 M16 8 L8 16'/>`, 'Conta bloqueada'],
-    desconhecido: ['c-desc', `<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>`, 'Não foi possível verificar a conta: ' + (erro || '')],
-    documentos: ['c-doc', `<path d='M12 9.5 L12 14.5 M12 17.6 L12 17.7'/>`, 'A Stripe pediu documentos', "<path class='c' stroke-linejoin='round' d='M12 2.8 L22 20.5 L2 20.5 Z'/>"]
-  };
-  const c = estado ? mapa[estado] : (erro ? mapa.desconhecido : null);
-  if (!c) { el.style.display = 'none'; el.className = ''; el.innerHTML = ''; return; }
-  el.className = c[0];
-  el.innerHTML = `<svg viewBox='0 0 24 24'>${c[3] || "<circle class='c' cx='12' cy='12' r='11'/>"}<g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
-  el.title = c[2];
-  el.style.display = 'flex';
-}
-async function adminCarregar() {
-  const lista = document.getElementById('admin-lista');
-  const resumo = document.getElementById('admin-resumo');
-  lista.textContent = 'Carregando...';
-  resumo.textContent = '';
-  document.getElementById('admin-paginas').innerHTML = '';
-  adminErro.textContent = '';  try {
-    const r = await fetch('/api/admin-pagamentos', { headers: { Authorization: 'Bearer ' + adminToken } });
-    const d = await r.json();
-    if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
-    if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
-    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.recusado; });
-    adminSaldo = d.saldo || null;
-    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
-    adminPagina = 1;
-    adminDesenharLista();
-  } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
-}
-// Traduz os motivos que vêm em inglês da Stripe
-function traduzirMotivo(texto) {
-  const original = String(texto || '');
-  const s = original.toLowerCase();
-  if (!s) return '';
-  if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
-  if (s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
-  if (s.indexOf('bank account') !== -1 || s.indexOf('external account') !== -1) return 'Não há conta bancária cadastrada para receber';
-  if (s.indexOf('manual payout') !== -1 || s.indexOf('automatic payout') !== -1) return 'Esta conta só aceita repasses automáticos';
-  if (s.indexOf('expired') !== -1) return 'Cartão vencido';
-  if (s.indexOf('cvc') !== -1 || s.indexOf('security code') !== -1) return 'Código de segurança inválido';
-  if (s.indexOf('authentication') !== -1) return 'Falha na autenticação';
-  if (s.indexOf('lost') !== -1 || s.indexOf('stolen') !== -1) return 'Cartão perdido ou roubado';
-  if (s.indexOf('fraud') !== -1) return 'Suspeita de fraude';
-  if (s.indexOf('incorrect number') !== -1 || s.indexOf('invalid number') !== -1) return 'Número do cartão inválido';
-  if (s.indexOf('processing error') !== -1) return 'Erro de processamento';
-  if (s.indexOf('declined') !== -1) return 'Recusado pelo banco';
-  if (s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
-  return original;
-}
-const FALHA_REEMBOLSO = { lost_or_stolen_card: 'Cartão perdido ou roubado', expired_or_canceled_card: 'Cartão vencido ou cancelado', insufficient_funds: 'Saldo insuficiente', declined: 'Recusado pelo banco', merchant_request: 'Cancelado a pedido da loja', unknown: 'Motivo desconhecido' };
-function adminRepasseDetalhes(sd) {
-  som.clique();
-  const p = sd.proximo;
-  const stMapa = { paid: ['Pago', 'ok'], in_transit: ['A caminho', 'espera'], pending: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-  const sr = p ? (stMapa[p.status] || [p.status, 'espera']) : ['Agendado', 'espera'];
-  const valor = p ? p.valor : sd.aReceber;
-  const data = p ? p.data : sd.data;
-  const det = document.createElement('div');
-  det.className = 'pg-detalhe';
-  det.appendChild(adminItem('Status', function (b) { adminTexto(b, sr[0], 'st-cor ' + sr[1]); }));
-  det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(valor)); }));
-  det.appendChild(adminItem('Chegada prevista', function (b) { adminTexto(b, data ? dataUtc(data) : '-'); }));
-  det.appendChild(adminItem('Saldo disponível', function (b) { adminTexto(b, adminDinheiro(sd.disponivel)); }));
-  det.appendChild(adminItem('A receber', function (b) { adminTexto(b, adminDinheiro(sd.aReceber)); }));
-  if (p && p.criado) det.appendChild(adminItem('Solicitado em', function (b) { adminTexto(b, new Date(p.criado).toLocaleString('pt-BR')); }));
-  if (p && p.metodo) det.appendChild(adminItem('Tipo', function (b) { adminTexto(b, (p.metodo === 'instant' ? 'Instantâneo' : 'Padrão') + (p.automatico ? ' · automático' : ' · manual')); }));
-  if (p && p.destino) det.appendChild(adminItem('Destino', function (b) { adminTexto(b, p.destino, 'quebra'); }));
-  if (p && p.descricao) det.appendChild(adminItem('Descrição', function (b) { adminTexto(b, p.descricao, 'quebra'); }));
-  if (p && p.motivoFalha) det.appendChild(adminItem('Falha', function (b) { adminTexto(b, traduzirMotivo(p.motivoFalha), 'quebra'); }));
-  if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
-  detalheAbrir(document.createElement('div'), det);
-  document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
-}
-function adminDesenharLista() {
-  const lista = document.getElementById('admin-lista');
-  const resumo = document.getElementById('admin-resumo');
-  lista.innerHTML = '';
-  if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
-  resumo.innerHTML = '';
-  const rsLinha = function (rotulo, valor, data, clique) {
-    const l = document.createElement('div');
-    l.className = 'rs-linha';
-    const a = document.createElement('span');
-    a.textContent = rotulo;
-    const b = document.createElement('b');
-    b.textContent = valor;
-    if (data) {
-      const dt = document.createElement('span');
-      dt.className = 'rs-data';
-      dt.textContent = ' (' + data + ')';
-      b.appendChild(dt);
-    }
-    l.appendChild(a);
-    l.appendChild(b);
-    if (clique) { l.style.cursor = 'pointer'; l.onclick = clique; }
-    resumo.appendChild(l);
-  };
-  const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
-  rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
-  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
-  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
-  else rsLinha('Próximo depósito', '-');
-  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
-  rsLinha('Pagamentos', String(adminItens.length));
-  adminDesenharPaginas();
-  const inicio = (adminPagina - 1) * ADMIN_POR_PAGINA;
-  const pagina = adminItens.slice(inicio, inicio + ADMIN_POR_PAGINA);
-  try {
-    pagina.forEach(function (p) {
-      const st = adminStatus(p);
-      const forma = adminLogoForma(p);
-      const el = document.createElement('div');
-      el.className = 'pg';
-      const linha = document.createElement('div');
-      linha.className = 'pg-linha';
-      const esq = document.createElement('div');
-      esq.className = 'pg-esq';
-      const logo = document.createElement('div');
-      logo.className = 'pg-logo';
-      if (forma) logo.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
-      else logo.textContent = p.forma === 'card' ? '💳' : '•';
-      const textos = document.createElement('div');
-      const valor = document.createElement('div');
-      valor.className = 'pg-valor';
-      valor.textContent = adminDinheiro(p.valor);
-      const data = document.createElement('div');
-      data.className = 'pg-data';
-      data.textContent = new Date(p.criado).toLocaleString('pt-BR');
-      textos.appendChild(valor);
-      textos.appendChild(data);
-      esq.appendChild(logo);
-      esq.appendChild(textos);
-      const selo = document.createElement('span');
-      selo.className = 'pg-status ' + st[1];
-      selo.textContent = st[0];
-      linha.appendChild(esq);
-      const dir = document.createElement('div');
-      dir.className = 'pg-dir';
-      if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
-        const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
-        const logoCarteira = document.createElement('div');
-        logoCarteira.className = 'pg-carteira';
-        logoCarteira.title = nomeCarteira;
-        logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
-        dir.appendChild(logoCarteira);
-      }
-      dir.appendChild(selo);
-      linha.appendChild(dir);
-      const det = document.createElement('div');
-      det.className = 'pg-detalhe';
-      det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
-      det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
-      det.appendChild(adminItem('Score', function (b) {
-        const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
-        const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
-        const nomeRisco = nomesRisco[nivelRisco] || '';
-        const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
-        let txt = '-';
-        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
-        else if (notaRisco !== null) txt = String(notaRisco);
-        else if (nomeRisco) txt = nomeRisco;
-        adminTexto(b, txt);
-      }));
-      det.appendChild(adminItem('Pagamento', function (b) {
-        if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
-        adminTexto(b, forma ? forma[1] : (p.forma === 'card' ? 'Cartão' : (p.forma || '-')));
-      }));
-      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
-      det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
-      det.appendChild(adminItem('CEP', function (b) {
-        const so = String(p.cep || '');
-        const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
-        const checks = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
-        adminTexto(b, fmt ? fmt + (checks[p.cepChecado] ? ' · ' + checks[p.cepChecado] : '') : '-');
-        if (so.length === 8) adminCep(so, b);
-      }));
-      det.appendChild(adminItem('IP', function (b) { adminTexto(b, p.ip || '-'); }));
-      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
-      det.appendChild(adminItem('Reembolsado', function (b) { adminTexto(b, adminDinheiro(p.reembolsado)); }));
-      (p.reembolsos || []).forEach(function (rf) {
-        const caixa = document.createElement('div');
-        caixa.className = 'pg-rf';
-        const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-        const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
-        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        det.appendChild(caixa);
-      });
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
-      det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
-      if ((p.status === 'succeeded' || p.status === 'requires_capture') && p.reembolsado < p.valor) {
-        const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
-        const area = document.createElement('div');
-        area.className = 'pg-reembolso';
-        const rot = document.createElement('label');
-        rot.textContent = 'Reembolso (máximo ' + adminDinheiro(restante) + ')';
-        rot.style.margin = '0 0 8px';
-        const campoLinha = document.createElement('div');
-        campoLinha.className = 'linha-campo';
-        const campo = document.createElement('input');
-        campo.type = 'number';
-        campo.min = '0.01';
-        campo.max = String(restante);
-        campo.step = '0.01';
-        campo.value = restante.toFixed(2);
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'admin-botao';
-        botao.textContent = 'Reembolsar';
-        const aviso = document.createElement('div');
-        aviso.className = 'pg-msg';
-        const peq = document.createElement('small');
-        peq.textContent = 'Deixe o valor cheio para reembolso total, ou diminua para reembolso parcial.';
-        botao.onclick = function () { adminReembolsar(p, campo, botao, aviso, restante); };
-        campoLinha.appendChild(campo);
-        campoLinha.appendChild(botao);
-        area.appendChild(rot);
-        area.appendChild(campoLinha);
-        area.appendChild(peq);
-        area.appendChild(aviso);
-        det.appendChild(area);
-      }
-      linha.onclick = function () { som.clique(); detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]); };
-      el.appendChild(linha);
-      el.appendChild(det);
-      lista.appendChild(el);
-    });
-  } catch (e) { adminErro.textContent = e.message; }
-}
-// Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
-async function adminBanco(bin, b) {
-  try {
-    const r = await fetch('/api/banco?bin=' + bin);
-    const d = await r.json();
-    b.textContent = '';
-    if (!r.ok || !d.banco) { adminTexto(b, 'Não identificado'); return; }
-    if (d.logo) b.appendChild(adminImagem(d.logo, d.banco));
-    const nome = d.banco + (d.pais ? ' · ' + d.pais : '');
-    const curto = abreviar(nome, 40);
-    const t = document.createElement('span');
-    t.className = 'banco-nome';
-    t.textContent = curto;
-    t.title = nome;
-    if (curto !== nome) {
-      let aberto = false;
-      t.onclick = function (ev) {
-        ev.stopPropagation();
-        aberto = !aberto;
-        t.textContent = aberto ? nome : curto;
-        t.classList.toggle('aberto', aberto);
-      };
-    }
-    b.appendChild(t);
-  } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
-}
-async function adminLocal(ip, b) {
-  try {
-    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip));
-    const g = await r.json();
-    if (!g || g.success === false) return;
-    const src = bandeiraDoLocal(g);
-    if (src) b.insertBefore(adminImagem(src, g.country_code || '', 'bandeira'), b.firstChild);
-  } catch (e) {}
-}
-async function adminCep(cep, b) {
-  try {
-    const r = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
-    const d = await r.json();
-    if (d.erro || !d.uf) return;
-    b.insertBefore(adminImagem('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', d.uf, 'bandeira'), b.firstChild);
-    adminTexto(b, d.localidade + ', ' + d.uf);
-  } catch (e) {}
-}
-// ---------- Tela de reembolso: laranja carregando, verde concluído, vermelho com X ----------
-function rbAbrir(estado, titulo, texto, fechar) {
-  const m = document.getElementById('reembolso-modal');
-  m.className = 'aberto ' + estado;
-  document.getElementById('rb-titulo').textContent = titulo;
-  document.getElementById('rb-texto').textContent = texto || '';
-  const ic = document.getElementById('rb-icone');
-  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
-  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
-  else ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
-  const mostrarFechar = typeof fechar === 'boolean' ? fechar : estado !== 'carregando';
-  document.getElementById('rb-fechar').style.display = mostrarFechar ? 'block' : 'none';
-}
-document.getElementById('rb-fechar').onclick = async function () {
-  som.clique();
-  detalheFechar();
-  document.getElementById('reembolso-modal').className = '';
-  const paginaAntes = adminPagina;
-  await adminCarregar();
-  adminPagina = paginaAntes;
-  adminDesenharLista();
-};
-// Reembolso pendente: fica laranja e girando, conferindo a cada 4 segundos, até virar verde ou vermelho
-async function rbAcompanhar(id, v) {
-  for (let i = 0; i < 15; i++) {
-    await espera(4000);
-    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
-    try {
-      const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
-      const d = await r.json();
-      if (!r.ok) continue;
-      if (d.status === 'succeeded') {
-        som.sucesso();
-        rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
-        return;
-      }
-      if (d.status === 'failed' || d.status === 'canceled') {
-        som.erro();
-        rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
-        return;
-      }
-    } catch (e) {}
-  }
-  rbAbrir('carregando', 'Reembolso pendente', 'O banco ainda está processando o reembolso de ' + adminDinheiro(v) + '. Você pode fechar e conferir mais tarde.', true);
-}
-async function adminReembolsar(p, campo, botao, aviso, restante) {
-  aviso.className = 'pg-msg';
-  aviso.textContent = '';
-  const v = Math.round(Number(String(campo.value).replace(',', '.')) * 100) / 100;
-  if (!v || v <= 0 || v > restante) { aviso.textContent = 'Valor inválido. O máximo é ' + adminDinheiro(restante) + '.'; som.aviso(); return; }
-  const tipo = v === restante ? 'total' : 'parcial';
-  if (!confirm('Confirmar reembolso ' + tipo + ' de ' + adminDinheiro(v) + '?')) return;
-  botao.disabled = true;
-  rbAbrir('carregando', 'Reembolsando...', 'Aguarde, não feche esta tela.');
-  try {
-    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ id: p.id, valor: v }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.erro || 'Não foi possível reembolsar');
-    const st = d.status;
-    if (st === 'succeeded') {
-      som.sucesso();
-      rbAbrir('ok', 'Reembolso concluído', 'Reembolso ' + tipo + ' de ' + adminDinheiro(v) + ' feito com sucesso.');
-    } else if (st === 'pending' || st === 'requires_action') {
-      som.aviso();
-      rbAbrir('carregando', 'Reembolso pendente', 'O reembolso de ' + adminDinheiro(v) + ' está sendo processado. Aguarde.', false);
-      rbAcompanhar(d.id, v);
-    } else {
-      som.erro();
-      rbAbrir('erro', 'Reembolso não concluído', 'Não foi possível concluir o reembolso.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
-    }
-  } catch (e) {
-    som.erro();
-    rbAbrir('erro', 'Reembolso não concluído', traduzirMotivo(e.message));
-  }
-  botao.disabled = false;
-}
-// ---------- Saque: escolher o valor, confirmar, laranja carregando, verde concluído, vermelho com motivo ----------
-const sqModal = document.getElementById('saque-modal');
-let sqRecarregar = false;
-function sqEstado(estado, titulo, texto) {
-  sqModal.className = 'aberto ' + estado;
-  document.getElementById('sq-titulo').textContent = titulo;
-  document.getElementById('sq-texto').textContent = texto || '';
-  const ic = document.getElementById('sq-icone');
-  const SORRISO = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 70 Q60 92 80 70'/></svg>`;
-  const TRISTE = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 84 Q60 64 80 84'/></svg>`;
-  if (estado === 'carregando') ic.innerHTML = `<div class='btn-carrega'><div class='roda'></div></div>`;
-  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
-  else if (estado === 'escolher') ic.innerHTML = SORRISO;
-  else if (estado === 'recusado' || estado === 'semsaldo') ic.innerHTML = TRISTE;
-  else ic.innerHTML = '';
-}
-function sqFechar() {
-  sqModal.className = '';
-  if (sqRecarregar) {
-    sqRecarregar = false;
-    const paginaAntes = adminPagina;
-    adminCarregar().then(function () { adminPagina = paginaAntes; adminDesenharLista(); });
-  }
-}
-document.getElementById('admin-sacar').onclick = function () {
-  som.clique();
-  const disp = adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0;
-  sqRecarregar = false;
-  if (disp <= 0) { sqEstado('semsaldo', 'Sem saldo para sacar', 'O saldo disponível está zerado agora.'); return; }
-  sqEstado('escolher', 'Sacar saldo', 'O dinheiro vai para a conta bancária cadastrada na Stripe.');
-  const campo = document.getElementById('sq-valor');
-  campo.max = String(disp);
-  campo.value = disp.toFixed(2);
-  document.getElementById('sq-disp').textContent = 'Saldo disponível: ' + adminDinheiro(disp) + '. Pode escolher um valor menor.';
-};
-document.getElementById('sq-confirmar').onclick = async function () {
-  const disp = Math.round((adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0) * 100) / 100;
-  const v = Math.round(Number(String(document.getElementById('sq-valor').value).replace(',', '.')) * 100) / 100;
-  if (!v || v <= 0 || v > disp) {
-    document.getElementById('sq-disp').textContent = 'Valor inválido. O máximo é ' + adminDinheiro(disp) + '.';
-    som.aviso();
-    return;
-  }
-  som.clique();
-  if (!confirm('Confirmar saque de ' + adminDinheiro(v) + '?')) return;
-  sqRecarregar = true;
-  sqEstado('carregando', 'Sacando...', 'Aguarde, não feche esta tela.');
-  try {
-    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'sacar', valor: v }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.erro || 'Não foi possível sacar');
-    if (d.status === 'failed' || d.status === 'canceled') {
-      som.erro();
-      sqEstado('recusado', 'Saque não concluído', traduzirMotivo(d.motivoFalha) || 'O saque foi recusado.');
-    } else {
-      som.sucesso();
-      sqEstado('ok', 'Saque solicitado', adminDinheiro(v) + ' a caminho da sua conta.' + (d.chegada ? ' Chegada prevista: ' + dataUtc(d.chegada) + '.' : ''));
-    }
-  } catch (e) {
-    som.erro();
-    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
-  }
-};
-document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
-document.getElementById('sq-x').onclick = function () { som.clique(); sqFechar(); };
-document.getElementById('sq-fechar').onclick = function () { som.clique(); sqFechar(); };
-sqModal.onclick = function (e) { if (e.target === this && (this.classList.contains('escolher') || this.classList.contains('semsaldo') || this.classList.contains('recusado'))) sqFechar(); };
-// X mais grosso nos botões de fechar
-const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M6 6 L18 18 M18 6 L6 18'/></svg>`;
-document.getElementById('sq-x').innerHTML = XGROSSO;
-document.getElementById('dt-fechar').innerHTML = XGROSSO;
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin:hover,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-voltar:hover,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema:hover { background: #fff; border-color: #fff; transform: none; }
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #btn-admin:hover,
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #btn-voltar:hover,
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #tema:hover { color: var(--laranja); }
+body:has(.camada.ok, #reembolso-modal.ok) #btn-admin:hover,
+body:has(.camada.ok, #reembolso-modal.ok) #btn-voltar:hover,
+body:has(.camada.ok, #reembolso-modal.ok) #tema:hover { color: var(--verde); }
+body:has(.camada.erro, #reembolso-modal.erro) #btn-admin:hover,
+body:has(.camada.erro, #reembolso-modal.erro) #btn-voltar:hover,
+body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelho); }
+/* Botão X: mesmo estilo em todas as janelas, gira ao aparecer e ao passar o mouse */
+.btn-x { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; font-size: 16px; line-height: 1; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 50%; cursor: pointer; transition: transform .3s ease, color .2s, background .2s, border-color .2s; }
+.btn-x:hover { transform: rotate(90deg); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+.btn-x:active { transform: rotate(90deg) scale(.92); }
+.aberto .btn-x { animation: xentra .45s cubic-bezier(.34,1.56,.64,1); }
+/* Tela de reembolso */
+#reembolso-modal { position: fixed; inset: 0; z-index: 1160; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: var(--laranja); opacity: 0; pointer-events: none; transition: opacity .35s ease, background 1.2s ease; }
+#reembolso-modal.aberto { opacity: 1; pointer-events: auto; }
+#reembolso-modal.carregando { background: var(--laranja); }
+#reembolso-modal.ok { background: var(--verde); }
+#reembolso-modal.erro { background: var(--vermelho); }
+.rb-conteudo { width: 100%; max-width: 320px; }
+#rb-icone, #sq-icone { width: 72px; height: 72px; margin: 0 auto 20px; }
+#rb-icone .roda, #sq-icone .roda { width: 72px; height: 72px; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
+#rb-icone svg, #sq-icone svg { width: 72px; height: 72px; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
+#rb-icone .traco, #sq-icone .traco { fill: none; stroke: var(--verde); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
+#reembolso-modal.erro #rb-icone .traco, #saque-modal.erro #sq-icone .traco { stroke: var(--vermelho); }
+#reembolso-modal.erro #rb-icone svg, #saque-modal.erro #sq-icone svg { animation: giroX .9s cubic-bezier(.3,1.3,.5,1) both; }
+#rb-icone .xg, #sq-icone .xg { transform-box: fill-box; transform-origin: center; transition: transform .5s ease; }
+#rb-icone svg:hover .xg, #sq-icone svg:hover .xg { transform: rotate(180deg); }
+#rb-titulo { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+#rb-texto { min-height: 22px; margin: 0 0 24px; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.92); }
+#rb-fechar { display: none; width: 100%; height: 46px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+#rb-fechar:hover { background: #fff; color: var(--verde); }
+#reembolso-modal.erro #rb-fechar:hover { color: var(--vermelho); }
+#rb-fechar:active { transform: scale(.96); }
+/* Janela de detalhes da transação */
+#detalhe-modal { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#detalhe-modal.aberto { opacity: 1; pointer-events: auto; }
+[data-tema='escuro'] #detalhe-modal, [data-tema='escuro'] #saque-modal { background: rgba(0,0,0,.85); }
+.dt-janela { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 24px; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: scale(.9); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
+#detalhe-modal.aberto .dt-janela { transform: none; opacity: 1; }
+.dt-janela h3 { margin: 0; padding-right: 44px; font-size: 20px; }
+#dt-corpo .pg-detalhe { display: block; margin: 14px 0 0; max-height: none; overflow: visible; }
+#dt-fechar { position: absolute; top: 18px; right: 18px; }
+/* Janela de saque: fundo escurecido, cartão laranja, verde ou vermelho */
+#saque-modal { position: fixed; inset: 0; z-index: 1170; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#saque-modal.aberto { opacity: 1; pointer-events: auto; }
+.sq-janela { position: relative; width: 100%; max-width: 380px; padding: 28px 24px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: scale(.9); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease, background 1.2s ease, color 1.2s ease, border-color 1.2s ease; }
+#saque-modal.aberto .sq-janela { transform: none; opacity: 1; }
+#saque-modal.carregando .sq-janela { color: #fff; background: var(--laranja); border-color: transparent; }
+#saque-modal.ok .sq-janela { color: #fff; background: var(--verde); border-color: transparent; }
+#saque-modal.erro .sq-janela { color: #fff; background: var(--vermelho); border-color: transparent; }
+#sq-icone { display: none; }
+#saque-modal.carregando #sq-icone, #saque-modal.ok #sq-icone, #saque-modal.erro #sq-icone { display: block; }
+#sq-titulo { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+#sq-texto { margin: 0; font-size: 15px; line-height: 1.4; color: var(--suave); }
+#sq-texto:empty { display: none; }
+#saque-modal.carregando #sq-texto, #saque-modal.ok #sq-texto, #saque-modal.erro #sq-texto { color: rgba(255,255,255,.92); }
+.sq-campo { display: none; text-align: left; }
+#saque-modal.escolher .sq-campo { display: block; }
+.sq-campo label { margin: 16px 0 8px; }
+.sq-janela .admin-botao { display: none; width: 100%; height: 46px; margin-top: 12px; }
+#saque-modal.escolher #sq-confirmar, #saque-modal.escolher #sq-cancelar, #saque-modal.ok #sq-fechar, #saque-modal.erro #sq-fechar { display: block; }
+#saque-modal.ok .sq-janela .admin-botao, #saque-modal.erro .sq-janela .admin-botao { color: #fff; background: transparent; border: 2px solid #fff; }
+#saque-modal.ok .sq-janela .admin-botao:hover:not(:disabled) { color: var(--verde); background: #fff; }
+#saque-modal.erro .sq-janela .admin-botao:hover:not(:disabled) { color: var(--vermelho); background: #fff; }
+#sq-x { position: absolute; top: 16px; right: 16px; display: none; }
+#saque-modal.escolher #sq-x, #saque-modal.ok #sq-x, #saque-modal.erro #sq-x { display: flex; }
+#saque-modal.ok .btn-x, #saque-modal.erro .btn-x { color: #fff; border-color: rgba(255,255,255,.75); }
+#saque-modal.ok .btn-x:hover { color: var(--verde); background: #fff; border-color: #fff; }
+#saque-modal.erro .btn-x:hover { color: var(--vermelho); background: #fff; border-color: #fff; }
+/* Saque: carinha verde sorrindo, botão laranja carregando, explosão verde, recusa treme */
+#saque-modal.escolher #sq-icone, #saque-modal.semsaldo #sq-icone, #saque-modal.recusado #sq-icone { display: block; }
+#sq-icone .carinha { width: 72px; height: 72px; }
+#saque-modal.escolher #sq-icone { color: var(--verde); }
+#saque-modal.semsaldo #sq-icone, #saque-modal.recusado #sq-icone { color: var(--vermelho); }
+#saque-modal.recusado #sq-icone .carinha { animation: tremer .5s ease both; }
+#saque-modal.recusado #sq-texto, #saque-modal.semsaldo #sq-texto { color: var(--suave); }
+#saque-modal.recusado #sq-fechar, #saque-modal.recusado #sq-x { display: block; }
+#saque-modal.recusado #sq-x { display: flex; }
+/* a carinha vira botão laranja carregando */
+#sq-icone .btn-carrega { width: 72px; height: 72px; border-radius: 50%; background: var(--laranja); display: flex; align-items: center; justify-content: center; animation: estatus .4s cubic-bezier(.34,1.56,.64,1) both; }
+#sq-icone .btn-carrega .roda { width: 36px; height: 36px; border-width: 4px; }
+#saque-modal.carregando .sq-janela { background: var(--caixa); color: var(--texto); border-color: var(--borda); }
+#saque-modal.carregando #sq-texto { color: var(--suave); }
+/* explosão verde: cobre a tela toda a partir do centro */
+#sq-explosao { position: fixed; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--verde); transform: scale(0); pointer-events: none; z-index: 0; }
+#saque-modal.ok #sq-explosao { animation: explodir .8s cubic-bezier(.5,0,.2,1) forwards; }
+@keyframes explodir { to { transform: scale(400); } }
+#saque-modal.ok .sq-janela { background: transparent; border-color: transparent; box-shadow: none; z-index: 1; }
+/* X das janelas: aparece parado, só gira ao passar o mouse */
+.aberto .btn-x { animation: none; }
+/* Carinha triste: treme de lado, sem subir de baixo */
+@keyframes sqTremer { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-10px); } 30% { transform: translateX(10px); } 45% { transform: translateX(-8px); } 60% { transform: translateX(8px); } 75% { transform: translateX(-4px); } 90% { transform: translateX(4px); } }
+#saque-modal.semsaldo #sq-icone svg, #saque-modal.recusado #sq-icone svg { animation: none !important; transform: none !important; opacity: 1 !important; }
+#saque-modal.semsaldo #sq-icone .carinha, #saque-modal.recusado #sq-icone .carinha { animation: sqTremer .6s ease-in-out 1 !important; }
+/* Ícone da conta sem informação: invertido */
+#admin-conta.c-desc { color: #999; }
+#admin-conta.c-desc .c { fill: transparent; stroke: #999; }
+#admin-conta.c-desc .g { stroke: #999; }
+#admin-conta.c-desc:hover .c { fill: #999; }
+#admin-conta.c-desc:hover .g { stroke: #fff; }
+/* Botões de página sobem sem serem cortados */
+#admin-paginas { padding-top: 8px; margin-top: 10px; }
+
+/* Detalhes da transação e saque: o fundo escuro passa por cima dos botões do canto, que ficam em segundo plano */
+#cantoEsq { position: fixed; top: 18px; left: 18px; display: flex; align-items: center; gap: 8px; z-index: 1200; }
+body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq,
+body:has(#detalhe-modal.aberto, #saque-modal.aberto) #tema { z-index: 1120; }
+/* Ícone da conta no modo escuro: o miolo (check) fica escuro ao passar o mouse */
+[data-tema='escuro'] #admin-conta:hover .g, [data-tema='escuro'] #admin-conta.c-desc:hover .g { stroke: var(--fundo); }
+/* Botões do canto: só sobem de camada depois que o fundo escuro some por completo */
+#cantoEsq { transition: z-index 0s linear .4s; }
+#tema { transition: transform .2s, background .2s, color .2s, border-color .2s, z-index 0s linear .4s; }
+body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq { transition: z-index 0s linear 0s; }
+body:has(#detalhe-modal.aberto, #saque-modal.aberto) #tema { transition: transform .2s, background .2s, color .2s, border-color .2s, z-index 0s linear 0s; }
+/* Local: mesma estética do IP, com a bandeira à direita do texto */
+#seu-local { display: flex; align-items: center; gap: 6px; }
+#seu-local img { height: 12px; width: auto; max-width: 20px; border-radius: 2px; flex-shrink: 0; }
+</style></head><body>
+<div id='cantoEsq'>
+  <button type='button' id='btn-voltar' class='fora'>Voltar</button>
+  <button type='button' id='btn-admin'>Admin</button>
+</div>
+<button type='button' id='tema' title='Modo claro ou escuro'></button>
+<div class='caixa'>
+  <h1>Pagamento</h1>
+  <p id='seu-ip'></p>
+  <p id='seu-local'></p>
+  <div id='carteira-area' style='display:none'>
+    <div id='botao-carteira'></div>
+    <p>ou pague com Pix ou cartão</p>
+  </div>
+  <label for='valor'>Valor (R$)</label>
+  <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
+  <label>Forma de pagamento</label>
+  <div class='metodos'>
+    <button type='button' id='btn-pix' class='ativo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.8 L21.2 12 L12 21.2 L2.8 12 Z'/><path d='M8 8 L10.6 10.6 Q12 12 13.4 10.6 L16 8 M8 16 L10.6 13.4 Q12 12 13.4 13.4 L16 16'/></svg>Pix</button>
+    <button type='button' id='btn-card'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='5' width='19' height='14' rx='2.5'/><path d='M2.5 10 H21.5 M6.5 15 H10'/></svg>Cartão</button>
+  </div>
+  <div id='area-cartao' style='display:none'></div>
+  <div id='area-bin' style='display:none'>
+    <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
+    <div class='linha-campo'>
+      <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000'>
+      <div id='banco-info'></div>
+    </div>
+  </div>
+  <div id='area-cep' style='display:none'>
+    <label for='cep'>CEP do titular do cartão (opcional)</label>
+    <div class='linha-campo'>
+      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000'>
+      <div id='cep-info'></div>
+    </div>
+  </div>
+  <div id='area-extrato' style='display:none'>
+    <label for='extrato'>Como quer que apareça no extrato do cartão</label>
+    <input type='text' id='extrato' maxlength='15' placeholder='Ex: MARIA LOJA'>
+    <small>Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
+    <label class='opcao'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
+    <label class='opcao'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
+  </div>
+  <button id='pagar'>Pagar com Pix</button>
+  <div id='mensagem'></div>
+</div>
+<!-- Janela do Pix -->
+<div id='pix-modal'>
+  <div class='pix-janela'>
+    <h3>Pague com Pix</h3>
+    <p id='pix-valor'></p>
+    <div id='pix-qr-caixa'>
+      <img id='pix-qr' alt='QR Code Pix'>
+      <svg id='pix-check' viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#27ae60'/><path pathLength='100' d='M36 62 L54 80 L86 44'/></svg>
+    </div>
+    <textarea id='pix-codigo' rows='3' readonly></textarea>
+    <button type='button' id='pix-copiar'>Copiar código</button>
+    <p id='pix-status'>Aguardando pagamento...</p>
+    <button type='button' id='pix-cancelar'>Cancelar</button>
+  </div>
+</div>
+<!-- Tela cheia de resultado -->
+<div id='resultado' class='ok'>
+  <div id='linha-titulo'>
+    <svg viewBox='0 0 120 120'>
+      <circle cx='60' cy='60' r='54' fill='none' stroke='rgba(255,255,255,.35)' stroke-width='6'/>
+      <path class='traco v' pathLength='100' d='M36 62 L54 80 L86 44'/>
+      <path class='traco x' pathLength='100' d='M40 40 L80 80'/>
+      <path class='traco x' pathLength='100' d='M80 40 L40 80'/>
+    </svg>
+    <h2 id='res-titulo'></h2>
+  </div>
+  <p id='res-texto'></p>
+  <div id='risco'>
+    <div class='risco-titulo'>Pontuação de risco</div>
+    <svg viewBox='0 0 200 110'>
+      <g id='risco-arcos'></g>
+      <g id='risco-ponteiro'>
+        <line x1='100' y1='100' x2='100' y2='34' stroke='#333' stroke-width='4' stroke-linecap='round'/>
+        <circle cx='100' cy='100' r='8' fill='#333'/>
+      </g>
+    </svg>
+    <div class='risco-linha'><span id='risco-selo' class='selo'></span><span id='risco-numero'>0</span></div>
+    <div id='risco-rotulo'></div>
+  </div>
+  <div id='info'>
+    <div class='info-titulo'>Dados da transação</div>
+    <div class='info-linha'><span>Status</span><b id='info-status'>-</b></div>
+    <div class='info-linha'><span>Valor</span><b id='info-valor'>-</b></div>
+    <div class='info-linha'><span>Pagamento</span><b id='info-forma'>-</b></div>
+    <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
+    <div class='info-linha'><span>CEP</span><b id='info-cep'>-</b></div>
+    <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div>
+    <div class='info-linha'><span>Local</span><b id='info-local'>-</b></div>
+    <div class='info-linha' id='info-motivo-linha'><span>Motivo</span><b id='info-motivo'>-</b></div>
+  </div>
+  <div id='acoes'>
+    <button type='button' id='repetir-botao'>Repetir transação</button>
+    <button type='button' id='res-botao'>Tentar de novo</button>
+  </div>
+</div>
+<!-- Painel de administrador -->
+<div id='admin-modal'>
+  <div class='admin-caixa' id='admin-caixa'>
+    <div class='admin-topo'>
+      <h1 id='admin-titulo'>Login de administrador</h1>
+      <span id='admin-conta'></span>
+      <div class='admin-acoes' id='admin-acoes'>
+        <button type='button' class='admin-botao claro' id='admin-sacar'>Sacar</button>
+        <button type='button' class='admin-botao claro' id='admin-atualizar' title='Atualizar' aria-label='Atualizar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a9 9 0 1 1-3-6.7'/><path d='M21 4v5h-5'/></svg></button>
+      </div>
+      <button type='button' class='admin-botao claro' id='admin-fechar'>Fechar</button>
+    </div>
+    <div id='admin-login-area'>
+      <input type='password' id='admin-senha' aria-label='Senha' autocomplete='current-password' placeholder='Digite a senha de administrador'>
+      <button type='button' class='admin-botao' id='admin-entrar'>Entrar</button>
+    </div>
+    <div id='admin-painel' style='display:none'>
+      <div id='admin-barra'>
+        <button type='button' class='admin-botao claro' id='admin-sair'>Sair</button>
+      </div>
+      <div id='admin-resumo'></div>
+      <div id='admin-lista'></div>
+      <div id='admin-paginas'></div>
+    </div>
+    <div id='admin-erro'></div>
+  </div>
+</div>
+<!-- Detalhes da transação -->
+<div id='detalhe-modal'>
+  <div class='dt-janela'>
+    <button type='button' id='dt-fechar' class='btn-x' aria-label='Fechar'>✕</button>
+    <h3 id='dt-titulo'></h3>
+    <div id='dt-corpo'></div>
+  </div>
+</div>
+<!-- Tela de reembolso -->
+<div id='reembolso-modal'>
+  <div class='rb-conteudo'>
+    <div id='rb-icone'></div>
+    <h2 id='rb-titulo'></h2>
+    <p id='rb-texto'></p>
+    <button type='button' id='rb-fechar'>Fechar</button>
+  </div>
+</div>
+<!-- Janela de saque -->
+<div id='saque-modal'>
+  <div id='sq-explosao'></div>
+  <div class='sq-janela'>
+    <button type='button' id='sq-x' class='btn-x' aria-label='Fechar'>✕</button>
+    <div id='sq-icone'></div>
+    <h3 id='sq-titulo'></h3>
+    <p id='sq-texto'></p>
+    <div class='sq-campo'>
+      <label for='sq-valor'>Valor do saque (R$)</label>
+      <input type='number' id='sq-valor' min='0.01' step='0.01' placeholder='0,00'>
+      <small id='sq-disp'></small>
+    </div>
+    <button type='button' class='admin-botao' id='sq-confirmar'>Confirmar saque</button>
+    <button type='button' class='admin-botao claro' id='sq-cancelar'>Cancelar</button>
+    <button type='button' class='admin-botao claro' id='sq-fechar'>Fechar</button>
+  </div>
+</div>
+<script src='/app.js'></script>
+</body>
+</html>
