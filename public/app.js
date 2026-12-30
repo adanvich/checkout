@@ -407,6 +407,7 @@ function preencherForma(chave, textoBandeira, carteira) {
   }
   if (!poe(chave)) el.appendChild(document.createTextNode(textoBandeira || 'Cartão'));
   }
+  }
 // O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
 function preencherStatus(carteira) {
   const ok = tela.classList.contains('ok');
@@ -1417,12 +1418,6 @@ async function rbAcompanhar(id, v) {
   }
   som.erro();
   rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');
-}
-  } catch (e) {
-    som.erro();
-    rbAbrir('erro', 'Reembolso não concluído', traduzirMotivo(e.message));
-  }
-  botao.disabled = false;
 }
 // ---------- Saque: escolher o valor, confirmar, laranja carregando, verde concluído, vermelho com motivo ----------
 const sqModal = document.getElementById('saque-modal');
