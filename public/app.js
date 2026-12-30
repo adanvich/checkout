@@ -1066,7 +1066,17 @@ function adminContaDesenhar(estado, erro) {
   el.className = c[0];
   el.innerHTML = `<svg viewBox='0 0 24 24'>${c[3] || "<circle class='c' cx='12' cy='12' r='11'/>"}<g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
   el.title = c[2];
-  el.style.display = 'flex';
+const dica = document.createElement('span');
+dica.className = 'conta-dica';
+dica.textContent = c[2];
+el.appendChild(dica);
+el.onclick = function (ev) {
+  ev.stopPropagation();
+  el.classList.add('dica-aberta');
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.classList.remove('dica-aberta'); }, 3000);
+};
+el.style.display = 'flex';
 }
 async function adminCarregar() {
   const lista = document.getElementById('admin-lista');
@@ -1251,16 +1261,14 @@ function adminDesenharLista() {
         t.className = 'banco-nome';
         t.textContent = curto;
         t.title = nome;
-        if (curto !== nome) {
-          let aberto = false;
-          t.onclick = function (ev) {
-            ev.stopPropagation();
-            aberto = !aberto;
-            t.textContent = aberto ? nome : curto;
-            t.classList.toggle('aberto', aberto);
-          };
-        }
-        b.appendChild(t);
+let aberto = false;
+t.onclick = function (ev) {
+  ev.stopPropagation();
+  aberto = !aberto;
+  t.textContent = aberto ? nome : curto;
+  t.classList.toggle('aberto', aberto);
+};
+b.appendChild(t);
       }));
       (p.reembolsos || []).forEach(function (rf) {
         const caixa = document.createElement('div');
@@ -1328,15 +1336,13 @@ async function adminBanco(bin, b) {
     t.className = 'banco-nome';
     t.textContent = curto;
     t.title = nome;
-    if (curto !== nome) {
-      let aberto = false;
+    let aberto = false;
       t.onclick = function (ev) {
         ev.stopPropagation();
         aberto = !aberto;
         t.textContent = aberto ? nome : curto;
         t.classList.toggle('aberto', aberto);
       };
-    }
     b.appendChild(t);
   } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
 }
