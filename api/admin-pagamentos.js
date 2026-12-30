@@ -70,6 +70,7 @@ module.exports = async function (req, res) {
           recusado: c.status === 'failed' || !!c.failure_code,
           ip: meta.ip || '',
           local: meta.local || '',
+          dispositivo: meta.dispositivo || '',
           cep: meta.cep || '',
           bin: meta.bin || '',
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
