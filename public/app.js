@@ -653,15 +653,16 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
     segredoCartao = dados.clientSecret || '';
     if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
     const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: ev.paymentMethod.id }, { handleActions: false });
-    if (res.error) { ev.complete('fail'); recusado(res.error.message); return; }
+    if (res.error) { ev.complete('fail'); await espera(2000); recusado(res.error.message); return; }
     ev.complete('success');
     if (res.paymentIntent.status === 'requires_action') {
       if (!tela.classList.contains('espera')) mostrarEspera('Calculando score', '');
       const r2 = await stripe.confirmCardPayment(dados.clientSecret);
-      if (r2.error) { recusado(r2.error.message); return; }
+      if (r2.error) { await espera(2000); recusado(r2.error.message); return; }
     }
+    await espera(2000);
     aprovado(reserva ? 'Valor reservado!' : 'Pagamento aprovado!', '');
-  } catch (e) { ev.complete('fail'); recusado(e.message); }
+  } catch (e) { ev.complete('fail'); await espera(2000); recusado(e.message); }
 });
 // ---------- Banco pelos 6 primeiros dígitos ----------
 // Corta o texto em no máximo 'max' letras e põe três pontinhos
@@ -872,6 +873,7 @@ function adminRotulo() {
   adminCantoRolar();
   document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
   document.getElementById('btn-voltar').classList.toggle('fora', !(aberto && adminToken));
+  requestAnimationFrame(adminCantoRolar);
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
@@ -918,10 +920,14 @@ document.getElementById('admin-atualizar').onclick = async function () {
   if (this.classList.contains('girando')) return;
   som.clique();
   this.classList.add('girando');
+  const blocos = ['admin-resumo', 'admin-lista', 'admin-paginas'].map(function (i) { return document.getElementById(i); });
+  blocos.forEach(function (b) { b.classList.add('saindo'); });
   const inicio = Date.now();
+  await espera(250);
   try { await adminCarregar(); } catch (e) {}
   const resto = 600 - (Date.now() - inicio);
   if (resto > 0) await espera(resto);
+  blocos.forEach(function (b) { b.classList.remove('saindo'); });
   this.classList.remove('girando');
 };
 document.getElementById('admin-senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('admin-entrar').click(); });
@@ -964,6 +970,7 @@ function adminIconeStatus(nome) {
   const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
   if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
   if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
+  if (nome === 'Reservado') return base('#8a8f98') + "<path d='M12 5 V13 M12 18.5 V19'/></svg>";
   if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
 }
@@ -1203,6 +1210,11 @@ function adminDesenharLista() {
       det.appendChild(adminItem('Pagamento', function (b) {
         if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
         adminTexto(b, forma ? forma[1] : (p.forma === 'card' ? 'Cartão' : (p.forma || '-')));
+        if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
+          const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+          adminTexto(b, '-');
+          b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
+        }
       }));
       det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
       det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
@@ -1250,18 +1262,19 @@ function adminDesenharLista() {
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
-        areaCap.className = 'pg-detalhe pg-reembolso';
-        const rotCap = document.createElement('label');
-        rotCap.textContent = 'Valor reservado, aguardando captura';
-        rotCap.style.margin = '0 0 8px';
+        areaCap.className = 'pg-detalhe pg-reembolso pg-botoes';
         const botaoCap = document.createElement('button');
         botaoCap.type = 'button';
-        botaoCap.className = 'admin-botao';
-        botaoCap.style.width = '100%';
+        botaoCap.className = 'admin-botao pg-btn-verde';
         botaoCap.textContent = 'Capturar';
         botaoCap.onclick = function () { adminCapturar(p, botaoCap); };
-        areaCap.appendChild(rotCap);
+        const botaoLib = document.createElement('button');
+        botaoLib.type = 'button';
+        botaoLib.className = 'admin-botao pg-btn-vermelho';
+        botaoLib.textContent = 'Liberar';
+        botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
         areaCap.appendChild(botaoCap);
+        areaCap.appendChild(botaoLib);
         reembolsosCaixas.push(areaCap);
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor) {
@@ -1576,6 +1589,28 @@ function adminDesenharPaginas() {
 document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
 document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) { som.clique(); detalheFechar(); } };
   // Capturar um pagamento reservado: laranja carregando, verde concluído, vermelho devolvido ao cliente
+async function adminLiberar(p, botao) {
+  if (!confirm('Confirmar a liberação de ' + adminDinheiro(p.valor) + ' ao cliente?')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Liberando...', 'Aguarde, não feche esta tela.');
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'liberar', id: p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível liberar');
+    if (d.status === 'canceled') {
+      som.sucesso();
+      rbAbrir('ok', 'Valor liberado', adminDinheiro(p.valor) + ' devolvido ao cliente.');
+    } else {
+      som.erro();
+      rbAbrir('erro', 'Liberação não concluída', 'Não foi possível liberar o valor.');
+    }
+  } catch (e) {
+    som.erro();
+    rbAbrir('erro', 'Liberação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
 async function adminCapturar(p, botao) {
   if (!confirm('Confirmar a captura de ' + adminDinheiro(p.valor) + '?')) return;
   botao.disabled = true;
