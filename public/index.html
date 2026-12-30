@@ -455,6 +455,13 @@ body:not(:has(#resultado.mostrar, #pix-modal.aberto, #reembolso-modal.aberto)) #
 @media (max-width: 600px) {
   #cantoEsq, #tema { position: absolute; }
 }
+/* A linha entre o resumo e o extrato vai de borda a borda */
+#admin-lista .pg:first-child {
+  margin-left: -28px;
+  margin-right: -28px;
+  padding-left: 28px;
+  padding-right: 28px;
+}
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
