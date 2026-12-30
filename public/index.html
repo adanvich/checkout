@@ -452,9 +452,27 @@ body:not(:has(#resultado.mostrar, #pix-modal.aberto, #reembolso-modal.aberto)) #
 body:not(:has(#resultado.mostrar, #pix-modal.aberto, #reembolso-modal.aberto)) #tema:not(:hover) {
   background: var(--caixa); color: var(--texto); border: 1px solid var(--borda);
 }
-/* Celular: os botões do canto rolam junto com a página */
+/* Painel de admin aberto: trava o puxar para atualizar, pros botões não se soltarem */
+html:has(#admin-modal.aberto), body:has(#admin-modal.aberto) { overscroll-behavior-y: none; }
+#admin-modal { overscroll-behavior: contain; }
+  /* Rodinhas de carregar mais fluidas no celular */
+#pagar.carregando::after, #admin-entrar.carregando::after, #rb-icone .roda, #sq-icone .roda, #admin-atualizar.girando svg {
+  will-change: transform; backface-visibility: hidden; transform: translateZ(0);
+}
+  /* Celular: os botões do canto rolam junto com a página */
 @media (max-width: 600px) {
   #cantoEsq, #tema { position: absolute; }
+}
+  /* Com o login aberto, os botões do canto ficam normais mesmo atrás da tela colorida */
+body:has(#admin-modal.aberto) #btn-admin,
+body:has(#admin-modal.aberto) #btn-voltar,
+body:has(#admin-modal.aberto) #tema {
+  background: var(--caixa); color: var(--texto); border: 1px solid var(--borda);
+}
+body:has(#admin-modal.aberto) #btn-admin:hover,
+body:has(#admin-modal.aberto) #btn-voltar:hover,
+body:has(#admin-modal.aberto) #tema:hover {
+  background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg);
 }
 /* A linha entre o resumo e o extrato vai de borda a borda */
 #admin-lista .pg:first-child {
