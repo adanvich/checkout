@@ -180,6 +180,7 @@ let ultimoMetodo = 'pix';
 let ultimoValor = '';
 let meuIp = '';
 let meuLocal = '';
+let meuLocalBandeira = '';
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const elInfo = document.getElementById('info');
 const elAcoes = document.getElementById('acoes');
@@ -400,7 +401,10 @@ function preencherInfo(dados, forma) {
   const cepFmt = cepSo.length === 8 ? cepSo.slice(0, 5) + '-' + cepSo.slice(5) : cepSo;
   document.getElementById('info-cep').textContent = cepFmt ? cepFmt + (textosCep[dados.cep] ? ' · ' + textosCep[dados.cep] : '') : '-';
   document.getElementById('info-ip').textContent = meuIp || '-';
-  document.getElementById('info-local').textContent = meuLocal || '-';
+  const elInfoLocal = document.getElementById('info-local');
+  elInfoLocal.textContent = '';
+  if (meuLocal) elInfoLocal.appendChild(linhaIcone(meuLocalBandeira, '', meuLocal, 28));
+  else elInfoLocal.textContent = '-';
   document.getElementById('info-valor').textContent = ultimoValor ? 'R$ ' + Number(ultimoValor).toFixed(2).replace('.', ',') : '-';
   document.getElementById('info-motivo').textContent = motivoAtual || '-';
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
@@ -482,11 +486,22 @@ botaoRepetir.onclick = async () => {
   } catch (e) { recusado(e.message); }
 };
 // ---------- Local pelo IP ----------
+// No Brasil usa a bandeira do estado (igual ao CEP). Fora do Brasil usa a bandeira do país.
+function bandeiraDoLocal(g) {
+  if (!g) return '';
+  if (g.country_code === 'BR' && g.region_code) return 'https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(g.region_code).toLowerCase() + '.svg';
+  if (g.flag && g.flag.img) return g.flag.img;
+  if (g.country_code) return 'https://flagcdn.com/' + String(g.country_code).toLowerCase() + '.svg';
+  return '';
+}
 function buscarLocal(ip) {
   fetch('https://ipwho.is/' + encodeURIComponent(ip)).then(r => r.json()).then(g => {
     if (!g || g.success === false) return;
     meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
-    document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
+    meuLocalBandeira = bandeiraDoLocal(g);
+    const elLocal = document.getElementById('seu-local');
+    elLocal.textContent = '';
+    if (meuLocal) elLocal.appendChild(linhaIcone(meuLocalBandeira, '', 'Local: ' + meuLocal));
   }).catch(() => {});
 }
 fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});
@@ -750,7 +765,7 @@ const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'america
 function adminRotulo() {
   const aberto = adminModal.classList.contains('aberto');
   document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
-  document.getElementById('btn-voltar').style.display = (aberto && adminToken) ? 'block' : 'none';
+  document.getElementById('btn-voltar').classList.toggle('fora', !(aberto && adminToken));
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
@@ -1111,7 +1126,7 @@ function adminDesenharLista() {
         if (so.length === 8) adminCep(so, b);
       }));
       det.appendChild(adminItem('IP', function (b) { adminTexto(b, p.ip || '-'); }));
-      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); }));
+      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
       det.appendChild(adminItem('Reembolsado', function (b) { adminTexto(b, adminDinheiro(p.reembolsado)); }));
       (p.reembolsos || []).forEach(function (rf) {
         const caixa = document.createElement('div');
@@ -1190,6 +1205,15 @@ async function adminBanco(bin, b) {
     }
     b.appendChild(t);
   } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
+}
+async function adminLocal(ip, b) {
+  try {
+    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip));
+    const g = await r.json();
+    if (!g || g.success === false) return;
+    const src = bandeiraDoLocal(g);
+    if (src) b.insertBefore(adminImagem(src, g.country_code || '', 'bandeira'), b.firstChild);
+  } catch (e) {}
 }
 async function adminCep(cep, b) {
   try {
