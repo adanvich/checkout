@@ -710,6 +710,7 @@ function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
   document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
   document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
+  document.getElementById('admin-fechar').textContent = logado ? 'Sair' : 'Fechar';
 }
 document.getElementById('btn-admin').onclick = function () {
   contexto();
@@ -718,7 +719,11 @@ document.getElementById('btn-admin').onclick = function () {
   adminModal.classList.add('aberto');
   if (adminToken) { adminMostrar(true); adminCarregar(); } else { adminMostrar(false); }
 };
-document.getElementById('admin-fechar').onclick = function () { som.clique(); adminModal.classList.remove('aberto'); };
+document.getElementById('admin-fechar').onclick = function () {
+  som.clique();
+  if (adminToken) document.getElementById('admin-sair').click();
+  adminModal.classList.remove('aberto');
+};
 document.getElementById('admin-sair').onclick = function () {
   som.clique();
   adminToken = '';
@@ -846,7 +851,7 @@ function adminDesenharLista() {
       const logo = document.createElement('div');
       logo.className = 'pg-logo';
       if (forma) logo.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
-      else logo.textContent = '•';
+      else logo.textContent = p.forma === 'card' ? '💳' : '•';
       const textos = document.createElement('div');
       const valor = document.createElement('div');
       valor.className = 'pg-valor';
