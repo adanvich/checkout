@@ -22,7 +22,7 @@ module.exports = async function (req, res) {
       let todos = [];
       let depois;
       while (true) {
-        const pedido = { limit: 100, expand: ['data.latest_charge'] };
+        const pedido = { limit: 100, expand: ['data.latest_charge', 'data.payment_method'] };
         if (depois) pedido.starting_after = depois;
         const pagina = await stripe.paymentIntents.list(pedido);
         todos = todos.concat(pagina.data);
@@ -31,8 +31,9 @@ module.exports = async function (req, res) {
       }
       const itens = await Promise.all(todos.map(async function (p) {
         const c = p.latest_charge || {};
+        const pm = (p.payment_method && typeof p.payment_method === 'object') ? p.payment_method : {};
         const det = c.payment_method_details || {};
-        const cartao = det.card || {};
+        const cartao = det.card || pm.card || {};
         const meta = p.metadata || {};
         const checks = cartao.checks || {};
         let reembolsos = [];
@@ -57,7 +58,7 @@ module.exports = async function (req, res) {
           valor: p.amount / 100,
           status: p.status,
           criado: p.created * 1000,
-          forma: det.type || (p.payment_method_types || [])[0] || '',
+          forma: det.type || pm.type || (p.payment_method_types || [])[0] || '',
           bandeira: cartao.brand || '',
           final: cartao.last4 || '',
           carteira: (cartao.wallet && cartao.wallet.type) || '',
