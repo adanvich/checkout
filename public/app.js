@@ -525,29 +525,58 @@ function bandeiraDoLocal(g) {
   if (g.country_code) return 'https://flagcdn.com/' + String(g.country_code).toLowerCase() + '.svg';
   return '';
 }
-function buscarLocal(ip) {
-  fetch('https://ipwho.is/' + encodeURIComponent(ip)).then(r => r.json()).then(g => {
-    if (!g || g.success === false) return;
-    meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
-    meuLocalBandeira = bandeiraDoLocal(g);
-    const elLocal = document.getElementById('seu-local');
-    elLocal.textContent = '';
-    if (meuLocal) {
-      const t = document.createElement('span');
-      t.textContent = 'Local: ' + meuLocal;
-      elLocal.appendChild(t);
-      if (meuLocalBandeira) {
-        const img = document.createElement('img');
-        img.src = meuLocalBandeira;
-        img.alt = '';
-        img.onerror = function () { img.style.display = 'none'; };
-        elLocal.appendChild(img);
-      }
-    }
-  }).catch(() => {});
+// Cada serviço devolve o mesmo formato: ip, cidade, estado, país, código do país e código do estado
+const SERVICOS_IP = [
+  function () {
+    return fetch('https://ipwho.is/').then(r => r.json()).then(g => {
+      if (!g || g.success === false || !g.ip) throw 0;
+      return { ip: g.ip, city: g.city, region: g.region, country: g.country, country_code: g.country_code, region_code: g.region_code, flag: g.flag };
+    });
+  },
+  function () {
+    return fetch('https://ipapi.co/json/').then(r => r.json()).then(g => {
+      if (!g || g.error || !g.ip) throw 0;
+      return { ip: g.ip, city: g.city, region: g.region, country: g.country_name, country_code: g.country_code, region_code: g.region_code };
+    });
+  },
+  function () {
+    return fetch('https://get.geojs.io/v1/ip/geo.json').then(r => r.json()).then(g => {
+      if (!g || !g.ip) throw 0;
+      return { ip: g.ip, city: g.city, region: g.region, country: g.country, country_code: g.country_code };
+    });
+  },
+  function () {
+    return fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => {
+      if (!d || !d.ip) throw 0;
+      return { ip: d.ip };
+    });
+  }
+];
+function mostrarIpLocal(g) {
+  meuIp = g.ip;
+  document.getElementById('seu-ip').textContent = 'Seu IP: ' + g.ip;
+  meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
+  const elLocal = document.getElementById('seu-local');
+  elLocal.textContent = '';
+  if (!meuLocal) return;
+  // Com VPN ou fora do Brasil, sempre a bandeira do país
+  meuLocalBandeira = (g.country_code === 'BR' && g.region_code) ? bandeiraDoLocal(g) : (g.country_code ? 'https://flagcdn.com/' + String(g.country_code).toLowerCase() + '.svg' : '');
+  const t = document.createElement('span');
+  t.textContent = 'Local: ' + meuLocal;
+  elLocal.appendChild(t);
+  if (meuLocalBandeira) {
+    const img = document.createElement('img');
+    img.src = meuLocalBandeira;
+    img.alt = '';
+    img.onerror = function () { img.style.display = 'none'; };
+    elLocal.appendChild(img);
+  }
 }
-fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});
-let metodo = 'pix';
+function buscarIpLocal(n) {
+  if (n >= SERVICOS_IP.length) return;
+  SERVICOS_IP[n]().then(mostrarIpLocal).catch(() => buscarIpLocal(n + 1));
+}
+buscarIpLocal(0);let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
@@ -804,8 +833,18 @@ let adminToken = '';
 try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
 const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
 // Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
+// Celular: os botões do canto sobem junto com a rolagem do painel
+function adminCantoRolar() {
+  const y = (window.innerWidth <= 600 && adminModal.classList.contains('aberto')) ? adminModal.scrollTop : 0;
+  const t = y ? 'translateY(' + (-y) + 'px)' : '';
+  document.getElementById('cantoEsq').style.transform = t;
+  document.getElementById('tema').style.transform = t;
+}
+adminModal.addEventListener('scroll', adminCantoRolar, { passive: true });
+window.addEventListener('resize', adminCantoRolar);
 function adminRotulo() {
   const aberto = adminModal.classList.contains('aberto');
+  adminCantoRolar();
   document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
   document.getElementById('btn-voltar').classList.toggle('fora', !(aberto && adminToken));
 }
