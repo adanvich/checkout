@@ -453,8 +453,11 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 #seu-ip, #seu-local { transition: opacity .9s ease; }
 #seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0; }
 /* Celular: na tela de pagamento os botões rolam com a página e não cobrem o conteúdo */
-@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema, #btn-atualizar { position: absolute !important; } body:not(:has(#admin-modal.aberto)) .caixa { margin-top: 78px; } }
-#resultado { padding-top: 90px !important; }
+@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema, #btn-atualizar { position: absolute !important; } body:not(:has(#admin-modal.aberto)) .caixa { margin-top: 70px; } }
+#resultado { padding-top: 70px !important; }
+.caixa { margin-top: 70px !important; }
+#pix-modal { align-items: flex-start; overflow-y: auto; }
+.pix-janela { margin-top: 70px; }
 #admin-resumo, #admin-lista, #admin-paginas { transition: opacity .25s ease, transform .25s ease; }
 #admin-resumo.saindo, #admin-lista.saindo, #admin-paginas.saindo { opacity: 0; transform: scale(.97); }
 #cantoEsq, #tema, #btn-atualizar { transition: transform .3s ease, background .2s, color .2s, border-color .2s; }
