@@ -351,7 +351,7 @@ function preencherForma(chave, textoBandeira) {
   const item = LOGOS[chave];
   if (item) {
     const img = document.createElement('img');
-    img.src = 'https://cdn.simpleicons.org/' + item[0];
+    img.src = chave === 'mastercard' ? MC_DATA : 'https://cdn.simpleicons.org/' + item[0];
     img.alt = item[1];
     img.onerror = function () { img.remove(); };
     el.appendChild(img);
@@ -710,6 +710,8 @@ function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
   document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
   document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
+  document.getElementById('admin-atualizar').style.display = logado ? 'flex' : 'none';
+  if (!logado) adminContaDesenhar(null);
   adminRotulo();
 }
 document.getElementById('btn-admin').onclick = function () {
@@ -747,6 +749,7 @@ document.getElementById('admin-entrar').onclick = async function () {
   const senha = document.getElementById('admin-senha').value;
   if (!senha) { adminErro.textContent = 'Digite a senha.'; som.aviso(); return; }
   this.classList.add('carregando');
+  this.textContent = 'Carregando...';
   const botao = this;
   botao.disabled = true;
   try {
@@ -760,17 +763,18 @@ document.getElementById('admin-entrar').onclick = async function () {
     document.getElementById('admin-painel').classList.remove('entrando');
     setTimeout(function () { document.getElementById('admin-painel').classList.add('entrando'); }, 20);
     som.sucesso();
-    adminMostrar(true);
-    adminCarregar();
+    await adminCarregar();
+    if (adminToken) adminMostrar(true);
   } catch (e) { adminErro.textContent = e.message; som.aviso(); }
   this.classList.remove('carregando');
+  this.textContent = 'Entrar';
   botao.disabled = false;
 };
 function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
 function adminStatus(p) {
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
   const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'espera'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-  if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'ruim'];
+  if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'espera'];
   if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
   return mapa[p.status] || [p.status, 'espera'];
 }
@@ -781,10 +785,12 @@ function adminLogoForma(p) {
   if (ADMIN_BANDEIRAS[p.bandeira]) return [ADMIN_BANDEIRAS[p.bandeira], p.bandeira.charAt(0).toUpperCase() + p.bandeira.slice(1)];
   return null;
 }
+const MC_DATA = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'><circle cx='17' cy='15' r='15' fill='#eb001b'/><circle cx='31' cy='15' r='15' fill='#f79e1b'/><path d='M24 3.2a15 15 0 0 1 0 23.6a15 15 0 0 1 0-23.6z' fill='#ff5f00'/></svg>");
 function adminImagem(src, alt, classe) {
   const img = document.createElement('img');
   img.src = src;
   img.alt = alt;
+  if (String(src).indexOf('simpleicons.org/mastercard') !== -1) img.src = MC_DATA;
   if (classe) img.className = classe;
   img.onerror = function () { img.style.visibility = 'hidden'; };
   return img;
@@ -832,14 +838,15 @@ function detalheFechar() {
 document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
 document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) detalheFechar(); };
 let adminPagina = 1;
-const ADMIN_POR_PAGINA = 10;
+const ADMIN_POR_PAGINA = 20;
 function adminDesenharPaginas() {
   const nav = document.getElementById('admin-paginas');
   nav.innerHTML = '';
   const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
-  const fim = Math.min(total, Math.max(10, adminPagina + 10));
-  for (let n = 1; n <= fim; n++) {
+  const ini = Math.max(1, Math.min(adminPagina - 4, total - 9));
+  const fim = Math.min(total, ini + 9);
+  for (let n = ini; n <= fim; n++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'admin-pag' + (n === adminPagina ? ' ativa' : '');
@@ -847,6 +854,19 @@ function adminDesenharPaginas() {
     b.onclick = function () { som.clique(); adminPagina = n; adminDesenharLista(); };
     nav.appendChild(b);
   }
+}
+function adminContaDesenhar(estado) {
+  const el = document.getElementById('admin-conta');
+  const mapa = {
+    ok: ['#27ae60', "<path d='M7 12.5 L10.5 16 L17 8.5'/>", 'Conta em dia'],
+    bloqueada: ['#e74c3c', "<path d='M8 8 L16 16 M16 8 L8 16'/>", 'Conta bloqueada'],
+    documentos: ['#f39c12', "<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>", 'A Stripe pediu documentos']
+  };
+  const c = estado ? mapa[estado] : null;
+  if (!c) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.innerHTML = "<svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='" + c[0] + "'/><g fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" + c[1] + '</g></svg>';
+  el.title = c[2];
+  el.style.display = 'flex';
 }
 async function adminCarregar() {
   const lista = document.getElementById('admin-lista');
@@ -862,6 +882,7 @@ async function adminCarregar() {
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.recusado; });
     adminSaldo = d.saldo || null;
+    adminContaDesenhar(d.conta ? d.conta.estado : null);
     adminPagina = 1;
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
