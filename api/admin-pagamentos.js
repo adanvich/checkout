@@ -86,7 +86,18 @@ module.exports = async function (req, res) {
         const datas = bt.data.filter(function (t) { return t.status === 'pending' && t.available_on; }).map(function (t) { return t.available_on; });
         if (datas.length) saldo.data = Math.min.apply(null, datas) * 1000;
       } catch (e) {}
-      return res.status(200).json({ itens: itens, saldo: saldo });
+      let conta = null;
+      try {
+        const a = await stripe.accounts.retrieve();
+        const rq = a.requirements || {};
+        const pend = (rq.currently_due || []).length + (rq.past_due || []).length;
+        const razao = rq.disabled_reason || '';
+        if (razao && razao.indexOf('requirements') !== 0) conta = 'bloqueada';
+        else if (razao || pend > 0) conta = 'documentos';
+        else if (a.charges_enabled === false) conta = 'bloqueada';
+        else conta = 'ok';
+      } catch (e) {}
+      return res.status(200).json({ itens: itens, saldo: saldo, conta: { estado: conta } });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
