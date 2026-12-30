@@ -1261,25 +1261,9 @@ function adminDesenharLista() {
           t.textContent = aberto ? nome : curto;
           t.classList.toggle('aberto', aberto);
         };
-       b.appendChild(t);
-      }));
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
-            const reembolsosCaixas = [];
-      (p.reembolsos || []).forEach(function (rf) {
-        const caixa = document.createElement('div');
-        caixa.className = 'pg-detalhe pg-rf';
-                const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-        const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
-        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        reembolsosCaixas.push(caixa);
-      });
-      det._rfCaixas = reembolsosCaixas;
-      if (p.status === 'requires_capture') {
+             if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
+        areaCap.className = 'pg-botoes';
   if (!document.getElementById('preautorizar').checked && !confirm('Tem certeza que deseja fazer o pagamento direto, sem reservar o valor antes?')) { ev.preventDefault(); return; }        const botaoCap = document.createElement('button');
         botaoCap.type = 'button';
         botaoCap.className = 'admin-botao pg-btn-verde';
@@ -1566,7 +1550,7 @@ function adminDesenharPaginas() {
   box.innerHTML = '';
   const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
-  const MAX_BOTOES = 7;
+  const MAX_BOTOES = 5;
   let ini = Math.max(1, adminPagina - Math.floor(MAX_BOTOES / 2));
   let fim = ini + MAX_BOTOES - 1;
   if (fim > total) { fim = total; ini = Math.max(1, fim - MAX_BOTOES + 1); }
