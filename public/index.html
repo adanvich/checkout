@@ -451,6 +451,8 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 /* Sol e lua centralizados na bolinha */
 #tema { display: flex; align-items: center; justify-content: center; padding: 0; line-height: 0; }
 #tema svg { display: block; }
+#seu-ip, #seu-local { transition: opacity .9s ease; }
+#seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
