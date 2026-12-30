@@ -553,7 +553,7 @@ const SERVICOS_IP = [
 ];
 // Avisos ao lado do IP: VPN em vermelho e histórico entre parênteses
 function avisoDoIp(ip) {
-  fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(r => r.json()).then(d => {
+  return fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(r => r.json()).then(d => {
     const el = document.getElementById('seu-ip');
     if (!d || d.erro || !el) return;
     const partes = [];
@@ -578,11 +578,11 @@ function avisoDoIp(ip) {
 function mostrarIpLocal(g) {
   meuIp = g.ip;
   document.getElementById('seu-ip').textContent = 'Seu IP: ' + g.ip;
-    avisoDoIp(g.ip);
+  const pronto = avisoDoIp(g.ip);
   meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
   const elLocal = document.getElementById('seu-local');
   elLocal.textContent = '';
-  if (!meuLocal) return;
+  if (!meuLocal) return pronto;
   // Com VPN ou fora do Brasil, sempre a bandeira do país
   meuLocalBandeira = (g.country_code === 'BR' && g.region_code) ? bandeiraDoLocal(g) : (g.country_code ? 'https://flagcdn.com/' + String(g.country_code).toLowerCase() + '.svg' : '');
   const t = document.createElement('span');
@@ -595,13 +595,13 @@ function mostrarIpLocal(g) {
     img.onerror = function () { img.style.display = 'none'; };
     elLocal.appendChild(img);
   }
+  return pronto;
 }
 function buscarIpLocal(n) {
-  if (n >= SERVICOS_IP.length) return;
-  SERVICOS_IP[n]().then(mostrarIpLocal).catch(() => buscarIpLocal(n + 1));
+  if (n >= SERVICOS_IP.length) return Promise.resolve();
+  return SERVICOS_IP[n]().then(mostrarIpLocal).catch(() => buscarIpLocal(n + 1));
 }
 buscarIpLocal(0);let metodo = 'pix';
-
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
@@ -1483,7 +1483,7 @@ document.getElementById('sq-confirmar').onclick = async function () {
     }
   } catch (e) {
     som.erro();
-    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
+    s    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
   }
 };
 document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
@@ -1495,6 +1495,9 @@ const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stro
 document.getElementById('sq-x').innerHTML = XGROSSO;
 document.getElementById('dt-fechar').innerHTML = XGROSSO;
 document.getElementById('btn-atualizar').onclick = function () {
+  if (this.dataset.ocupado) return;
+  this.dataset.ocupado = '1';
+  const botao = this;
   som.clique();
   const a = document.getElementById('seu-ip');
   const l = document.getElementById('seu-local');
@@ -1504,11 +1507,11 @@ document.getElementById('btn-atualizar').onclick = function () {
   a.textContent = '';
   l.textContent = '';
   meuDispositivo = detectarDispositivo();
-  buscarIpLocal(0);
-  setTimeout(function () {
+  buscarIpLocal(0).then(function () {
     a.classList.remove('oculto-ip');
     l.classList.remove('oculto-ip');
-  }, 2000);
+    delete botao.dataset.ocupado;
+  });
 };
 // Ícone de status da conta ao lado de Pagamentos
 function adminContaDesenhar(estado, erro) {
