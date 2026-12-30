@@ -1519,11 +1519,9 @@ document.getElementById('btn-atualizar').onclick = function () {
   const l = document.getElementById('seu-local');
   a.classList.add('oculto-ip');
   l.classList.add('oculto-ip');
-  meuIp = ''; meuLocal = ''; meuLocalBandeira = '';
-  a.textContent = '';
-  l.textContent = '';
   meuDispositivo = detectarDispositivo();
-  buscarIpLocal(0).then(function () {
+  const fade = new Promise(function (ok) { setTimeout(ok, 900); });
+  fade.then(function () { return buscarIpLocal(0); }).then(function () {
     a.classList.remove('oculto-ip');
     l.classList.remove('oculto-ip');
     delete botao.dataset.ocupado;
