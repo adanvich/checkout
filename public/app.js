@@ -1231,7 +1231,7 @@ function adminDesenharLista() {
           t.textContent = aberto ? nome : curto;
           t.classList.toggle('aberto', aberto);
         };
-        b.appendChild(t);
+       b.appendChild(t);
       }));
       if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
             const reembolsosCaixas = [];
@@ -1250,7 +1250,7 @@ function adminDesenharLista() {
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
-        areaCap.className = 'pg-reembolso';
+        areaCap.className = 'pg-detalhe pg-reembolso';
         const rotCap = document.createElement('label');
         rotCap.textContent = 'Valor reservado, aguardando captura';
         rotCap.style.margin = '0 0 8px';
@@ -1262,12 +1262,12 @@ function adminDesenharLista() {
         botaoCap.onclick = function () { adminCapturar(p, botaoCap); };
         areaCap.appendChild(rotCap);
         areaCap.appendChild(botaoCap);
-        det.appendChild(areaCap);
+        reembolsosCaixas.push(areaCap);
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
         const area = document.createElement('div');
-        area.className = 'pg-reembolso';
+        area.className = 'pg-detalhe pg-reembolso';
         const rot = document.createElement('label');
         rot.textContent = 'Reembolso (máximo ' + adminDinheiro(restante) + ')';
         rot.style.margin = '0 0 8px';
@@ -1294,7 +1294,7 @@ function adminDesenharLista() {
         area.appendChild(campoLinha);
         area.appendChild(peq);
         area.appendChild(aviso);
-        det.appendChild(area);
+        reembolsosCaixas.push(area);
       }
       linha.onclick = function () {
         som.clique();
