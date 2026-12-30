@@ -474,6 +474,26 @@ body { padding: 20px 18px; }
 /* Botões Capturar e Liberar: centralizados, sem caixa, espaço igual em cima e embaixo */
 .pg-botoes { display: flex; justify-content: center; gap: 16px; margin: 14px 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
 .pg-botoes .admin-botao { flex: 0 1 140px; }
+/* Pix e cartão: selecionado fica preto, o outro fica branco, e o hover inverte só o que não está selecionado */
+.metodos button { background: var(--campo); color: var(--texto); border-color: var(--borda); }
+.metodos button.ativo { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.metodos button:hover:not(.ativo) { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.metodos:hover button.ativo:not(:hover) { background: var(--campo); color: var(--texto); border-color: var(--borda); }
+/* Logos da linha Pagamento nos detalhes: maiores e no mesmo tamanho */
+.pg-item img.pg-logo-g { width: 34px; height: 26px; object-fit: contain; }
+[data-tema='escuro'] .pg-item img.pg-logo-g[alt='Apple Pay'] { filter: invert(1); }
+/* Lua toda preenchida quando o mouse passa por cima */
+#tema:hover svg, #tema:hover svg * { fill: currentColor; }
+/* Caixa do Reembolsar: mesmo espaçamento da caixa de informações */
+.pg-detalhe.pg-reembolso { padding: 12px 16px 12px; }
+.pg-reembolso label { font-size: 13px; }
+.pg-reembolso small { margin-top: 8px; }
+.pg-reembolso .pg-msg { min-height: 0; margin-top: 0; }
+.pg-reembolso .pg-msg:not(:empty) { margin-top: 8px; }
+/* Linha entre o resumo e a primeira transação: de borda a borda da caixa */
+#admin-lista { position: relative; }
+#admin-lista > .pg:first-child { position: relative; border-top: 0; }
+#admin-lista > .pg:first-child::before { content: ''; position: absolute; top: 0; left: -29px; right: -29px; height: 1px; background: var(--borda); }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
