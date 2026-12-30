@@ -836,6 +836,13 @@ document.getElementById('admin-entrar').onclick = async function () {
 function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
 // Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
 function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
+function adminIconeStatus(nome) {
+  const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:6px'>"; };
+  if (nome === 'Aprovado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
+  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
+  if (nome.indexOf('Reembolsado') === 0) return base('#e67e22') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
+  return '';
+}
 function adminStatus(p) {
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
   const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'espera'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
@@ -974,13 +981,36 @@ function traduzirMotivo(texto) {
   return original;
 }
 const FALHA_REEMBOLSO = { lost_or_stolen_card: 'Cartão perdido ou roubado', expired_or_canceled_card: 'Cartão vencido ou cancelado', insufficient_funds: 'Saldo insuficiente', declined: 'Recusado pelo banco', merchant_request: 'Cancelado a pedido da loja', unknown: 'Motivo desconhecido' };
+function adminRepasseDetalhes(sd) {
+  som.clique();
+  const p = sd.proximo;
+  const stMapa = { paid: ['Pago', 'ok'], in_transit: ['A caminho', 'espera'], pending: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
+  const sr = p ? (stMapa[p.status] || [p.status, 'espera']) : ['Agendado', 'espera'];
+  const valor = p ? p.valor : sd.aReceber;
+  const data = p ? p.data : sd.data;
+  const det = document.createElement('div');
+  det.className = 'pg-detalhe';
+  det.appendChild(adminItem('Status', function (b) { adminTexto(b, sr[0], 'st-cor ' + sr[1]); }));
+  det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(valor)); }));
+  det.appendChild(adminItem('Chegada prevista', function (b) { adminTexto(b, data ? dataUtc(data) : '-'); }));
+  det.appendChild(adminItem('Saldo disponível', function (b) { adminTexto(b, adminDinheiro(sd.disponivel)); }));
+  det.appendChild(adminItem('A receber', function (b) { adminTexto(b, adminDinheiro(sd.aReceber)); }));
+  if (p && p.criado) det.appendChild(adminItem('Solicitado em', function (b) { adminTexto(b, new Date(p.criado).toLocaleString('pt-BR')); }));
+  if (p && p.metodo) det.appendChild(adminItem('Tipo', function (b) { adminTexto(b, (p.metodo === 'instant' ? 'Instantâneo' : 'Padrão') + (p.automatico ? ' · automático' : ' · manual')); }));
+  if (p && p.destino) det.appendChild(adminItem('Destino', function (b) { adminTexto(b, p.destino, 'quebra'); }));
+  if (p && p.descricao) det.appendChild(adminItem('Descrição', function (b) { adminTexto(b, p.descricao, 'quebra'); }));
+  if (p && p.motivoFalha) det.appendChild(adminItem('Falha', function (b) { adminTexto(b, traduzirMotivo(p.motivoFalha), 'quebra'); }));
+  if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
+  detalheAbrir(document.createElement('div'), det);
+  document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
+}
 function adminDesenharLista() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
   lista.innerHTML = '';
   if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
   resumo.innerHTML = '';
-  const rsLinha = function (rotulo, valor, data) {
+  const rsLinha = function (rotulo, valor, data, clique) {
     const l = document.createElement('div');
     l.className = 'rs-linha';
     const a = document.createElement('span');
@@ -995,12 +1025,13 @@ function adminDesenharLista() {
     }
     l.appendChild(a);
     l.appendChild(b);
+    if (clique) { l.style.cursor = 'pointer'; l.onclick = clique; }
     resumo.appendChild(l);
   };
   const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
   rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
-  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''));
-  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data));
+  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
+  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
   else rsLinha('Próximo depósito', '-');
   rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
   rsLinha('Pagamentos', String(adminItens.length));
@@ -1050,7 +1081,7 @@ function adminDesenharLista() {
       linha.appendChild(dir);
       const det = document.createElement('div');
       det.className = 'pg-detalhe';
-      det.appendChild(adminItem('Status', function (b) { adminTexto(b, st[0], 'st-cor ' + st[1]); }));
+      det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
       det.appendChild(adminItem('Score', function (b) {
         const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
