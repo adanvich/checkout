@@ -3,7 +3,7 @@ if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk
 // Estilo extra: botão Fechar do reembolso pendente (laranja)
 (function () {
   const e = document.createElement('style');
-  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 32px; height: 28px; flex-shrink: 0; } .pg-carteira img { width: 32px; height: 28px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; } #saque-modal.semsaldo #sq-icone { color: var(--vermelho); }';
+  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 32px; height: 28px; flex-shrink: 0; } .pg-carteira img, .pg-carteira svg { width: 32px; height: 28px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; } #saque-modal.semsaldo #sq-icone { color: var(--vermelho); }';
   document.head.appendChild(e);
 })();
 const stripe = Stripe(CHAVE_PUBLICAVEL);
@@ -944,6 +944,8 @@ function adminTexto(b, texto, classe) {
   b.appendChild(t);
 }
 let adminItens = [];
+let adminDetalhes = {};
+let rbUltimoId = '';
 let adminSaldo = null; let adminContaPend = null;
 let detalheOrigem = null;
 let detalheNo = null;
@@ -1068,6 +1070,7 @@ function adminDesenharLista() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
   lista.innerHTML = '';
+  adminDetalhes = {};
   if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
   resumo.innerHTML = '';
   const rsLinha = function (rotulo, valor, data, clique) {
@@ -1136,6 +1139,13 @@ function adminDesenharLista() {
         logoCarteira.title = nomeCarteira;
         logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
         dir.appendChild(logoCarteira);
+      }
+      if (p.tresDs) {
+        const logo3ds = document.createElement('div');
+        logo3ds.className = 'pg-carteira';
+        logo3ds.title = 'Autenticado por 3DS';
+        logo3ds.innerHTML = `<svg viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='currentColor' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>`;
+        dir.appendChild(logo3ds);
       }
       dir.appendChild(selo);
       linha.appendChild(dir);
@@ -1236,6 +1246,7 @@ function adminDesenharLista() {
       el.appendChild(linha);
       el.appendChild(det);
       lista.appendChild(el);
+      adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
     });
   } catch (e) { adminErro.textContent = e.message; }
 }
@@ -1298,12 +1309,15 @@ function rbAbrir(estado, titulo, texto, fechar) {
 }
 document.getElementById('rb-fechar').onclick = async function () {
   som.clique();
-  detalheFechar();
+  const id = rbUltimoId;
   document.getElementById('reembolso-modal').className = '';
   const paginaAntes = adminPagina;
   await adminCarregar();
   adminPagina = paginaAntes;
   adminDesenharLista();
+  const x = id ? adminDetalhes[id] : null;
+  if (x) { detalheOrigem = null; detalheNo = null; detalheAbrir(x.el, x.det, x.titulo); }
+  else detalheFechar();
 };
 // Reembolso pendente: fica laranja e girando, conferindo a cada 4 segundos, até virar verde ou vermelho
 async function rbAcompanhar(id, v) {
@@ -1336,6 +1350,7 @@ async function adminReembolsar(p, campo, botao, aviso, restante) {
   const tipo = v === restante ? 'total' : 'parcial';
   if (!confirm('Confirmar reembolso ' + tipo + ' de ' + adminDinheiro(v) + '?')) return;
   botao.disabled = true;
+  rbUltimoId = p.id;
   rbAbrir('carregando', 'Reembolsando...', 'Aguarde, não feche esta tela.');
   try {
     const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ id: p.id, valor: v }) });
