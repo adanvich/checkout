@@ -1501,3 +1501,16 @@ document.getElementById('btn-atualizar').onclick = function () {
   meuDispositivo = detectarDispositivo();
   buscarIpLocal(0);
 };
+// Ícone de status da conta ao lado de Pagamentos
+function adminContaDesenhar(estado, erro) {
+  const el = document.getElementById('admin-conta');
+  if (!el) return;
+  el.className = '';
+  el.innerHTML = '';
+  if (!estado) { el.style.display = 'none'; return; }
+  const classe = { ok: 'c-ok', doc: 'c-doc', bloq: 'c-bloq' }[estado] || 'c-desc';
+  el.classList.add(classe);
+  el.style.display = 'flex';
+  el.innerHTML = "<svg viewBox='0 0 24 24' fill='none'><circle class='c' cx='12' cy='12' r='10'/><path class='g' d='M7.5 12.5 L10.5 15.5 L16.5 9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+  el.title = erro || '';
+}
