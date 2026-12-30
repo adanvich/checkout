@@ -1403,7 +1403,13 @@ document.getElementById('rb-fechar').onclick = async function () {
     if (y) { detalheOrigem = null; detalheNo = null; detalheAbrir(y.el, y.det, y.titulo); }
   });
 };
-      const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
+  // Reembolso pendente: confere a cada 4 segundos até virar verde ou vermelho
+async function rbAcompanhar(id, v) {
+  for (let i = 0; i < 4; i++) {
+    await espera(4000);
+    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
+    try {    
+const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
       const d = await r.json();
 if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }      if (d.status === 'succeeded') {
         som.sucesso();
