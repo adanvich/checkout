@@ -454,6 +454,8 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 #tema svg { display: block; }
 #seu-ip, #seu-local { transition: opacity .9s ease; }
 #seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0; }
+/* Celular: na tela de pagamento os botões rolam com a página e não cobrem o conteúdo */
+@media (max-width: 600px) { body:not(:has(#admin-modal.aberto)) #cantoEsq, body:not(:has(#admin-modal.aberto)) #tema { position: absolute; } }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
