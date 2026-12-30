@@ -1514,3 +1514,20 @@ function adminContaDesenhar(estado, erro) {
   el.innerHTML = "<svg viewBox='0 0 24 24' fill='none'><circle class='c' cx='12' cy='12' r='10'/><path class='g' d='M7.5 12.5 L10.5 15.5 L16.5 9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>";
   el.title = erro || '';
 }
+// Paginação da lista de pagamentos
+let adminPagina = 1;
+const ADMIN_POR_PAGINA = 10;
+function adminDesenharPaginas() {
+  const box = document.getElementById('admin-paginas');
+  box.innerHTML = '';
+  const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
+  if (total <= 1) return;
+  for (let i = 1; i <= total; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
+    b.textContent = String(i);
+    b.onclick = function () { som.clique(); adminPagina = i; adminDesenharLista(); };
+    box.appendChild(b);
+  }
+}
