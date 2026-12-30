@@ -1237,6 +1237,7 @@ function adminDesenharLista() {
             const reembolsosCaixas = [];
       (p.reembolsos || []).forEach(function (rf) {
         const caixa = document.createElement('div');
+        caixa.className = 'pg-detalhe pg-rf';
                 const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
         const sr = stMapa[rf.status] || [rf.status, 'espera'];
         caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
@@ -1495,11 +1496,19 @@ document.getElementById('sq-x').innerHTML = XGROSSO;
 document.getElementById('dt-fechar').innerHTML = XGROSSO;
 document.getElementById('btn-atualizar').onclick = function () {
   som.clique();
+  const a = document.getElementById('seu-ip');
+  const l = document.getElementById('seu-local');
+  a.classList.add('oculto-ip');
+  l.classList.add('oculto-ip');
   meuIp = ''; meuLocal = ''; meuLocalBandeira = '';
-  document.getElementById('seu-ip').textContent = 'Seu IP: ...';
-  document.getElementById('seu-local').textContent = '';
+  a.textContent = '';
+  l.textContent = '';
   meuDispositivo = detectarDispositivo();
   buscarIpLocal(0);
+  setTimeout(function () {
+    a.classList.remove('oculto-ip');
+    l.classList.remove('oculto-ip');
+  }, 2000);
 };
 // Ícone de status da conta ao lado de Pagamentos
 function adminContaDesenhar(estado, erro) {
@@ -1523,7 +1532,7 @@ function adminDesenharPaginas() {
   const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
   for (let i = 1; i <= total; i++) {
-    const b = document.createElement('button');
+        const b = document.createElement('button');
     b.type = 'button';
     b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
     b.textContent = String(i);
@@ -1531,3 +1540,5 @@ function adminDesenharPaginas() {
     box.appendChild(b);
   }
 }
+document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
+document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) { som.clique(); detalheFechar(); } };
