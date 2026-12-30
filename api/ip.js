@@ -24,7 +24,7 @@ const VERIFICADORES = [
     return x.proxy === 'yes';
   },
   async (ip) => {
-    const d = await comTempo('https://check.getipintel.net/check.php?ip=' + encodeURIComponent(ip) + '&adanvich@outlook.com.br&format=json');
+    const d = await comTempo('https://check.getipintel.net/check.php?ip=' + encodeURIComponent(ip) + '&contact=adanvich@outlook.com.br&format=json');
     if (!d || d.status !== 'success') return null;
     return Number(d.result) >= 0.95;
   },
@@ -50,4 +50,27 @@ async function historicoDoIp(stripe, ip) {
     const c = p.latest_charge;
     if (!c || typeof c === 'string') continue;
     if (c.disputed) disputas++;
-    if (c.status === 'failed' || (c.outcome && c.outcome.type === '
+    if (c.status === 'failed' || (c.outcome && c.outcome.type === 'blocked')) recusas++;
+  }
+  return { pagamentos: busca.data.length, disputas, recusas };
+}
+
+module.exports = async (req, res) => {
+  try {
+    const ip = String((req.query && req.query.ip) || '').trim();
+    if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip)) {
+      return res.status(400).json({ erro: 'IP inválido' });
+    }
+
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const [vpn, historico] = await Promise.all([
+      detectarVpn(ip).catch(() => null),
+      historicoDoIp(stripe, ip).catch(() => null),
+    ]);
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ vpn, historico });
+  } catch (e) {
+    res.status(500).json({ erro: 'Erro ao consultar o IP' });
+  }
+};
