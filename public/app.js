@@ -16,7 +16,7 @@ cartao.on('change', function (e) { cartaoCompleto = !!e.complete; });
 function aplicarTema(t) {
   document.documentElement.setAttribute('data-tema', t);
   try { localStorage.setItem('tema', t); } catch (e) {}
-  document.getElementById('tema').textContent = t === 'escuro' ? '☀' : '☾';
+    document.getElementById('tema').textContent = t === 'escuro' ? '\u2600\uFE0E' : '\u263E\uFE0E';
   try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
 }
 let temaSalvo = 'claro';
