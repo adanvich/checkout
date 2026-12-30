@@ -142,6 +142,13 @@ module.exports = async function (req, res) {
         const r = await stripe.refunds.retrieve(body.id);
         return res.status(200).json({ status: r.status, id: r.id, motivoFalha: r.failure_reason || '' });
       }
+      if (body.acao === 'capturar') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id do pagamento' });
+        const atual = await stripe.paymentIntents.retrieve(body.id);
+        if (atual.status !== 'requires_capture') return res.status(400).json({ erro: 'Este pagamento não está aguardando captura' });
+        const pi = await stripe.paymentIntents.capture(body.id);
+        return res.status(200).json({ status: pi.status, id: pi.id, valor: (pi.amount_received || pi.amount) / 100 });
+      }
       if (!body.id) return res.status(400).json({ erro: 'Falta o id do pagamento' });
       const dados = { payment_intent: body.id };
       if (body.valor) dados.amount = Math.round(Number(body.valor) * 100);
