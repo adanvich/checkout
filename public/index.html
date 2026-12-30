@@ -403,6 +403,8 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #saque-modal.ok #sq-explosao { animation: explodir .8s cubic-bezier(.5,0,.2,1) forwards; }
 @keyframes explodir { to { transform: scale(400); } }
 #saque-modal.ok .sq-janela { background: transparent; border-color: transparent; box-shadow: none; z-index: 1; }
+/* X das janelas: aparece parado, só gira ao passar o mouse */
+.aberto .btn-x { animation: none; }
 </style></head><body>
 <button type='button' id='btn-admin'>Admin</button>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
