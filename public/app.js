@@ -746,19 +746,24 @@ document.getElementById('admin-entrar').onclick = async function () {
   adminErro.textContent = '';
   const senha = document.getElementById('admin-senha').value;
   if (!senha) { adminErro.textContent = 'Digite a senha.'; som.aviso(); return; }
+  this.classList.add('carregando');
   const botao = this;
   botao.disabled = true;
   try {
     const r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: senha }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar');
+    await espera(700);
     adminToken = d.token;
     try { sessionStorage.setItem('adminToken', adminToken); } catch (e) {}
     document.getElementById('admin-senha').value = '';
+    document.getElementById('admin-painel').classList.remove('entrando');
+    setTimeout(function () { document.getElementById('admin-painel').classList.add('entrando'); }, 20);
     som.sucesso();
     adminMostrar(true);
     adminCarregar();
   } catch (e) { adminErro.textContent = e.message; som.aviso(); }
+  this.classList.remove('carregando');
   botao.disabled = false;
 };
 function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
