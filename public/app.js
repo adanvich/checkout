@@ -3,7 +3,7 @@ if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk
 // Estilo extra: botão Fechar do reembolso pendente (laranja)
 (function () {
   const e = document.createElement('style');
-  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; }';
+  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; } #admin-conta.c-desc { color: #999; }';
   document.head.appendChild(e);
 })();
 const stripe = Stripe(CHAVE_PUBLICAVEL);
@@ -912,17 +912,18 @@ function adminDesenharPaginas() {
   }
 }
 // Ícone do estado da conta, ao lado de Pagamentos: verde com check, laranja com exclamação, vermelho com X
-function adminContaDesenhar(estado) {
+function adminContaDesenhar(estado, erro) {
   const el = document.getElementById('admin-conta');
   const mapa = {
     ok: ['c-ok', `<path d='M7 12.5 L10.5 16 L17 8.5'/>`, 'Conta em dia'],
     bloqueada: ['c-bloq', `<path d='M8 8 L16 16 M16 8 L8 16'/>`, 'Conta bloqueada'],
-    documentos: ['c-doc', `<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>`, 'A Stripe pediu documentos']
+    desconhecido: ['c-desc', `<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>`, 'Não foi possível verificar a conta: ' + (erro || '')],
+    documentos: ['c-doc', `<path d='M12 9.5 L12 14.5 M12 17.6 L12 17.7'/>`, 'A Stripe pediu documentos', "<path class='c' stroke-linejoin='round' d='M12 2.8 L22 20.5 L2 20.5 Z'/>"]
   };
-  const c = estado ? mapa[estado] : null;
+  const c = estado ? mapa[estado] : (erro ? mapa.desconhecido : null);
   if (!c) { el.style.display = 'none'; el.className = ''; el.innerHTML = ''; return; }
   el.className = c[0];
-  el.innerHTML = `<svg viewBox='0 0 24 24'><circle class='c' cx='12' cy='12' r='11'/><g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
+  el.innerHTML = `<svg viewBox='0 0 24 24'>${c[3] || "<circle class='c' cx='12' cy='12' r='11'/>"}<g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
   el.title = c[2];
   el.style.display = 'flex';
 }
@@ -940,7 +941,7 @@ async function adminCarregar() {
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.recusado; });
     adminSaldo = d.saldo || null;
-    adminContaDesenhar(d.conta ? d.conta.estado : null);
+    adminContaDesenhar(d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '');
     adminPagina = 1;
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
