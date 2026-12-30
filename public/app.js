@@ -340,8 +340,7 @@ async function mostrarRisco(id) {
   else if (nivel === 'elevated') { tom(440, 0, 0.25, 'triangle', 0.15); tom(440, 0.3, 0.25, 'triangle', 0.15); }
   else { tom(196, 0, 0.5, 'sawtooth', 0.12); }
   return dados;
-}
-// ---------- Informações da transação ----------
+}// ---------- Informações da transação ----------
 const LOGOS = {
   apple_pay: ['applepay', 'Apple Pay'], google_pay: ['googlepay', 'Google Pay'], pix: ['pix', 'Pix'],
   visa: ['visa', 'Visa'], mastercard: ['mastercard', 'Mastercard'], amex: ['americanexpress', 'American Express'],
@@ -701,8 +700,7 @@ botaoPagar.onclick = async () => {
     }
     aprovado(st === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
   } catch (e) { recusado(e.message); }
-};
-// ---------- Painel de administrador ----------
+};// ---------- Painel de administrador ----------
 const adminModal = document.getElementById('admin-modal');
 const adminErro = document.getElementById('admin-erro');
 let adminToken = '';
@@ -751,9 +749,11 @@ document.getElementById('admin-entrar').onclick = async function () {
   botao.disabled = false;
 };
 function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
-function adminStatus(s) {
+function adminStatus(p) {
   const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'espera'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-  return mapa[s] || [s, 'espera'];
+  if (p.reembolsado > 0 && p.reembolsado >= p.valor) return ['Reembolsado', 'ruim'];
+  if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
+  return mapa[p.status] || [p.status, 'espera'];
 }
 function adminLogoForma(p) {
   if (p.forma === 'pix') return ['pix', 'Pix'];
@@ -795,7 +795,8 @@ function adminDesenharPaginas() {
   nav.innerHTML = '';
   const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
-  for (let n = 1; n <= total; n++) {
+  const fim = Math.min(total, Math.max(10, adminPagina + 10));
+  for (let n = 1; n <= fim; n++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'admin-pag' + (n === adminPagina ? ' ativa' : '');
@@ -834,7 +835,7 @@ function adminDesenharLista() {
   const pagina = adminItens.slice(inicio, inicio + ADMIN_POR_PAGINA);
   try {
     pagina.forEach(function (p) {
-      const st = adminStatus(p.status);
+      const st = adminStatus(p);
       const forma = adminLogoForma(p);
       const el = document.createElement('div');
       el.className = 'pg';
@@ -934,8 +935,7 @@ function adminDesenharLista() {
       lista.appendChild(el);
     });
   } catch (e) { adminErro.textContent = e.message; }
-}
-async function adminBanco(bin, b) {
+}async function adminBanco(bin, b) {
   try {
     const r = await fetch('/api/banco?bin=' + bin);
     const d = await r.json();
