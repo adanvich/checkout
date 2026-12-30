@@ -407,7 +407,6 @@ function preencherForma(chave, textoBandeira, carteira) {
   }
   if (!poe(chave)) el.appendChild(document.createTextNode(textoBandeira || 'Cartão'));
   }
-  }
 // O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
 function preencherStatus(carteira) {
   const ok = tela.classList.contains('ok');
