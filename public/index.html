@@ -66,8 +66,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pix-janela button:active { transform: scale(.97); }
 #pix-copiar { color: var(--fundo); background: var(--texto); border: 0; }
 #pix-cancelar { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
-#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }
-/* Tela cheia de resultado */
+#pix-status { margin: 16px 0 0; font-size: 14px; color: var(--suave); animation: pulsar 1.4s ease-in-out infinite; }/* Tela cheia de resultado */
 #resultado { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(10px, 2.5vh, 28px) 20px 20px; overflow-y: auto; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s ease; }
 #resultado.mostrar { opacity: 1; pointer-events: auto; }
 .camada { position: fixed; inset: 0; z-index: -1; opacity: 0; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
@@ -135,8 +134,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 @keyframes surgir { to { opacity: 1; transform: none; } }
 @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @keyframes anel { to { opacity: 1; } }
-@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }
-/* Ajuste visual */
+@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }/* Ajuste visual */
 #linha-titulo { height: 72px; gap: 14px; margin: 0 0 16px; }
 #resultado #linha-titulo svg { width: 58px; height: 58px; }
 #resultado.erro #linha-titulo svg { width: 50px; height: 50px; }
@@ -200,8 +198,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
 /* Sem sombras em lugar nenhum */
 *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
-#resultado #linha-titulo svg { filter: none !important; }
-/* ADMIN */
+#resultado #linha-titulo svg { filter: none !important; }/* ADMIN */
 #btn-admin { position: fixed; top: 18px; left: 18px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; z-index: 1200; transition: transform .2s, background .4s; }
 #btn-admin:hover { transform: translateY(-2px); }
 #admin-modal { position: fixed; inset: 0; z-index: 1100; display: none; justify-content: center; padding: 20px; overflow-y: auto; background: var(--fundo); color: var(--texto); }
@@ -260,9 +257,81 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-resumo { margin: 0 0 10px; }
 #admin-paginas { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; margin-top: 18px; padding-bottom: 6px; }
 .admin-pag { flex-shrink: 0; }
+
+/* Admin: botão do canto */
+#admin-fechar { display: none; }
+#btn-admin { transition: background .2s, color .2s, border-color .2s; }
+#btn-admin:hover { background: #000; color: #fff; border-color: #000; transform: none; }
+
+/* Admin: resumo e lista */
+#admin-resumo { margin: 0 0 14px; padding: 0 2px; font-size: 14px; }
+.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; color: var(--suave); border-top: 1px solid var(--borda); }
+.rs-linha:first-child { border-top: 0; }
+.rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
+.rs-data { font-weight: 400; font-size: 12.5px; color: var(--suave); }
+.pg-linha { padding: 14px 2px; }
+.pg-status { min-width: 96px; justify-content: center; }
+.pg-detalhe { margin: 0 0 14px; }
+#admin-paginas { justify-content: safe center; }
+.pg-dir { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pg-dir .pg-carteira { height: 18px; width: auto; max-width: 34px; }
+[data-tema='escuro'] .pg-dir .pg-carteira { filter: invert(1); }
+
+/* Cartão Dados da transação maior */
+#risco, #info, #acoes { width: 340px; }
+#info { padding: 14px 22px 8px; }
+.info-titulo { margin-bottom: 8px; font-size: 12px; }
+.info-linha { height: 40px; font-size: 15px; }
+.info-linha img { height: 18px; }
+#info-motivo-linha { min-height: 40px; }
+
+/* Botões do canto nas telas laranja, verde e vermelha */
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema {
+  background: transparent; color: #fff; border: 2px solid #fff;
+  transition: background .2s, color .2s;
+}
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin:hover,
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema:hover { background: #fff; transform: none; }
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #btn-admin:hover,
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #tema:hover { color: #e8890c; }
+body:has(.camada.ok, #reembolso-modal.ok) #btn-admin:hover,
+body:has(.camada.ok, #reembolso-modal.ok) #tema:hover { color: #1e8449; }
+body:has(.camada.erro, #reembolso-modal.erro) #btn-admin:hover,
+body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: #922b21; }
+
+/* Tela de reembolso */
+#reembolso-modal { position: fixed; inset: 0; z-index: 1160; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: #ff8000; opacity: 0; pointer-events: none; transition: opacity .35s ease, background .5s ease; }
+#reembolso-modal.aberto { opacity: 1; pointer-events: auto; }
+#reembolso-modal.carregando { background: #ff8000; }
+#reembolso-modal.ok { background: #00c04b; }
+#reembolso-modal.erro { background: #e8180c; }
+[data-tema='escuro'] #reembolso-modal.carregando { background: #8f5a0f; }
+[data-tema='escuro'] #reembolso-modal.ok { background: #17653a; }
+[data-tema='escuro'] #reembolso-modal.erro { background: #8a2a20; }
+.rb-conteudo { width: 100%; max-width: 320px; }
+#rb-icone { width: 72px; height: 72px; margin: 0 auto 20px; }
+#rb-icone .roda { width: 72px; height: 72px; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
+#rb-icone svg { width: 72px; height: 72px; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
+#rb-icone .traco { fill: none; stroke: #1e8449; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
+#reembolso-modal.erro #rb-icone .traco { stroke: #922b21; }
+#rb-titulo { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+#rb-texto { min-height: 22px; margin: 0 0 24px; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.92); }
+#rb-fechar { display: none; width: 100%; height: 46px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+#rb-fechar:hover { background: #fff; color: #1e8449; }
+#reembolso-modal.erro #rb-fechar:hover { color: #922b21; }
+#rb-fechar:active { transform: scale(.96); }
+
+/* Janela de detalhes da transação */
+#detalhe-modal { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#detalhe-modal.aberto { opacity: 1; pointer-events: auto; }
+.dt-janela { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 24px; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: translateY(24px) scale(.96); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+#detalhe-modal.aberto .dt-janela { transform: none; }
+.dt-janela h3 { margin: 0; font-size: 20px; }
+#dt-corpo .pg-detalhe { display: block; margin: 14px 0 0; max-height: none; overflow: visible; }
+#dt-fechar { display: block; width: 100%; height: 46px; margin-top: 16px; }
 </style>
-</head>
-<body>
+</head><body>
 <button type='button' id='btn-admin'>Admin</button>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
 <div class='caixa'>
@@ -382,6 +451,21 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
       <div id='admin-paginas'></div>
     </div>
     <div id='admin-erro'></div>
+  </div>
+</div>
+<div id='detalhe-modal'>
+  <div class='dt-janela'>
+    <h3 id='dt-titulo'></h3>
+    <div id='dt-corpo'></div>
+    <button type='button' class='admin-botao claro' id='dt-fechar'>Fechar</button>
+  </div>
+</div>
+<div id='reembolso-modal'>
+  <div class='rb-conteudo'>
+    <div id='rb-icone'></div>
+    <h2 id='rb-titulo'></h2>
+    <p id='rb-texto'></p>
+    <button type='button' id='rb-fechar'>Fechar</button>
   </div>
 </div>
 <script src='/app.js'></script>
