@@ -451,6 +451,10 @@ body:not(:has(#resultado.mostrar, #pix-modal.aberto, #reembolso-modal.aberto)) #
 body:not(:has(#resultado.mostrar, #pix-modal.aberto, #reembolso-modal.aberto)) #tema:not(:hover) {
   background: var(--caixa); color: var(--texto); border: 1px solid var(--borda);
 }
+/* Celular: os botões do canto rolam junto com a página */
+@media (max-width: 600px) {
+  #cantoEsq, #tema { position: absolute; }
+}
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
