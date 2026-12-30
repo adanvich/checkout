@@ -602,6 +602,7 @@ function buscarIpLocal(n) {
   SERVICOS_IP[n]().then(mostrarIpLocal).catch(() => buscarIpLocal(n + 1));
 }
 buscarIpLocal(0);let metodo = 'pix';
+
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
