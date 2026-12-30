@@ -441,6 +441,16 @@ body:has(#detalhe-modal.aberto, #saque-modal.aberto) #tema { z-index: 1120; }
 #btn-atualizar.fora { display: none; }
 body:has(#admin-modal.aberto, #pix-modal.aberto, #resultado.mostrar, #reembolso-modal.aberto, #detalhe-modal.aberto, #saque-modal.aberto) #btn-atualizar { display: none !important; }
 @media (max-width: 600px) { #btn-atualizar { position: absolute; } }
+/* Login aberto por cima do Pix: botões voltam ao normal */
+body:has(#admin-modal.aberto) #btn-admin,
+body:has(#admin-modal.aberto) #btn-voltar,
+body:has(#admin-modal.aberto) #tema { background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); }
+body:has(#admin-modal.aberto) #btn-admin:hover,
+body:has(#admin-modal.aberto) #btn-voltar:hover,
+body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+/* Sol e lua centralizados na bolinha */
+#tema { display: flex; align-items: center; justify-content: center; padding: 0; line-height: 0; }
+#tema svg { display: block; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
