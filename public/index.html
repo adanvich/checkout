@@ -10,8 +10,8 @@
 <script src='https://js.stripe.com/v3/'></script>
 <style>
 * { box-sizing: border-box; }
-:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; }
-[data-tema='escuro'] { --fundo: #000; --caixa: #000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #fff; --destaque-suave: #1a1a1a; }
+:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; --laranja: #ff8000; --verde: #00c04b; --vermelho: #e8180c; --inv-bg: #000; --inv-fg: #fff; }
+[data-tema='escuro'] { --fundo: #000; --caixa: #000; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #2e2e2e; --campo: #0d0d0d; --destaque: #fff; --destaque-suave: #1a1a1a; --laranja: #8f5a0f; --verde: #17653a; --vermelho: #8a2a20; --inv-bg: #fff; --inv-fg: #000; }
 html, body, button, input, textarea { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 body { margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
 .caixa { max-width: 420px; margin: 40px auto; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; transition: background .4s, border-color .4s, color .4s; animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -23,11 +23,14 @@ small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.4; co
 input[type=number], input[type=text], input[type=password] { width: 100%; height: 50px; padding: 0 20px; font-size: 16px; border: 1px solid var(--borda); border-radius: 999px; background: var(--campo); color: var(--texto); transition: border-color .2s, box-shadow .2s; }
 input[type=number]:focus, input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--texto); box-shadow: 0 0 0 1px var(--texto); }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--destaque); }
+/* Botões Pix e Cartão: com ícone, e cor invertida ao passar o mouse ou ficar ativo */
 .metodos { display: flex; gap: 12px; }
-.metodos button { flex: 1; height: 50px; padding: 0 12px; font-size: 16px; cursor: pointer; background: var(--campo); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .25s; }
+.metodos button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 12px; font-size: 16px; cursor: pointer; background: var(--campo); color: var(--texto); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .25s, color .25s; }
+.metodos button svg { width: 20px; height: 20px; flex-shrink: 0; }
+.metodos button:hover, .metodos button.ativo { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.metodos button.ativo { font-weight: bold; }
 .metodos button:hover { transform: translateY(-2px); }
 .metodos button:active { transform: scale(.96); }
-.metodos button.ativo { font-weight: bold; border-color: var(--texto); background: var(--campo); }
 #area-cartao { margin-top: 12px; padding: 15px 20px; background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
 .linha-campo { display: flex; align-items: center; gap: 12px; }
 #bin, #cep { width: 45%; flex-shrink: 0; }
@@ -39,19 +42,21 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
 #mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
 #mensagem.tremer { animation: tremer .45s; }
-#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 1200; transition: transform .2s, background .4s; }
-#tema:hover { transform: scale(1.1); }
+#tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 1200; transition: transform .2s, background .2s, color .2s, border-color .2s; }
+#tema:hover { transform: scale(1.1); background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #tema.girando { animation: giro .6s ease; }
 @media (max-width: 480px) { body { padding: 12px; } .caixa { margin: 70px auto 24px; padding: 22px; } }
-#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .3s, transform .15s, opacity .2s; }
-#pagar:hover:not(:disabled) { transform: translateY(-2px); }
+/* Botão de pagar: cor invertida ao passar o mouse */
+#pagar { position: relative; display: block; width: 100%; height: 52px; margin: 24px auto 0; padding: 0 14px; font-size: 17px; color: var(--fundo); background: var(--texto); border: 1px solid var(--texto); border-radius: 999px; cursor: pointer; transition: width .35s cubic-bezier(.4,0,.2,1), border-radius .35s, background .25s, color .25s, transform .15s, opacity .2s; }
+#pagar:hover:not(:disabled):not([data-cor]) { transform: translateY(-2px); color: var(--texto); background: var(--fundo); }
 #pagar:active:not(:disabled) { transform: scale(.98); }
 #pagar:disabled { opacity: .7; cursor: not-allowed; }
 #pagar.carregando { width: 52px; padding: 0; font-size: 0; color: transparent; opacity: 1; cursor: default; }
 #pagar.carregando::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, #2ecc71, #f5a623, #e74c3c, #2ecc71); opacity: 0; animation: girar 1s linear infinite, anel .25s ease .3s forwards; }
-#pagar[data-cor='espera'] { background: #ff8000; }
-#pagar[data-cor='ok'] { background: #00c04b; }
-#pagar[data-cor='erro'] { background: #e8180c; }
+#pagar[data-cor] { border-color: transparent; }
+#pagar[data-cor='espera'] { background: var(--laranja); }
+#pagar[data-cor='ok'] { background: var(--verde); }
+#pagar[data-cor='erro'] { background: var(--vermelho); }
 #pagar[data-cor]::after { opacity: 0 !important; }
 /* Janela do Pix */
 #pix-modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
@@ -71,9 +76,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #resultado.mostrar { opacity: 1; pointer-events: auto; }
 .camada { position: fixed; inset: 0; z-index: -1; opacity: 0; clip-path: circle(var(--r0, 0px) at var(--ox, 50%) var(--oy, 50%)); }
 .camada.abre { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); opacity: 1; transition: clip-path .75s cubic-bezier(.3,.6,.2,1), opacity .6s ease; }
-.camada.ok { background: #00c04b; }
-.camada.espera { background: #ff8000; }
-.camada.erro { background: #e8180c; }
+.camada.ok { background: var(--verde); }
+.camada.espera { background: var(--laranja); }
+.camada.erro { background: var(--vermelho); }
 #linha-titulo { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; max-width: 92vw; margin: 0 0 8px; }
 #resultado #linha-titulo svg { width: 64px; height: 64px; flex-shrink: 0; transform: scale(.3); transition: transform .6s cubic-bezier(.34,1.56,.64,1) .1s; }
 #resultado.mostrar #linha-titulo svg { transform: scale(1); }
@@ -115,12 +120,12 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #info-motivo { display: block; min-width: 0; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c0392b; cursor: pointer; }
 #info-motivo.aberto { white-space: normal; text-align: right; }
 #info-motivo-linha { height: auto; min-height: 30px; }
-/* Botões */
+/* Botões da tela de resultado */
 #acoes { width: 280px; margin-top: 10px; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 #acoes.ver { opacity: 1; pointer-events: auto; }
 #acoes button { display: block; width: 100%; height: 46px; margin: 0 0 8px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
-#acoes button:hover { background: #fff; color: #1e8449; }
-#resultado.erro #acoes button:hover { color: #922b21; }
+#acoes button:hover { background: #fff; color: var(--verde); }
+#resultado.erro #acoes button:hover { color: var(--vermelho); }
 #acoes button:active { transform: scale(.96); }
 #acoes button.escondido { display: none; }
 .confete { position: fixed; z-index: 1001; width: 8px; height: 14px; pointer-events: none; will-change: transform, opacity; }
@@ -134,7 +139,10 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 @keyframes surgir { to { opacity: 1; transform: none; } }
 @keyframes respirar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @keyframes anel { to { opacity: 1; } }
-@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }/* Ajuste visual */
+@keyframes giroX { from { transform: rotate(-360deg) scale(.2); } to { transform: rotate(0deg) scale(1); } }
+@keyframes xentra { from { transform: rotate(-180deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes checkpop { from { transform: rotate(45deg) scale(0); } to { transform: rotate(45deg) scale(1); } }
+/* Ajuste visual */
 #linha-titulo { height: 72px; gap: 14px; margin: 0 0 16px; }
 #resultado #linha-titulo svg { width: 58px; height: 58px; }
 #resultado.erro #linha-titulo svg { width: 50px; height: 50px; }
@@ -152,7 +160,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .status-ic path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
 @keyframes estatus { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
 /* Pix: fundo laranja e janela de vidro translúcido */
-#pix-modal { background: #ff8000; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#pix-modal { background: var(--laranja); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pix-janela { color: #fff; background: rgba(255,196,110,.4); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,.45); }
 #pix-valor, #pix-status { color: rgba(255,255,255,.92); }
 #pix-qr { background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.6); }
@@ -168,10 +176,6 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #risco-ponteiro line { stroke: #f5f5f5; }
 [data-tema='escuro'] #risco-ponteiro circle { fill: #f5f5f5; }
 [data-tema='escuro'] #risco svg { filter: saturate(.8) brightness(.92); }
-[data-tema='escuro'] .camada.ok, [data-tema='escuro'] #pagar[data-cor='ok'] { background: #17653a; }
-[data-tema='escuro'] .camada.espera, [data-tema='escuro'] #pagar[data-cor='espera'] { background: #8f5a0f; }
-[data-tema='escuro'] #pix-modal { background: #8f5a0f; }
-[data-tema='escuro'] .camada.erro, [data-tema='escuro'] #pagar[data-cor='erro'] { background: #8a2a20; }
 [data-tema='escuro'] .pix-janela { background: rgba(255,170,70,.24); border-color: rgba(255,255,255,.22); }
 [data-tema='escuro'] #pix-copiar { color: #3a2506; background: rgba(255,255,255,.88); }
 /* Pix aprovado: check sobre o QR Code, que esmaece */
@@ -194,39 +198,80 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #pix-codigo { margin-top: 14px; padding: 12px 14px; font-size: 12px; line-height: 1.4; text-align: left; word-break: break-all; overflow: hidden; border-radius: 16px; }
 .pix-janela button { margin-top: 14px; }
 #pix-copiar, #pix-cancelar, [data-tema='escuro'] #pix-copiar { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.75); transition: background .2s, border-color .2s, transform .15s; }
-#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: #e8890c; background: #fff; border-color: #fff; }
-[data-tema='escuro'] #pix-copiar:hover, [data-tema='escuro'] #pix-cancelar:hover { color: #a86d16; background: #fff; border-color: #fff; }
+#pix-copiar:hover, #pix-cancelar:hover, [data-tema='escuro'] #pix-copiar:hover { color: var(--laranja); background: #fff; border-color: #fff; }
+[data-tema='escuro'] #pix-cancelar:hover { color: var(--laranja); background: #fff; border-color: #fff; }
 /* Sem sombras em lugar nenhum */
 *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
 #resultado #linha-titulo svg { filter: none !important; }/* ADMIN */
-#btn-admin { position: fixed; top: 18px; left: 18px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; z-index: 1200; transition: transform .2s, background .4s; }
-#btn-admin:hover { transform: translateY(-2px); }
+#btn-admin { position: fixed; top: 18px; left: 18px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; z-index: 1200; transition: background .2s, color .2s, border-color .2s; }
+#btn-admin:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #admin-modal { position: fixed; inset: 0; z-index: 1100; display: none; justify-content: center; padding: 20px; overflow-y: auto; background: var(--fundo); color: var(--texto); }
 #admin-modal.aberto { display: flex; }
-.admin-caixa { width: 100%; max-width: 560px; height: fit-content; margin: 70px auto 30px; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; animation: subir .5s cubic-bezier(.2,.8,.2,1) both; }
-.admin-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.admin-caixa { position: relative; width: 100%; max-width: 560px; height: fit-content; margin: 70px auto 30px; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; animation: subir .5s cubic-bezier(.2,.8,.2,1) both; }
+.admin-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .admin-topo h1 { margin: 0; }
-.admin-botao { height: 44px; padding: 0 20px; font-size: 15px; font-weight: bold; cursor: pointer; color: var(--fundo); background: var(--texto); border: 0; border-radius: 999px; transition: transform .15s, opacity .2s, background .2s, color .2s; }
-.admin-botao:hover:not(:disabled) { transform: translateY(-2px); }
+.admin-caixa:not(.logado) .admin-topo { justify-content: center; }
+.admin-caixa:not(.logado) .admin-topo h1 { width: 100%; text-align: center; }
+.admin-acoes { display: none; align-items: center; gap: 8px; margin-left: auto; }
+/* Botões do admin: cor invertida ao passar o mouse */
+.admin-botao { height: 44px; padding: 0 20px; font-size: 15px; font-weight: bold; cursor: pointer; color: var(--fundo); background: var(--texto); border: 1px solid var(--texto); border-radius: 999px; transition: transform .15s, opacity .2s, background .2s, color .2s, border-color .2s, width .35s cubic-bezier(.4,0,.2,1); }
+.admin-botao:hover:not(:disabled) { transform: translateY(-2px); color: var(--texto); background: var(--fundo); }
 .admin-botao:active:not(:disabled) { transform: scale(.97); }
 .admin-botao:disabled { opacity: .6; cursor: not-allowed; }
 .admin-botao.claro { color: var(--texto); background: transparent; border: 1px solid var(--borda); }
-#admin-login-area .admin-botao { width: 100%; height: 50px; margin-top: 16px; }
-#admin-erro { min-height: 20px; margin-top: 12px; font-size: 14px; color: #c0392b; }
-#admin-barra { display: flex; gap: 10px; margin: 14px 0 8px; }
-#admin-resumo { margin: 4px 0 6px; font-size: 13px; color: var(--suave); }
+.admin-botao.claro:hover:not(:disabled) { color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-fechar, #admin-sair { display: none; }
+#admin-barra { height: 0; margin: 0; }
+/* Login: tudo centralizado */
+#admin-senha { text-align: center; }
+#admin-login-area .admin-botao { display: block; position: relative; width: 100%; height: 50px; margin: 14px auto 0; }
+#admin-erro { min-height: 20px; margin-top: 12px; font-size: 14px; text-align: center; color: #c0392b; }
+#admin-erro:empty { display: none; min-height: 0; margin: 0; }
+/* Botão Entrar: vira uma bolinha preta girando e depois um check */
+#admin-entrar.carregando, #admin-entrar.concluido { width: 50px; padding: 0; font-size: 0; color: transparent; opacity: 1; pointer-events: none; transform: none; }
+#admin-entrar.carregando { background: transparent; border-color: transparent; }
+#admin-entrar.carregando::after { content: ''; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--texto); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
+#admin-entrar.concluido { background: #27ae60; border-color: #27ae60; }
+#admin-entrar.concluido::after { content: ''; position: absolute; top: 50%; left: 50%; width: 10px; height: 20px; margin: -14px 0 0 -5px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); animation: checkpop .35s cubic-bezier(.34,1.56,.64,1) both; }
+#admin-painel.entrando { animation: painelSuave .7s ease both; }
+@keyframes painelSuave { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* Ícone de status da conta, ao lado de Pagamentos */
+#admin-conta { display: none; align-items: center; margin: 0 0 0 2px; cursor: default; }
+#admin-conta svg { width: 26px; height: 26px; }
+#admin-conta.c-ok { color: #27ae60; }
+#admin-conta.c-doc { color: #f39c12; }
+#admin-conta.c-bloq { color: #e74c3c; }
+#admin-conta .c { fill: currentColor; stroke: currentColor; stroke-width: 2; transition: fill .2s; }
+#admin-conta .g { stroke: #fff; transition: stroke .2s; }
+#admin-conta:hover .c { fill: #fff; }
+#admin-conta:hover .g { stroke: currentColor; }
+/* Atualizar e Sacar */
+#admin-atualizar, #admin-sacar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: 40px; background: transparent; }
+#admin-atualizar { width: 40px; padding: 0; }
+#admin-sacar { padding: 0 18px; font-size: 14px; }
+#admin-atualizar:hover:not(:disabled), #admin-sacar:hover:not(:disabled) { transform: none; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+#admin-atualizar svg { width: 20px; height: 20px; transition: transform .5s ease; }
+#admin-atualizar:hover svg { transform: rotate(180deg); }
+#admin-atualizar:active svg { transform: rotate(360deg); }
+/* Resumo: espaçamentos iguais em cima e embaixo */
+#admin-resumo { margin: 0 0 8px; padding: 0 2px; font-size: 14px; }
+.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--suave); border-top: 1px solid var(--borda); }
+.rs-linha:first-child { border-top: 0; }
+.rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
+.rs-data { font-weight: 400; font-size: 12.5px; color: var(--suave); }
 .pg { border-top: 1px solid var(--borda); animation: entrar .35s ease both; }
-.pg-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 0; cursor: pointer; }
+.pg-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 2px; cursor: pointer; }
 .pg-esq { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pg-logo { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--borda); border-radius: 50%; overflow: hidden; background: #fff; }
 .pg-logo img { width: 22px; height: 22px; object-fit: contain; }
 .pg-valor { font-size: 17px; font-weight: 700; }
 .pg-data { font-size: 12.5px; color: var(--suave); }
-.pg-status { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 12px; font-size: 12.5px; font-weight: 600; border-radius: 999px; border: 1px solid var(--borda); }
+.pg-dir { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pg-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; min-width: 96px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; border-radius: 999px; border: 1px solid var(--borda); }
 .pg-status.ok { color: #27ae60; border-color: #27ae60; }
 .pg-status.ruim { color: #e74c3c; border-color: #e74c3c; }
 .pg-status.espera { color: #f39c12; border-color: #f39c12; }
-.pg-detalhe { display: none; margin: 0 0 14px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--destaque-suave); }
+.pg-detalhe { display: none; margin: 0 0 14px; padding: 6px 16px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--destaque-suave); max-height: 70vh; overflow-y: auto; }
 .pg.aberto .pg-detalhe { display: block; animation: entrar .3s ease both; }
 .pg-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13px; border-top: 1px solid var(--borda); }
 .pg-item:first-child { border-top: 0; }
@@ -236,47 +281,20 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .pg-item img { width: 22px; height: 18px; object-fit: contain; flex-shrink: 0; }
 .pg-item .bandeira { width: 22px; height: 16px; object-fit: cover; border-radius: 3px; }
 .pg-item .quebra { white-space: normal; word-break: break-all; font-size: 12px; }
+.pg-item .banco-nome { cursor: pointer; }
+.pg-item .banco-nome.aberto { white-space: normal; text-overflow: clip; }
 .pg-reembolso { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
 .pg-reembolso .linha-campo input { height: 44px; }
 .pg-reembolso .admin-botao { height: 44px; white-space: nowrap; }
 .pg-reembolso small { margin-top: 6px; }
 .pg-msg { min-height: 18px; margin-top: 8px; font-size: 13px; color: #c0392b; }
 .pg-msg.certo { color: #27ae60; }
-#admin-paginas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
-.admin-pag { min-width: 44px; height: 44px; padding: 0 14px; font-size: 15px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s; }
-.admin-pag:hover { transform: translateY(-2px); }
+#admin-paginas { display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; gap: 8px; margin-top: 18px; padding-bottom: 6px; }
+.admin-pag { flex-shrink: 0; min-width: 44px; height: 44px; padding: 0 14px; font-size: 15px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .2s, color .2s; }
+.admin-pag:hover { transform: translateY(-2px); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
 .admin-pag.ativa { font-weight: bold; border-color: var(--texto); }
 .pg-rf { margin-top: 10px; padding: 4px 12px; border: 1px solid var(--borda); border-radius: 14px; background: var(--campo); }
 .pg-rf .pg-status { padding: 2px 10px; }
-.pg-detalhe { max-height: 70vh; overflow-y: auto; }
-/* Admin: um só botão no canto e espaçamento padronizado */
-#admin-sair { display: none; }
-.admin-topo { margin-bottom: 18px; }
-#admin-barra { display: block; margin: 0 0 14px; }
-#admin-barra .admin-botao { width: 100%; }
-#admin-resumo { margin: 0 0 10px; }
-#admin-paginas { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; margin-top: 18px; padding-bottom: 6px; }
-.admin-pag { flex-shrink: 0; }
-
-/* Admin: botão do canto */
-#admin-fechar { display: none; }
-#btn-admin { transition: background .2s, color .2s, border-color .2s; }
-#btn-admin:hover { background: #000; color: #fff; border-color: #000; transform: none; }
-
-/* Admin: resumo e lista */
-#admin-resumo { margin: 0 0 14px; padding: 0 2px; font-size: 14px; }
-.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; color: var(--suave); border-top: 1px solid var(--borda); }
-.rs-linha:first-child { border-top: 0; }
-.rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
-.rs-data { font-weight: 400; font-size: 12.5px; color: var(--suave); }
-.pg-linha { padding: 14px 2px; }
-.pg-status { min-width: 96px; justify-content: center; }
-.pg-detalhe { margin: 0 0 14px; }
-#admin-paginas { justify-content: safe center; }
-.pg-dir { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.pg-dir .pg-carteira { width: 40px; height: 24px; max-width: none; object-fit: contain; }
-[data-tema='escuro'] .pg-dir .pg-carteira { filter: invert(1); }
-
 /* Cartão Dados da transação maior */
 #risco, #info, #acoes { width: 340px; }
 #info { padding: 14px 22px 8px; }
@@ -284,7 +302,6 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .info-linha { height: 40px; font-size: 15px; }
 .info-linha img { height: 18px; }
 #info-motivo-linha { min-height: 40px; }
-
 /* Botões do canto nas telas laranja, verde e vermelha */
 body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin,
 body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema {
@@ -292,72 +309,75 @@ body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema {
   transition: background .2s, color .2s;
 }
 body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #btn-admin:hover,
-body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema:hover { background: #fff; transform: none; }
+body:has(.camada, #pix-modal.aberto, #reembolso-modal.aberto) #tema:hover { background: #fff; border-color: #fff; transform: none; }
 body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #btn-admin:hover,
-body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #tema:hover { color: #e8890c; }
+body:has(.camada.espera, #pix-modal.aberto, #reembolso-modal.carregando) #tema:hover { color: var(--laranja); }
 body:has(.camada.ok, #reembolso-modal.ok) #btn-admin:hover,
-body:has(.camada.ok, #reembolso-modal.ok) #tema:hover { color: #1e8449; }
+body:has(.camada.ok, #reembolso-modal.ok) #tema:hover { color: var(--verde); }
 body:has(.camada.erro, #reembolso-modal.erro) #btn-admin:hover,
-body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: #922b21; }
-
+body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelho); }
+/* Botão X: mesmo estilo em todas as janelas, gira ao aparecer e ao passar o mouse */
+.btn-x { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; font-size: 16px; line-height: 1; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 50%; cursor: pointer; transition: transform .3s ease, color .2s, background .2s, border-color .2s; }
+.btn-x:hover { transform: rotate(90deg); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+.btn-x:active { transform: rotate(90deg) scale(.92); }
+.aberto .btn-x { animation: xentra .45s cubic-bezier(.34,1.56,.64,1); }
 /* Tela de reembolso */
-#reembolso-modal { position: fixed; inset: 0; z-index: 1160; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: #ff8000; opacity: 0; pointer-events: none; transition: opacity .35s ease, background .5s ease; }
+#reembolso-modal { position: fixed; inset: 0; z-index: 1160; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: var(--laranja); opacity: 0; pointer-events: none; transition: opacity .35s ease, background .5s ease; }
 #reembolso-modal.aberto { opacity: 1; pointer-events: auto; }
-#reembolso-modal.carregando { background: #ff8000; }
-#reembolso-modal.ok { background: #00c04b; }
-#reembolso-modal.erro { background: #e8180c; }
-[data-tema='escuro'] #reembolso-modal.carregando { background: #8f5a0f; }
-[data-tema='escuro'] #reembolso-modal.ok { background: #17653a; }
-[data-tema='escuro'] #reembolso-modal.erro { background: #8a2a20; }
+#reembolso-modal.carregando { background: var(--laranja); }
+#reembolso-modal.ok { background: var(--verde); }
+#reembolso-modal.erro { background: var(--vermelho); }
 .rb-conteudo { width: 100%; max-width: 320px; }
-#rb-icone { width: 72px; height: 72px; margin: 0 auto 20px; }
-#rb-icone .roda { width: 72px; height: 72px; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
-#rb-icone svg { width: 72px; height: 72px; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
-#rb-icone .traco { fill: none; stroke: #1e8449; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
-#reembolso-modal.erro #rb-icone .traco { stroke: #922b21; }
+#rb-icone, #sq-icone { width: 72px; height: 72px; margin: 0 auto 20px; }
+#rb-icone .roda, #sq-icone .roda { width: 72px; height: 72px; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: girar .9s linear infinite; }
+#rb-icone svg, #sq-icone svg { width: 72px; height: 72px; animation: estatus .5s cubic-bezier(.34,1.56,.64,1) both; }
+#rb-icone .traco, #sq-icone .traco { fill: none; stroke: var(--verde); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: desenhar .6s ease .15s forwards; }
+#reembolso-modal.erro #rb-icone .traco, #saque-modal.erro #sq-icone .traco { stroke: var(--vermelho); }
+#reembolso-modal.erro #rb-icone svg, #saque-modal.erro #sq-icone svg { animation: giroX .9s cubic-bezier(.3,1.3,.5,1) both; }
+#rb-icone .xg, #sq-icone .xg { transform-box: fill-box; transform-origin: center; transition: transform .5s ease; }
+#rb-icone svg:hover .xg, #sq-icone svg:hover .xg { transform: rotate(180deg); }
 #rb-titulo { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
 #rb-texto { min-height: 22px; margin: 0 0 24px; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.92); }
 #rb-fechar { display: none; width: 100%; height: 46px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid #fff; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
-#rb-fechar:hover { background: #fff; color: #1e8449; }
-#reembolso-modal.erro #rb-fechar:hover { color: #922b21; }
+#rb-fechar:hover { background: #fff; color: var(--verde); }
+#reembolso-modal.erro #rb-fechar:hover { color: var(--vermelho); }
 #rb-fechar:active { transform: scale(.96); }
-
 /* Janela de detalhes da transação */
 #detalhe-modal { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #detalhe-modal.aberto { opacity: 1; pointer-events: auto; }
-.dt-janela { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 24px; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: translateY(24px) scale(.96); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.dt-janela { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 24px; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: translateY(24px) scale(.96); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 #detalhe-modal.aberto .dt-janela { transform: none; }
-.dt-janela h3 { margin: 0; font-size: 20px; }
+.dt-janela h3 { margin: 0; padding-right: 44px; font-size: 20px; }
 #dt-corpo .pg-detalhe { display: block; margin: 14px 0 0; max-height: none; overflow: visible; }
-.dt-janela { position: relative; }
-.dt-janela h3 { padding-right: 40px; }
-#dt-fechar { position: absolute; top: 18px; right: 18px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; color: var(--suave); background: transparent; border: 0; border-radius: 50%; cursor: pointer; transition: color .2s, background .2s, transform .15s; }
-#dt-fechar:hover { color: var(--texto); background: var(--destaque-suave); }
-#dt-fechar:active { transform: scale(.92); }
-
-/* Admin: ícone de atualizar no canto */
-.admin-caixa { position: relative; }
-#admin-barra { height: 0; margin: 0; }
-#admin-atualizar { display: none; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; padding: 0; background: transparent; }
-#admin-atualizar:hover:not(:disabled) { transform: none; }
-#admin-atualizar svg { width: 20px; height: 20px; transition: transform .5s ease; }
-#admin-atualizar:hover svg { transform: rotate(180deg); }
-#admin-atualizar:active svg { transform: rotate(360deg); }
-
-/* Admin: login sem rótulo e espaçamento igual em cima e embaixo */
-#admin-login-area .admin-botao { margin-top: 14px; }
-#admin-erro:empty { display: none; min-height: 0; margin: 0; }
-#admin-conta { display: none; align-items: center; margin: 0 auto 0 10px; }
-#admin-conta svg { width: 24px; height: 24px; }
-
-/* Admin: animação do botão Entrar e entrada suave do painel */
-#admin-entrar { position: relative; }
-#admin-entrar.carregando { opacity: 1; pointer-events: none; }
-#admin-entrar.carregando::after { content: ''; position: absolute; top: 50%; left: 22px; width: 18px; height: 18px; margin: -9px 0 0; border: 2.5px solid var(--fundo); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
-#admin-painel.entrando { animation: painelSuave .7s ease both; }
-@keyframes painelSuave { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-</style>
-</head><body>
+#dt-fechar { position: absolute; top: 18px; right: 18px; }
+/* Janela de saque: fundo escurecido, cartão laranja, verde ou vermelho */
+#saque-modal { position: fixed; inset: 0; z-index: 1170; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#saque-modal.aberto { opacity: 1; pointer-events: auto; }
+.sq-janela { position: relative; width: 100%; max-width: 380px; padding: 28px 24px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: translateY(24px) scale(.96); transition: transform .35s cubic-bezier(.2,.8,.2,1), background .5s ease, color .5s ease, border-color .5s ease; }
+#saque-modal.aberto .sq-janela { transform: none; }
+#saque-modal.carregando .sq-janela { color: #fff; background: var(--laranja); border-color: transparent; }
+#saque-modal.ok .sq-janela { color: #fff; background: var(--verde); border-color: transparent; }
+#saque-modal.erro .sq-janela { color: #fff; background: var(--vermelho); border-color: transparent; }
+#sq-icone { display: none; }
+#saque-modal.carregando #sq-icone, #saque-modal.ok #sq-icone, #saque-modal.erro #sq-icone { display: block; }
+#sq-titulo { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
+#sq-texto { margin: 0; font-size: 15px; line-height: 1.4; color: var(--suave); }
+#sq-texto:empty { display: none; }
+#saque-modal.carregando #sq-texto, #saque-modal.ok #sq-texto, #saque-modal.erro #sq-texto { color: rgba(255,255,255,.92); }
+.sq-campo { display: none; text-align: left; }
+#saque-modal.escolher .sq-campo { display: block; }
+.sq-campo label { margin: 16px 0 8px; }
+.sq-janela .admin-botao { display: none; width: 100%; height: 46px; margin-top: 12px; }
+#saque-modal.escolher #sq-confirmar, #saque-modal.escolher #sq-cancelar, #saque-modal.ok #sq-fechar, #saque-modal.erro #sq-fechar { display: block; }
+#saque-modal.ok .sq-janela .admin-botao, #saque-modal.erro .sq-janela .admin-botao { color: #fff; background: transparent; border: 2px solid #fff; }
+#saque-modal.ok .sq-janela .admin-botao:hover:not(:disabled) { color: var(--verde); background: #fff; }
+#saque-modal.erro .sq-janela .admin-botao:hover:not(:disabled) { color: var(--vermelho); background: #fff; }
+#sq-x { position: absolute; top: 16px; right: 16px; display: none; }
+#saque-modal.escolher #sq-x, #saque-modal.ok #sq-x, #saque-modal.erro #sq-x { display: flex; }
+#saque-modal.ok .btn-x, #saque-modal.erro .btn-x { color: #fff; border-color: rgba(255,255,255,.75); }
+#saque-modal.ok .btn-x:hover { color: var(--verde); background: #fff; border-color: #fff; }
+#saque-modal.erro .btn-x:hover { color: var(--vermelho); background: #fff; border-color: #fff; }
+</style></head><body>
 <button type='button' id='btn-admin'>Admin</button>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
 <div class='caixa'>
@@ -372,8 +392,8 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: #922b21; }
   <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
   <label>Forma de pagamento</label>
   <div class='metodos'>
-    <button type='button' id='btn-pix' class='ativo'>Pix</button>
-    <button type='button' id='btn-card'>Cartão</button>
+    <button type='button' id='btn-pix' class='ativo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.8 L21.2 12 L12 21.2 L2.8 12 Z'/><path d='M8 8 L10.6 10.6 Q12 12 13.4 10.6 L16 8 M8 16 L10.6 13.4 Q12 12 13.4 13.4 L16 16'/></svg>Pix</button>
+    <button type='button' id='btn-card'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='5' width='19' height='14' rx='2.5'/><path d='M2.5 10 H21.5 M6.5 15 H10'/></svg>Cartão</button>
   </div>
   <div id='area-cartao' style='display:none'></div>
   <div id='area-bin' style='display:none'>
@@ -457,21 +477,22 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: #922b21; }
 </div>
 <!-- Painel de administrador -->
 <div id='admin-modal'>
-  <div class='admin-caixa'>
+  <div class='admin-caixa' id='admin-caixa'>
     <div class='admin-topo'>
       <h1 id='admin-titulo'>Login de administrador</h1>
       <span id='admin-conta'></span>
+      <div class='admin-acoes' id='admin-acoes'>
+        <button type='button' class='admin-botao claro' id='admin-sacar'>Sacar</button>
+        <button type='button' class='admin-botao claro' id='admin-atualizar' title='Atualizar' aria-label='Atualizar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a9 9 0 1 1-3-6.7'/><path d='M21 4v5h-5'/></svg></button>
+      </div>
       <button type='button' class='admin-botao claro' id='admin-fechar'>Fechar</button>
-      <button type='button' class='admin-botao claro' id='admin-atualizar' title='Atualizar' aria-label='Atualizar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a9 9 0 1 1-3-6.7'/><path d='M21 4v5h-5'/></svg></button>
     </div>
     <div id='admin-login-area'>
-      
       <input type='password' id='admin-senha' aria-label='Senha' autocomplete='current-password' placeholder='Digite a senha de administrador'>
       <button type='button' class='admin-botao' id='admin-entrar'>Entrar</button>
     </div>
     <div id='admin-painel' style='display:none'>
       <div id='admin-barra'>
-        
         <button type='button' class='admin-botao claro' id='admin-sair'>Sair</button>
       </div>
       <div id='admin-resumo'></div>
@@ -481,20 +502,38 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: #922b21; }
     <div id='admin-erro'></div>
   </div>
 </div>
+<!-- Detalhes da transação -->
 <div id='detalhe-modal'>
   <div class='dt-janela'>
-    <button type='button' id='dt-fechar' aria-label='Fechar'>✕</button>
+    <button type='button' id='dt-fechar' class='btn-x' aria-label='Fechar'>✕</button>
     <h3 id='dt-titulo'></h3>
     <div id='dt-corpo'></div>
-    
   </div>
 </div>
+<!-- Tela de reembolso -->
 <div id='reembolso-modal'>
   <div class='rb-conteudo'>
     <div id='rb-icone'></div>
     <h2 id='rb-titulo'></h2>
     <p id='rb-texto'></p>
     <button type='button' id='rb-fechar'>Fechar</button>
+  </div>
+</div>
+<!-- Janela de saque -->
+<div id='saque-modal'>
+  <div class='sq-janela'>
+    <button type='button' id='sq-x' class='btn-x' aria-label='Fechar'>✕</button>
+    <div id='sq-icone'></div>
+    <h3 id='sq-titulo'></h3>
+    <p id='sq-texto'></p>
+    <div class='sq-campo'>
+      <label for='sq-valor'>Valor do saque (R$)</label>
+      <input type='number' id='sq-valor' min='0.01' step='0.01' placeholder='0,00'>
+      <small id='sq-disp'></small>
+    </div>
+    <button type='button' class='admin-botao' id='sq-confirmar'>Confirmar saque</button>
+    <button type='button' class='admin-botao claro' id='sq-cancelar'>Cancelar</button>
+    <button type='button' class='admin-botao claro' id='sq-fechar'>Fechar</button>
   </div>
 </div>
 <script src='/app.js'></script>
