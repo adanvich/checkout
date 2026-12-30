@@ -304,8 +304,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 .admin-pag { flex-shrink: 0; min-width: 44px; height: 44px; padding: 0 14px; font-size: 15px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, border-color .25s, background .2s, color .2s; }
 .admin-pag:hover { transform: translateY(-2px); color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
 .admin-pag.ativa { font-weight: bold; border-color: var(--texto); }
-.pg-rf { margin-top: 10px; padding: 4px 12px; border: 1px solid var(--borda); border-radius: 14px; background: var(--campo); }
-.pg-rf .pg-status { padding: 2px 10px; }
+.pg-rf { margin-top: 6px; padding: 0; border: 0; border-top: 1px solid var(--borda); border-radius: 0; background: transparent; }.pg-rf .pg-status { padding: 2px 10px; }
 /* Cartão Dados da transação maior */
 #risco, #info, #acoes { width: 340px; }
 #info { padding: 14px 22px 8px; }
@@ -479,10 +478,16 @@ body:has(#admin-modal.aberto) #tema:hover {
 }
 /* Ícone do tema centralizado */
 #tema { display: flex; align-items: center; justify-content: center; padding: 0; }
+  @media (max-width: 600px) { #tema { transition: background .2s, color .2s, border-color .2s; } }
+#btn-atualizar { position: static; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+#btn-atualizar:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+#btn-atualizar.fora { display: none; }
+body:has(#admin-modal.aberto, #pix-modal.aberto, #resultado.mostrar, #reembolso-modal.aberto) #btn-atualizar { display: none; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
   <button type='button' id='btn-admin'>Admin</button>
+    <button type='button' id='btn-atualizar'>Atualizar</button>
 </div>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
 <div class='caixa'>
