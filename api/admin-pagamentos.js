@@ -19,13 +19,39 @@ module.exports = async function (req, res) {
   if (!tokenValido(token)) return res.status(401).json({ erro: 'Sessão inválida ou expirada' });
   try {
     if (req.method === 'GET') {
-      const lista = await stripe.paymentIntents.list({ limit: 40, expand: ['data.latest_charge'] });
-      const itens = lista.data.map(function (p) {
+      let todos = [];
+      let depois;
+      while (true) {
+        const pedido = { limit: 100, expand: ['data.latest_charge'] };
+        if (depois) pedido.starting_after = depois;
+        const pagina = await stripe.paymentIntents.list(pedido);
+        todos = todos.concat(pagina.data);
+        if (!pagina.has_more || !pagina.data.length) break;
+        depois = pagina.data[pagina.data.length - 1].id;
+      }
+      const itens = await Promise.all(todos.map(async function (p) {
         const c = p.latest_charge || {};
         const det = c.payment_method_details || {};
         const cartao = det.card || {};
         const meta = p.metadata || {};
         const checks = cartao.checks || {};
+        let reembolsos = [];
+        if (c.amount_refunded && c.id) {
+          try {
+            const rl = await stripe.refunds.list({ charge: c.id, limit: 20 });
+            reembolsos = rl.data.map(function (r) {
+              return {
+                id: r.id,
+                valor: r.amount / 100,
+                status: r.status,
+                criado: r.created * 1000,
+                arn: r.destination_details && r.destination_details.card ? (r.destination_details.card.reference || '') : '',
+                tipoArn: r.destination_details && r.destination_details.card ? (r.destination_details.card.reference_type || '') : '',
+                motivoFalha: r.failure_reason || ''
+              };
+            });
+          } catch (e) {}
+        }
         return {
           id: p.id,
           valor: p.amount / 100,
@@ -37,13 +63,14 @@ module.exports = async function (req, res) {
           carteira: (cartao.wallet && cartao.wallet.type) || '',
           cepChecado: checks.address_postal_code_check || '',
           reembolsado: c.amount_refunded ? c.amount_refunded / 100 : 0,
+          reembolsos: reembolsos,
           motivo: c.failure_message || '',
           ip: meta.ip || '',
           local: meta.local || '',
           cep: meta.cep || '',
           bin: meta.bin || ''
         };
-      });
+      }));
       return res.status(200).json({ itens: itens });
     }
     if (req.method === 'POST') {
@@ -52,7 +79,7 @@ module.exports = async function (req, res) {
       const dados = { payment_intent: body.id };
       if (body.valor) dados.amount = Math.round(Number(body.valor) * 100);
       const reembolso = await stripe.refunds.create(dados);
-      return res.status(200).json({ status: reembolso.status });
+      return res.status(200).json({ status: reembolso.status, id: reembolso.id });
     }
     res.status(405).json({ erro: 'Método não permitido' });
   } catch (e) {
