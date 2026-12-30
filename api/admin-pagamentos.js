@@ -66,13 +66,27 @@ module.exports = async function (req, res) {
           reembolsado: c.amount_refunded ? c.amount_refunded / 100 : 0,
           reembolsos: reembolsos,
           motivo: c.failure_message || '',
+          recusado: c.status === 'failed' || !!c.failure_code,
           ip: meta.ip || '',
           local: meta.local || '',
           cep: meta.cep || '',
           bin: meta.bin || ''
         };
       }));
-      return res.status(200).json({ itens: itens });
+      const saldo = { disponivel: 0, aReceber: 0, data: null };
+      try {
+        const b = await stripe.balance.retrieve();
+        const soma = function (lista) {
+          const x = (lista || []).find(function (i) { return i.currency === 'brl'; }) || (lista || [])[0];
+          return x ? x.amount / 100 : 0;
+        };
+        saldo.disponivel = soma(b.available);
+        saldo.aReceber = soma(b.pending);
+        const bt = await stripe.balanceTransactions.list({ limit: 100 });
+        const datas = bt.data.filter(function (t) { return t.status === 'pending' && t.available_on; }).map(function (t) { return t.available_on; });
+        if (datas.length) saldo.data = Math.min.apply(null, datas) * 1000;
+      } catch (e) {}
+      return res.status(200).json({ itens: itens, saldo: saldo });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
