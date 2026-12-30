@@ -24,7 +24,7 @@ const VERIFICADORES = [
     return x.proxy === 'yes';
   },
   async (ip) => {
-    const d = await comTempo('https://check.getipintel.net/check.php?ip=' + encodeURIComponent(ip) + '&contact=contato@exemplo.com&format=json');
+    const d = await comTempo('https://check.getipintel.net/check.php?ip=' + encodeURIComponent(ip) + '&adanvich@outlook.com.br&format=json');
     if (!d || d.status !== 'success') return null;
     return Number(d.result) >= 0.95;
   },
