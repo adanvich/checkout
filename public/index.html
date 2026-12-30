@@ -244,8 +244,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-conta.c-doc { color: #f39c12; }
 #admin-conta.c-bloq { color: #e74c3c; }
 #admin-conta .c { fill: currentColor; stroke: currentColor; stroke-width: 2; transition: fill .2s; }
-#admin-conta .g { stroke: #fff; transition: stroke .2s; }
-#admin-conta:hover .c { fill: #fff; }
+#admin-conta .g { stroke: var(--caixa); transition: stroke .2s; }
+#admin-conta:hover .c { fill: var(--caixa); }
 #admin-conta:hover .g { stroke: currentColor; }
 /* Atualizar e Sacar */
 #admin-atualizar, #admin-sacar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: 40px; background: transparent; }
@@ -329,7 +329,7 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .btn-x:active { transform: rotate(90deg) scale(.92); }
 .aberto .btn-x { animation: xentra .45s cubic-bezier(.34,1.56,.64,1); }
 /* Tela de reembolso */
-#reembolso-modal { position: fixed; inset: 0; z-index: 1160; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: var(--laranja); opacity: 0; pointer-events: none; transition: opacity .35s ease, background 1.2s ease; }
+#reembolso-modal { position: fixed; inset: 0; z-index: 1250; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: var(--laranja); opacity: 0; pointer-events: none; transition: opacity .35s ease, background 1.2s ease; }
 #reembolso-modal.aberto { opacity: 1; pointer-events: auto; }
 #reembolso-modal.carregando { background: var(--laranja); }
 #reembolso-modal.ok { background: var(--verde); }
@@ -350,7 +350,7 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #reembolso-modal.erro #rb-fechar:hover { color: var(--vermelho); }
 #rb-fechar:active { transform: scale(.96); }
 /* Janela de detalhes da transação */
-#detalhe-modal { position: fixed; inset: 0; z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#detalhe-modal { position: fixed; inset: 0; z-index: 1250; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #detalhe-modal.aberto { opacity: 1; pointer-events: auto; }
 [data-tema='escuro'] #detalhe-modal, [data-tema='escuro'] #saque-modal { background: rgba(0,0,0,.85); }
 .dt-janela { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 24px; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: scale(.9); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
@@ -359,7 +359,7 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #dt-corpo .pg-detalhe { display: block; margin: 14px 0 0; max-height: none; overflow: visible; }
 #dt-fechar { position: absolute; top: 18px; right: 18px; }
 /* Janela de saque: fundo escurecido, cartão laranja, verde ou vermelho */
-#saque-modal { position: fixed; inset: 0; z-index: 1170; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+#saque-modal { position: fixed; inset: 0; z-index: 1250; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 #saque-modal.aberto { opacity: 1; pointer-events: auto; }
 .sq-janela { position: relative; width: 100%; max-width: 380px; padding: 28px 24px 24px; text-align: center; color: var(--texto); background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transform: scale(.9); opacity: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease, background 1.2s ease, color 1.2s ease, border-color 1.2s ease; }
 #saque-modal.aberto .sq-janela { transform: none; opacity: 1; }
@@ -412,14 +412,24 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #saque-modal.semsaldo #sq-icone .carinha, #saque-modal.recusado #sq-icone .carinha { animation: sqTremer .6s ease-in-out 1 !important; }
 /* Ícone da conta sem informação: invertido */
 #admin-conta.c-desc { color: #999; }
-#admin-conta.c-desc .c { fill: #fff; stroke: #999; }
+#admin-conta.c-desc .c { fill: var(--caixa); stroke: #999; }
 #admin-conta.c-desc .g { stroke: #999; }
 #admin-conta.c-desc:hover .c { fill: #999; }
-#admin-conta.c-desc:hover .g { stroke: #fff; }
+#admin-conta.c-desc:hover .g { stroke: var(--caixa); }
 /* Botões de página sobem sem serem cortados */
 #admin-paginas { padding-top: 8px; margin-top: 10px; }
+/* Status nos detalhes: ícone colado no texto e da mesma cor */
+.pg-item > b:has(.status-ic) { gap: 3px; }
+.pg-item > b .status-ic { margin: 0; color: inherit; }
+.pg-item > b:has(.st-cor.ok) { color: #27ae60; }
+.pg-item > b:has(.st-cor.ruim) { color: #e74c3c; }
+.pg-item > b:has(.st-cor.espera) { color: #f39c12; }
+/* Botão Voltar do admin */
+#admin-voltar { position: fixed; top: 18px; left: 110px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; z-index: 1200; display: none; transition: background .2s, color .2s, border-color .2s; }
+#admin-voltar:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 </style></head><body>
 <button type='button' id='btn-admin'>Admin</button>
+<button type='button' id='admin-voltar'>Voltar</button>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
 <div class='caixa'>
   <h1>Pagamento</h1>
