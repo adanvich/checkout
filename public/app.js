@@ -227,7 +227,8 @@ function fecharResultado() {
     elAcoes.classList.remove('ver');
     roletaAberta = false;
   }, 500);
-}// ---------- Pontuação de risco (roleta) ----------
+}
+// ---------- Pontuação de risco (roleta) ----------
 const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
 const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
 const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
@@ -490,7 +491,8 @@ function buscarLocal(ip) {
     document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
   }).catch(() => {});
 }
-fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});let metodo = 'pix';
+fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});
+let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
@@ -740,7 +742,8 @@ botaoPagar.onclick = async () => {
     if (e && e.validacao) { carregando(false); piAtual = ''; segredoCartao = ''; avisar(e.message); return; }
     recusado(e.message);
   }
-};// ---------- Painel de administrador ----------
+};
+// ---------- Painel de administrador ----------
 const adminModal = document.getElementById('admin-modal');
 const adminErro = document.getElementById('admin-erro');
 let adminToken = '';
@@ -791,7 +794,16 @@ document.getElementById('admin-sair').onclick = function () {
   document.getElementById('admin-resumo').textContent = '';
   adminMostrar(false);
 };
-document.getElementById('admin-atualizar').onclick = function () { som.clique(); adminCarregar(); };
+document.getElementById('admin-atualizar').onclick = async function () {
+  if (this.classList.contains('girando')) return;
+  som.clique();
+  this.classList.add('girando');
+  const inicio = Date.now();
+  try { await adminCarregar(); } catch (e) {}
+  const resto = 600 - (Date.now() - inicio);
+  if (resto > 0) await espera(resto);
+  this.classList.remove('girando');
+};
 document.getElementById('admin-senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('admin-entrar').click(); });
 // Entrar: bolinha preta girando, depois um check, depois aparecem as transações
 document.getElementById('admin-entrar').onclick = async function () {
@@ -945,7 +957,8 @@ async function adminCarregar() {
     adminPagina = 1;
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
-}// Traduz os motivos que vêm em inglês da Stripe
+}
+// Traduz os motivos que vêm em inglês da Stripe
 function traduzirMotivo(texto) {
   const original = String(texto || '');
   const s = original.toLowerCase();
@@ -1042,7 +1055,7 @@ function adminDesenharLista() {
       linha.appendChild(dir);
       const det = document.createElement('div');
       det.className = 'pg-detalhe';
-      det.appendChild(adminItem('Status', function (b) { adminTexto(b, st[0]); }));
+      det.appendChild(adminItem('Status', function (b) { adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
       det.appendChild(adminItem('Pagamento', function (b) {
         if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
@@ -1232,10 +1245,12 @@ function sqEstado(estado, titulo, texto) {
   document.getElementById('sq-titulo').textContent = titulo;
   document.getElementById('sq-texto').textContent = texto || '';
   const ic = document.getElementById('sq-icone');
-  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  const SORRISO = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 70 Q60 92 80 70'/></svg>`;
+  const TRISTE = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 84 Q60 64 80 84'/></svg>`;
+  if (estado === 'carregando') ic.innerHTML = `<div class='btn-carrega'><div class='roda'></div></div>`;
   else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
-  else if (estado === 'erro') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
-  else if (estado === 'semsaldo') ic.innerHTML = `<svg viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 84 Q60 64 80 84'/></svg>`;
+  else if (estado === 'escolher') ic.innerHTML = SORRISO;
+  else if (estado === 'recusado' || estado === 'semsaldo') ic.innerHTML = TRISTE;
   else ic.innerHTML = '';
 }
 function sqFechar() {
@@ -1266,6 +1281,7 @@ document.getElementById('sq-confirmar').onclick = async function () {
     return;
   }
   som.clique();
+  if (!confirm('Confirmar saque de ' + adminDinheiro(v) + '?')) return;
   sqRecarregar = true;
   sqEstado('carregando', 'Sacando...', 'Aguarde, não feche esta tela.');
   try {
@@ -1274,20 +1290,20 @@ document.getElementById('sq-confirmar').onclick = async function () {
     if (!r.ok) throw new Error(d.erro || 'Não foi possível sacar');
     if (d.status === 'failed' || d.status === 'canceled') {
       som.erro();
-      sqEstado('erro', 'Saque não concluído', traduzirMotivo(d.motivoFalha) || 'O saque foi recusado.');
+      sqEstado('recusado', 'Saque não concluído', traduzirMotivo(d.motivoFalha) || 'O saque foi recusado.');
     } else {
       som.sucesso();
       sqEstado('ok', 'Saque solicitado', adminDinheiro(v) + ' a caminho da sua conta.' + (d.chegada ? ' Chegada prevista: ' + dataUtc(d.chegada) + '.' : ''));
     }
   } catch (e) {
     som.erro();
-    sqEstado('erro', 'Saque não concluído', traduzirMotivo(e.message));
+    sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
   }
 };
 document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
 document.getElementById('sq-x').onclick = function () { som.clique(); sqFechar(); };
 document.getElementById('sq-fechar').onclick = function () { som.clique(); sqFechar(); };
-sqModal.onclick = function (e) { if (e.target === this && (this.classList.contains('escolher') || this.classList.contains('semsaldo'))) sqFechar(); };
+sqModal.onclick = function (e) { if (e.target === this && (this.classList.contains('escolher') || this.classList.contains('semsaldo') || this.classList.contains('recusado'))) sqFechar(); };
 // X mais grosso nos botões de fechar
 const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M6 6 L18 18 M18 6 L6 18'/></svg>`;
 document.getElementById('sq-x').innerHTML = XGROSSO;
