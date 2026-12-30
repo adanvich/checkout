@@ -552,9 +552,34 @@ const SERVICOS_IP = [
     });
   }
 ];
+// Avisos ao lado do IP: VPN em vermelho e histórico entre parênteses
+function avisoDoIp(ip) {
+  fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(r => r.json()).then(d => {
+    const el = document.getElementById('seu-ip');
+    if (!d || d.erro || !el) return;
+    const partes = [];
+    if (d.historico) {
+      if (d.historico.disputas > 0) partes.push('já teve disputa');
+      if (d.historico.recusas > 0) partes.push('já teve recusa');
+    }
+    if (partes.length) {
+      const h = document.createElement('span');
+      h.textContent = ' (' + partes.join(', ') + ')';
+      h.style.color = 'var(--vermelho)';
+      el.appendChild(h);
+    }
+    if (d.vpn === true) {
+      const v = document.createElement('b');
+      v.textContent = ' VPN';
+      v.style.color = 'var(--vermelho)';
+      el.appendChild(v);
+    }
+  }).catch(() => {});
+}
 function mostrarIpLocal(g) {
   meuIp = g.ip;
   document.getElementById('seu-ip').textContent = 'Seu IP: ' + g.ip;
+    avisoDoIp(g.ip);
   meuLocal = [g.city, g.region, g.country].filter(Boolean).join(', ');
   const elLocal = document.getElementById('seu-local');
   elLocal.textContent = '';
