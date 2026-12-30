@@ -385,21 +385,27 @@ const LOGOS = {
   visa: ['visa', 'Visa'], mastercard: ['mastercard', 'Mastercard'], amex: ['americanexpress', 'American Express'],
   discover: ['discover', 'Discover'], jcb: ['jcb', 'JCB'], unionpay: ['unionpay', 'UnionPay']
 };
-function preencherForma(chave, textoBandeira) {
+function preencherForma(chave, textoBandeira, carteira) {
   const el = document.getElementById('info-forma');
   el.textContent = '';
-  const item = LOGOS[chave];
-  if (item) {
+  const poe = function (k) {
+    const item = LOGOS[k];
+    if (!item) return false;
     const img = document.createElement('img');
-    img.src = chave === 'mastercard' ? MC_DATA : 'https://cdn.simpleicons.org/' + item[0];
+    img.src = k === 'mastercard' ? MC_DATA : 'https://cdn.simpleicons.org/' + item[0];
     img.alt = item[1];
-    img.onerror = function () { img.remove(); };
+    img.title = item[1];
+    img.className = 'logo-g';
+    if (k === 'apple_pay' && document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
+    img.onerror = function () { img.replaceWith(document.createTextNode(item[1])); };
     el.appendChild(img);
-    el.appendChild(document.createTextNode(item[1]));
-  } else {
-    el.textContent = textoBandeira || 'Cartão';
+    return true;
+  };
+  if (carteira === 'apple_pay' || carteira === 'google_pay') {
+    poe(carteira);
+    el.appendChild(document.createTextNode('-'));
   }
-}
+  if (!poe(chave)) el.appendChild(document.createTextNode(textoBandeira || 'Cartão'));
 // O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
 function preencherStatus(carteira) {
   const ok = tela.classList.contains('ok');
@@ -420,10 +426,11 @@ let motivoAtual = '';
 let motivoCompleto = '';
 function preencherInfo(dados, forma) {
   dados = dados || {};
-  preencherStatus(forma === 'pix' ? '' : dados.carteira);
+  preencherStatus('');
+  const carteiraInfo = forma === 'pix' ? '' : (dados.carteira || '');
   if (forma === 'pix') preencherForma('pix');
-  else if (dados.bandeira) preencherForma(dados.bandeira, dados.bandeira.charAt(0).toUpperCase() + dados.bandeira.slice(1));
-  else preencherForma('', 'Cartão');
+  else if (dados.bandeira) preencherForma(dados.bandeira, dados.bandeira.charAt(0).toUpperCase() + dados.bandeira.slice(1), carteiraInfo);
+  else preencherForma('', 'Cartão', carteiraInfo);
   document.getElementById('info-final').textContent = (forma !== 'pix' && dados.final) ? '•••• ' + dados.final : '-';
   const textosCep = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
   const cepBruto = forma === 'pix' ? '' : (dados.cepInformado || cepNumeros || '');
@@ -440,7 +447,8 @@ function preencherInfo(dados, forma) {
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
   elInfo.classList.add('ver');
 }
-async function finalizar(ok, titulo, texto, opcoes) {  const semScore = !!(opcoes && opcoes.semScore);
+async function finalizar(ok, titulo, texto, opcoes) {
+  const semScore = !!(opcoes && opcoes.semScore);
   const id = piAtual;
   piAtual = '';
   if (semScore) {
@@ -1382,40 +1390,48 @@ function rbAbrir(estado, titulo, texto, fechar) {
   else ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
   const mostrarFechar = typeof fechar === 'boolean' ? fechar : estado !== 'carregando';
   document.getElementById('rb-fechar').style.display = mostrarFechar ? 'block' : 'none';
-}// Atualiza a lista e os detalhes por trás da tela colorida, para o resultado só aparecer com tudo já atualizado
+}
+// Atualiza a lista e os detalhes por trás da tela colorida, para o resultado só aparecer com tudo já atualizado
 async function rbAtualizarAntes(id) {
   const paginaAntes = adminPagina;
   try { await adminCarregar(); } catch (e) {}
-som.erro();
-rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');}
-async function adminReembolsar(p, campo, botao, aviso, restante) {
-  aviso.className = 'pg-msg';
-  aviso.textContent = '';
-  const v = Math.round(Number(String(campo.value).replace(',', '.')) * 100) / 100;
-  if (!v || v <= 0 || v > restante) { aviso.textContent = 'Valor inválido. O máximo é ' + adminDinheiro(restante) + '.'; som.aviso(); return; }
-  const tipo = v === restante ? 'total' : 'parcial';
-  if (!confirm('Confirmar reembolso ' + tipo + ' de ' + adminDinheiro(v) + '?')) return;
-  botao.disabled = true;
-  rbUltimoId = p.id;
-  rbAbrir('carregando', 'Reembolsando...', 'Aguarde, não feche esta tela.');
-  try {
-    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ id: p.id, valor: v }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.erro || 'Não foi possível reembolsar');
-    const st = d.status;
-    if (st === 'succeeded') {
-      await rbAtualizarAntes(p.id);
-      som.sucesso();
-      rbAbrir('ok', 'Reembolso concluído', 'Reembolso ' + tipo + ' de ' + adminDinheiro(v) + ' feito com sucesso.');
-    } else if (st === 'pending' || st === 'requires_action') {
-      som.aviso();
-      rbAbrir('carregando', 'Reembolso pendente', 'O reembolso de ' + adminDinheiro(v) + ' está sendo processado. Aguarde.', false);
-      rbAcompanhar(d.id, v);
-    } else {
-      await rbAtualizarAntes(p.id);
-      som.erro();
-      rbAbrir('erro', 'Reembolso não concluído', 'Não foi possível concluir o reembolso.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
-    }
+  adminPagina = paginaAntes;
+  adminDesenharLista();
+  detalheOrigem = null;
+  detalheNo = null;
+  const y = id ? adminDetalhes[id] : null;
+  if (y) detalheAbrir(y.el, y.det, y.titulo);
+  else document.getElementById('detalhe-modal').classList.remove('aberto');
+}
+document.getElementById('rb-fechar').onclick = function () {
+  som.clique();
+  document.getElementById('reembolso-modal').className = '';
+};
+// Reembolso pendente: confere a cada 4 segundos até virar verde ou vermelho
+async function rbAcompanhar(id, v) {
+  for (let i = 0; i < 4; i++) {
+    await espera(4000);
+    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
+    try {
+      const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
+      const d = await r.json();
+      if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }
+      if (d.status === 'succeeded') {
+        await rbAtualizarAntes(id);
+        som.sucesso();
+        rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
+        return;
+      }
+      if (d.status === 'failed' || d.status === 'canceled') {
+        som.erro();
+        rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
+        return;
+      }
+    } catch (e) {}
+  }
+  som.erro();
+  rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');
+}
   } catch (e) {
     som.erro();
     rbAbrir('erro', 'Reembolso não concluído', traduzirMotivo(e.message));
