@@ -1232,8 +1232,7 @@ function adminDesenharLista() {
           b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
           adminTexto(b, '-');
         }
-        if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g'));
-        else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
+        if (forma) { const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g'); if (forma[0] === 'pix') { lg.style.height = '22px'; lg.style.width = 'auto'; } b.appendChild(lg); }        else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
       det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
       det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
@@ -1567,8 +1566,11 @@ function adminDesenharPaginas() {
   box.innerHTML = '';
   const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
-  for (let i = 1; i <= total; i++) {
-    const b = document.createElement('button');
+  const MAX_BOTOES = 7;
+  let ini = Math.max(1, adminPagina - Math.floor(MAX_BOTOES / 2));
+  let fim = ini + MAX_BOTOES - 1;
+  if (fim > total) { fim = total; ini = Math.max(1, fim - MAX_BOTOES + 1); }
+  for (let i = ini; i <= fim; i++) {    const b = document.createElement('button');
     b.type = 'button';
     b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
     b.textContent = String(i);
