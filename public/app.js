@@ -3,7 +3,7 @@ if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk
 // Estilo extra: botão Fechar do reembolso pendente (laranja)
 (function () {
   const e = document.createElement('style');
-  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); }';
+  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); } .pg-carteira { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; } .pg-carteira img { width: 22px; height: 22px; object-fit: contain; } [data-tema=escuro] .pg-carteira img { filter: invert(1); } #saque-modal.semsaldo #sq-icone { display: block; } #saque-modal.semsaldo #sq-x { display: flex; } #sq-x, #dt-fechar { width: 36px; height: 36px; } #sq-x svg, #dt-fechar svg { width: 16px; height: 16px; }';
   document.head.appendChild(e);
 })();
 const stripe = Stripe(CHAVE_PUBLICAVEL);
@@ -744,12 +744,12 @@ botaoPagar.onclick = async () => {
 const adminModal = document.getElementById('admin-modal');
 const adminErro = document.getElementById('admin-erro');
 let adminToken = '';
-try { adminToken = sessionStorage.getItem('adminToken') || ''; } catch (e) {}
+try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
 const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
 // Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
 function adminRotulo() {
   const aberto = adminModal.classList.contains('aberto');
-  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : (adminToken ? 'Admin' : 'Login');
+  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
@@ -786,7 +786,7 @@ document.getElementById('admin-fechar').onclick = function () {
 document.getElementById('admin-sair').onclick = function () {
   som.clique();
   adminToken = '';
-  try { sessionStorage.removeItem('adminToken'); } catch (e) {}
+  try { localStorage.removeItem('adminToken'); } catch (e) {}
   document.getElementById('admin-lista').innerHTML = '';
   document.getElementById('admin-resumo').textContent = '';
   adminMostrar(false);
@@ -807,7 +807,7 @@ document.getElementById('admin-entrar').onclick = async function () {
     if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar');
     await espera(500);
     adminToken = d.token;
-    try { sessionStorage.setItem('adminToken', adminToken); } catch (e) {}
+    try { localStorage.setItem('adminToken', adminToken); } catch (e) {}
     document.getElementById('admin-senha').value = '';
     await adminCarregar();
     if (adminToken) {
@@ -1032,7 +1032,7 @@ function adminDesenharLista() {
       if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
         const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
         const logoCarteira = document.createElement('div');
-        logoCarteira.className = 'pg-logo';
+        logoCarteira.className = 'pg-carteira';
         logoCarteira.title = nomeCarteira;
         logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
         dir.appendChild(logoCarteira);
@@ -1234,6 +1234,7 @@ function sqEstado(estado, titulo, texto) {
   if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
   else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
   else if (estado === 'erro') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
+  else if (estado === 'semsaldo') ic.innerHTML = `<svg viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 84 Q60 64 80 84'/></svg>`;
   else ic.innerHTML = '';
 }
 function sqFechar() {
@@ -1248,7 +1249,7 @@ document.getElementById('admin-sacar').onclick = function () {
   som.clique();
   const disp = adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0;
   sqRecarregar = false;
-  if (disp <= 0) { sqEstado('erro', 'Sem saldo para sacar', 'O saldo disponível está zerado agora.'); return; }
+  if (disp <= 0) { sqEstado('semsaldo', 'Sem saldo para sacar', 'O saldo disponível está zerado agora.'); return; }
   sqEstado('escolher', 'Sacar saldo', 'O dinheiro vai para a conta bancária cadastrada na Stripe.');
   const campo = document.getElementById('sq-valor');
   campo.max = String(disp);
@@ -1285,4 +1286,8 @@ document.getElementById('sq-confirmar').onclick = async function () {
 document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
 document.getElementById('sq-x').onclick = function () { som.clique(); sqFechar(); };
 document.getElementById('sq-fechar').onclick = function () { som.clique(); sqFechar(); };
-sqModal.onclick = function (e) { if (e.target === this && this.classList.contains('escolher')) sqFechar(); };
+sqModal.onclick = function (e) { if (e.target === this && (this.classList.contains('escolher') || this.classList.contains('semsaldo'))) sqFechar(); };
+// X mais grosso nos botões de fechar
+const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M6 6 L18 18 M18 6 L6 18'/></svg>`;
+document.getElementById('sq-x').innerHTML = XGROSSO;
+document.getElementById('dt-fechar').innerHTML = XGROSSO;
