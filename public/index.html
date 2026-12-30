@@ -203,7 +203,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 [data-tema='escuro'] #pix-cancelar:hover { color: var(--laranja); background: #fff; border-color: #fff; }
 /* Sem sombras em lugar nenhum */
 *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
-#resultado #linha-titulo svg { filter: none !important; }/* ADMIN */
+#resultado #linha-titulo svg { filter: none !important; }
+/* ADMIN */
 #btn-admin { position: fixed; top: 18px; left: 18px; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 14px; font-weight: 600; cursor: pointer; z-index: 1200; transition: background .2s, color .2s, border-color .2s; }
 #btn-admin:hover { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #admin-modal { position: fixed; inset: 0; z-index: 1100; display: none; justify-content: center; padding: 20px; overflow-y: auto; background: var(--fundo); color: var(--texto); }
@@ -405,6 +406,18 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #saque-modal.ok .sq-janela { background: transparent; border-color: transparent; box-shadow: none; z-index: 1; }
 /* X das janelas: aparece parado, só gira ao passar o mouse */
 .aberto .btn-x { animation: none; }
+/* Carinha triste: treme de lado, sem subir de baixo */
+@keyframes sqTremer { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-10px); } 30% { transform: translateX(10px); } 45% { transform: translateX(-8px); } 60% { transform: translateX(8px); } 75% { transform: translateX(-4px); } 90% { transform: translateX(4px); } }
+#saque-modal.semsaldo #sq-icone svg, #saque-modal.recusado #sq-icone svg { animation: none !important; transform: none !important; opacity: 1 !important; }
+#saque-modal.semsaldo #sq-icone .carinha, #saque-modal.recusado #sq-icone .carinha { animation: sqTremer .6s ease-in-out 1 !important; }
+/* Ícone da conta sem informação: invertido */
+#admin-conta.c-desc { color: #999; }
+#admin-conta.c-desc .c { fill: #fff; stroke: #999; }
+#admin-conta.c-desc .g { stroke: #999; }
+#admin-conta.c-desc:hover .c { fill: #999; }
+#admin-conta.c-desc:hover .g { stroke: #fff; }
+/* Botões de página sobem sem serem cortados */
+#admin-paginas { padding-top: 8px; margin-top: 10px; }
 </style></head><body>
 <button type='button' id='btn-admin'>Admin</button>
 <button type='button' id='tema' title='Modo claro ou escuro'></button>
