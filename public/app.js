@@ -206,8 +206,7 @@ function mostrarResultado(ok, titulo, texto, manterRisco, semScore) {
     tela.className = ok ? 'ok' : 'erro';
     elRisco.classList.remove('mostrar');
   }
-  tela.classList.toggle('sem-score', !!semScore);
-  void tela.offsetWidth;
+  tela.classList.toggle('sem-score', !!semScore);  void tela.offsetWidth;
   document.getElementById('res-titulo').textContent = titulo;
   document.getElementById('res-texto').textContent = texto || '';
   elInfo.classList.remove('ver');
@@ -407,8 +406,7 @@ function preencherInfo(dados, forma) {
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
   elInfo.classList.add('ver');
 }
-async function finalizar(ok, titulo, texto, opcoes) {
-  const semScore = !!(opcoes && opcoes.semScore);
+async function finalizar(ok, titulo, texto, opcoes) {  const semScore = !!(opcoes && opcoes.semScore);
   const id = piAtual;
   piAtual = '';
   if (semScore) {
@@ -569,8 +567,7 @@ function linhaIcone(src, emoji, texto, max) {
   l.title = completo;
   const ic = document.createElement('span');
   ic.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;line-height:1;';
-  if (src) {
-    const img = document.createElement('img');
+  if (src) {    const img = document.createElement('img');
     img.src = src;
     img.alt = completo;
     img.style.cssText = 'width:22px;height:20px;object-fit:contain;';
@@ -751,8 +748,7 @@ try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
 const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
 // Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
 function adminRotulo() {
-  const aberto = adminModal.classList.contains('aberto');
-  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
+  const aberto = adminModal.classList.contains('aberto');  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
@@ -892,7 +888,7 @@ function detalheAbrir(origem, no, titulo) {
   const corpo = document.getElementById('dt-corpo');
   corpo.innerHTML = '';
   corpo.appendChild(no);
-  document.getElementById('dt-titulo').textContent = titulo;
+  document.getElementById('dt-titulo').textContent = 'Detalhes da transação';
   m.classList.add('aberto');
 }
 function detalheFechar() {
@@ -945,8 +941,7 @@ async function adminCarregar() {
   lista.textContent = 'Carregando...';
   resumo.textContent = '';
   document.getElementById('admin-paginas').innerHTML = '';
-  adminErro.textContent = '';
-  try {
+  adminErro.textContent = '';  try {
     const r = await fetch('/api/admin-pagamentos', { headers: { Authorization: 'Bearer ' + adminToken } });
     const d = await r.json();
     if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
@@ -1057,6 +1052,17 @@ function adminDesenharLista() {
       det.className = 'pg-detalhe';
       det.appendChild(adminItem('Status', function (b) { adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
+      det.appendChild(adminItem('Score', function (b) {
+        const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
+        const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
+        const nomeRisco = nomesRisco[nivelRisco] || '';
+        const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
+        let txt = '-';
+        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
+        else if (notaRisco !== null) txt = String(notaRisco);
+        else if (nomeRisco) txt = nomeRisco;
+        adminTexto(b, txt);
+      }));
       det.appendChild(adminItem('Pagamento', function (b) {
         if (forma) b.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
         adminTexto(b, forma ? forma[1] : (p.forma === 'card' ? 'Cartão' : (p.forma || '-')));
@@ -1081,8 +1087,7 @@ function adminDesenharLista() {
         caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
         caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
         caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
+        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
         det.appendChild(caixa);
       });
       if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
