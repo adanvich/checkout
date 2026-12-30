@@ -406,6 +406,7 @@ function preencherForma(chave, textoBandeira, carteira) {
     el.appendChild(document.createTextNode('-'));
   }
   if (!poe(chave)) el.appendChild(document.createTextNode(textoBandeira || 'Cartão'));
+  }
 // O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
 function preencherStatus(carteira) {
   const ok = tela.classList.contains('ok');
@@ -861,38 +862,23 @@ botaoPagar.onclick = async () => {
     recusado(e.message);
   }
 };
-// ---------- Painel de administrador ----------
-const adminModal = document.getElementById('admin-modal');
-const adminErro = document.getElementById('admin-erro');
-let adminToken = '';
-try { adminToken = localStorage.getItem('adminToken') || ''; } catch (e) {}
-const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
-// Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
-// Celular: os botões do canto sobem junto com a rolagem do painel
 function adminCantoRolar() {
-  const y = (window.innerWidth <= 600 && adminModal.classList.contains('aberto')) ? adminModal.scrollTop : 0;
+  let y = 0;
+  if (window.innerWidth <= 600) {
+    if (adminModal.classList.contains('aberto')) y = adminModal.scrollTop;
+    else if (tela.classList.contains('mostrar')) y = tela.scrollTop;
+    else if (modalPix.classList.contains('aberto')) y = modalPix.scrollTop;
+  }
   const t = y ? 'translateY(' + (-y) + 'px)' : '';
   document.getElementById('cantoEsq').style.transform = t;
   document.getElementById('tema').style.transform = t;
 }
 adminModal.addEventListener('scroll', adminCantoRolar, { passive: true });
+tela.addEventListener('scroll', adminCantoRolar, { passive: true });
+modalPix.addEventListener('scroll', adminCantoRolar, { passive: true });
+new MutationObserver(adminCantoRolar).observe(tela, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(adminCantoRolar).observe(modalPix, { attributes: true, attributeFilter: ['class'] });
 window.addEventListener('resize', adminCantoRolar);
-function adminRotulo() {
-  const aberto = adminModal.classList.contains('aberto');
-  adminCantoRolar();
-  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : 'Login';
-  document.getElementById('btn-voltar').classList.toggle('fora', !(aberto && adminToken));
-  requestAnimationFrame(adminCantoRolar);
-}
-function adminMostrar(logado) {
-  document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
-  document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
-  document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
-  document.getElementById('admin-acoes').style.display = logado ? 'flex' : 'none';
-  document.getElementById('admin-caixa').classList.toggle('logado', logado);
-  if (!logado) adminContaDesenhar(null); else if (adminContaPend) adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
-  adminRotulo();
-}
 document.getElementById('btn-admin').onclick = function () {
   contexto();
   som.clique();
