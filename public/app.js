@@ -1,9 +1,17 @@
 const CHAVE_PUBLICAVEL = 'pk_live_51UlG9pEXjpognkt2A41Mx3n1RMhHNamgreXKScKAEFsYfoDnN9c9HrnQyZaZAvtWOUDM3WtzS77FAiOvzTX9gkvO00rqEy0RXg';
 if (CHAVE_PUBLICAVEL.indexOf('pk_') !== 0) { alert('Falta colocar a sua chave pk_ no app.js.'); }
+// Estilo extra: botão Fechar do reembolso pendente (laranja)
+(function () {
+  const e = document.createElement('style');
+  e.textContent = '#reembolso-modal.carregando #rb-fechar:hover { color: var(--laranja); }';
+  document.head.appendChild(e);
+})();
 const stripe = Stripe(CHAVE_PUBLICAVEL);
 const elements = stripe.elements({ fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' }] });
 const cartao = elements.create('card', { hidePostalCode: true });
 cartao.mount('#area-cartao');
+let cartaoCompleto = false;
+cartao.on('change', function (e) { cartaoCompleto = !!e.complete; });
 // ---------- Modo claro / escuro ----------
 function aplicarTema(t) {
   document.documentElement.setAttribute('data-tema', t);
@@ -139,7 +147,8 @@ function fogos() {
       }
     }, r.t);
   });
-}// ---------- Cor que nasce no botão e cobre a tela ----------
+}
+// ---------- Cor que nasce no botão e cobre a tela ----------
 let origemX = window.innerWidth / 2, origemY = window.innerHeight / 2, origemR = 0;
 function marcarOrigem(el) {
   try {
@@ -218,8 +227,7 @@ function fecharResultado() {
     elAcoes.classList.remove('ver');
     roletaAberta = false;
   }, 500);
-}
-// ---------- Pontuação de risco (roleta) ----------
+}// ---------- Pontuação de risco (roleta) ----------
 const COR_RISCO = { normal: '#27ae60', elevated: '#f39c12', highest: '#e74c3c' };
 const ROTULO_RISCO = { normal: 'Risco baixo', elevated: 'Risco médio, atenção', highest: 'Risco alto' };
 const SELO_RISCO = { normal: '✓', elevated: '!', highest: '✕' };
@@ -229,7 +237,7 @@ function ponto(v, raio) {
 }
 function arco(de, ate, cor) {
   const a = ponto(de, 80), b = ponto(ate, 80);
-  return '<path d=\'M' + a[0] + ' ' + a[1] + ' A80 80 0 0 1 ' + b[0] + ' ' + b[1] + '\' fill=\'none\' stroke=\'' + cor + '\' stroke-width=\'16\'/>';
+  return `<path d='M${a[0]} ${a[1]} A80 80 0 0 1 ${b[0]} ${b[1]}' fill='none' stroke='${cor}' stroke-width='16'/>`;
 }
 async function buscarRisco(id) {
   try {
@@ -266,7 +274,8 @@ function contar(el, alvo, mostrarNumero, dur) {
   });
 }
 let balancoTimer = null;
-let roletaAberta = false;function abrirRoleta() {
+let roletaAberta = false;
+function abrirRoleta() {
   const ponteiro = document.getElementById('risco-ponteiro');
   const numero = document.getElementById('risco-numero');
   const selo = document.getElementById('risco-selo');
@@ -360,20 +369,28 @@ function preencherForma(chave, textoBandeira) {
     el.textContent = textoBandeira || 'Cartão';
   }
 }
-function preencherStatus() {
+// O status leva o símbolo da carteira (Apple Pay ou Google Pay) ao lado, se tiver
+function preencherStatus(carteira) {
   const ok = tela.classList.contains('ok');
   const el = document.getElementById('info-status');
   el.style.color = ok ? '#27ae60' : '#e74c3c';
-  const tracos = ok ? "<path pathLength='100' d='M5 12.5 L10 17.5 L19 7'/>" : "<path pathLength='100' d='M6 6 L18 18'/><path pathLength='100' d='M18 6 L6 18'/>";
-  el.innerHTML = "<svg class='status-ic' viewBox='0 0 24 24'>" + tracos + "</svg><span style='color:inherit'>" + (ok ? 'Aprovado' : 'Recusado') + '</span>';
+  const tracos = ok ? `<path pathLength='100' d='M5 12.5 L10 17.5 L19 7'/>` : `<path pathLength='100' d='M6 6 L18 18'/><path pathLength='100' d='M18 6 L6 18'/>`;
+  el.innerHTML = `<svg class='status-ic' viewBox='0 0 24 24'>${tracos}</svg><span style='color:inherit'>${ok ? 'Aprovado' : 'Recusado'}</span>`;
+  if (carteira === 'apple_pay' || carteira === 'google_pay') {
+    const img = document.createElement('img');
+    img.src = 'https://cdn.simpleicons.org/' + (carteira === 'apple_pay' ? 'applepay' : 'googlepay');
+    img.alt = carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+    if (document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
+    img.onerror = function () { img.remove(); };
+    el.appendChild(img);
+  }
 }
 let motivoAtual = '';
 let motivoCompleto = '';
 function preencherInfo(dados, forma) {
-  preencherStatus();
   dados = dados || {};
+  preencherStatus(forma === 'pix' ? '' : dados.carteira);
   if (forma === 'pix') preencherForma('pix');
-  else if (dados.carteira === 'apple_pay' || dados.carteira === 'google_pay') preencherForma(dados.carteira);
   else if (dados.bandeira) preencherForma(dados.bandeira, dados.bandeira.charAt(0).toUpperCase() + dados.bandeira.slice(1));
   else preencherForma('', 'Cartão');
   document.getElementById('info-final').textContent = (forma !== 'pix' && dados.final) ? '•••• ' + dados.final : '-';
@@ -433,7 +450,8 @@ function motivoDaRecusa(t) {
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
 function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
 document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
-document.getElementById('res-botao').onclick = () => { som.clique(); fecharResultado(); };// ---------- Repetir a transação ----------
+document.getElementById('res-botao').onclick = () => { som.clique(); fecharResultado(); };
+// ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
 botaoRepetir.onclick = async () => {
   som.clique();
@@ -472,8 +490,7 @@ function buscarLocal(ip) {
     document.getElementById('seu-local').textContent = meuLocal ? 'Local: ' + meuLocal : '';
   }).catch(() => {});
 }
-fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});
-let metodo = 'pix';
+fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { meuIp = d.ip; document.getElementById('seu-ip').textContent = 'Seu IP: ' + d.ip; buscarLocal(d.ip); }).catch(() => {});let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
@@ -495,7 +512,7 @@ btnCard.onclick = () => { som.trocar(); escolher('card'); };
 document.getElementById('preautorizar').onchange = () => som.clique();
 document.getElementById('pedir3ds').onchange = () => som.clique();
 function dadosExtras() {
-  return { ip: meuIp, local: meuLocal, cep: cepNumeros, bin: campoBin.value.replace(/\D/g, '').slice(0, 6) };
+  return { ip: meuIp, local: meuLocal, cep: cepNumeros, bin: campoBin.value.replace(/[^0-9]/g, '').slice(0, 6) };
 }
 // ---------- Google Pay / Apple Pay ----------
 const pedidoCarteira = stripe.paymentRequest({ country: 'BR', currency: 'brl', total: { label: 'Pagamento', amount: 100 }, requestPayerName: true, requestPayerEmail: true });
@@ -536,23 +553,40 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
   } catch (e) { ev.complete('fail'); recusado(e.message); }
 });
 // ---------- Banco pelos 6 primeiros dígitos ----------
-function linhaIcone(src, emoji, texto) {
+// Corta o texto em no máximo 'max' letras e põe três pontinhos
+function abreviar(texto, max) {
+  texto = String(texto || '');
+  return texto.length > max ? texto.slice(0, max).trimEnd() + '...' : texto;
+}
+// O nome completo aparece ao passar o mouse, ou ao tocar no celular
+function linhaIcone(src, emoji, texto, max) {
+  const completo = String(texto || '');
+  const curto = max ? abreviar(completo, max) : completo;
   const l = document.createElement('div');
   l.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;overflow:hidden;color:var(--texto);font-size:14px;';
-  l.title = texto;
+  l.title = completo;
   const ic = document.createElement('span');
   ic.style.cssText = 'width:22px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;line-height:1;';
   if (src) {
     const img = document.createElement('img');
     img.src = src;
-    img.alt = texto;
+    img.alt = completo;
     img.style.cssText = 'width:22px;height:20px;object-fit:contain;';
     img.onerror = function () { img.style.visibility = 'hidden'; };
     ic.appendChild(img);
   } else if (emoji) { ic.textContent = emoji; }
   const t = document.createElement('span');
-  t.textContent = texto;
+  t.textContent = curto;
   t.style.cssText = 'min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  if (curto !== completo) {
+    let aberto = false;
+    t.style.cursor = 'pointer';
+    t.onclick = function () {
+      aberto = !aberto;
+      t.textContent = aberto ? completo : curto;
+      t.style.whiteSpace = aberto ? 'normal' : 'nowrap';
+    };
+  }
   l.appendChild(ic);
   l.appendChild(t);
   return l;
@@ -561,7 +595,7 @@ const campoBin = document.getElementById('bin');
 const infoBanco = document.getElementById('banco-info');
 let ultimoBin = '';
 campoBin.addEventListener('input', async () => {
-  const bin = campoBin.value.replace(/\D/g, '').slice(0, 6);
+  const bin = campoBin.value.replace(/[^0-9]/g, '').slice(0, 6);
   campoBin.value = bin;
   if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
   if (bin === ultimoBin) return;
@@ -574,16 +608,17 @@ campoBin.addEventListener('input', async () => {
     if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
     if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
     som.clique();
-    infoBanco.appendChild(linhaIcone(d.logo, '', d.banco));
+    infoBanco.appendChild(linhaIcone(d.logo, '', d.banco, 40));
     if (d.pais) infoBanco.appendChild(linhaIcone('', d.paisEmoji || '', d.pais));
   } catch (e) { infoBanco.textContent = 'Não foi possível identificar'; }
-});// ---------- CEP (ViaCEP) ----------
+});
+// ---------- CEP (ViaCEP) ----------
 const campoCep = document.getElementById('cep');
 const infoCep = document.getElementById('cep-info');
 let cepNumeros = '';
 let cepValido = false;
 campoCep.addEventListener('input', async () => {
-  const n = campoCep.value.replace(/\D/g, '').slice(0, 8);
+  const n = campoCep.value.replace(/[^0-9]/g, '').slice(0, 8);
   campoCep.value = n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n;
   cepNumeros = n;
   cepValido = false;
@@ -673,6 +708,7 @@ botaoPagar.onclick = async () => {
   const valor = document.getElementById('valor').value;
   if (!valor || Number(valor) < 0.5) { avisar('Digite um valor de pelo menos R$ 0,50.'); return; }
   const reserva = document.getElementById('preautorizar').checked;
+  if (metodo === 'card' && !cartaoCompleto) { avisar('Preencha os dados do cartão.'); return; }
   if (metodo === 'card' && cepNumeros.length > 0 && !cepValido) { avisar('CEP incompleto ou inválido. Corrija ou apague o campo para continuar sem CEP.'); return; }
   marcarOrigem(botaoPagar);
   if (metodo === 'pix') { iniciarPix(valor); return; }
@@ -687,7 +723,11 @@ botaoPagar.onclick = async () => {
     segredoCartao = dados.clientSecret || '';
     if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
     const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} } }, { handleActions: false });
-    if (res.error) throw new Error(res.error.message);
+    if (res.error) {
+      const er = new Error(res.error.message);
+      er.validacao = res.error.type === 'validation_error';
+      throw er;
+    }
     let st = res.paymentIntent.status;
     if (st === 'requires_action') {
       mostrarEspera('Calculando score', '');
@@ -696,43 +736,52 @@ botaoPagar.onclick = async () => {
       st = r3.paymentIntent.status;
     }
     aprovado(st === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
-  } catch (e) { recusado(e.message); }
+  } catch (e) {
+    if (e && e.validacao) { carregando(false); piAtual = ''; segredoCartao = ''; avisar(e.message); return; }
+    recusado(e.message);
+  }
 };// ---------- Painel de administrador ----------
 const adminModal = document.getElementById('admin-modal');
 const adminErro = document.getElementById('admin-erro');
 let adminToken = '';
 try { adminToken = sessionStorage.getItem('adminToken') || ''; } catch (e) {}
 const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'americanexpress', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
+// Botão do canto: Login (fechado), Voltar (login aberto, sem entrar), Sair (já logado)
 function adminRotulo() {
-  document.getElementById('btn-admin').textContent = adminToken ? 'Sair' : 'Login';
+  const aberto = adminModal.classList.contains('aberto');
+  document.getElementById('btn-admin').textContent = aberto ? (adminToken ? 'Sair' : 'Voltar') : (adminToken ? 'Admin' : 'Login');
 }
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
   document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
   document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
-  document.getElementById('admin-atualizar').style.display = logado ? 'flex' : 'none';
+  document.getElementById('admin-acoes').style.display = logado ? 'flex' : 'none';
+  document.getElementById('admin-caixa').classList.toggle('logado', logado);
   if (!logado) adminContaDesenhar(null);
   adminRotulo();
 }
 document.getElementById('btn-admin').onclick = function () {
   contexto();
   som.clique();
-  if (adminToken) {
+  const aberto = adminModal.classList.contains('aberto');
+  if (aberto && adminToken) {
     document.getElementById('admin-sair').click();
     adminModal.classList.remove('aberto');
     adminRotulo();
     return;
   }
-  if (adminModal.classList.contains('aberto')) { adminModal.classList.remove('aberto'); return; }
+  if (aberto) { adminModal.classList.remove('aberto'); adminRotulo(); return; }
   adminErro.textContent = '';
   adminModal.classList.add('aberto');
-  adminMostrar(false);
+  if (adminToken) { adminMostrar(true); adminCarregar(); }
+  else adminMostrar(false);
 };
 adminRotulo();
 document.getElementById('admin-fechar').onclick = function () {
   som.clique();
   if (adminToken) document.getElementById('admin-sair').click();
   adminModal.classList.remove('aberto');
+  adminRotulo();
 };
 document.getElementById('admin-sair').onclick = function () {
   som.clique();
@@ -744,33 +793,41 @@ document.getElementById('admin-sair').onclick = function () {
 };
 document.getElementById('admin-atualizar').onclick = function () { som.clique(); adminCarregar(); };
 document.getElementById('admin-senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('admin-entrar').click(); });
+// Entrar: bolinha preta girando, depois um check, depois aparecem as transações
 document.getElementById('admin-entrar').onclick = async function () {
   adminErro.textContent = '';
   const senha = document.getElementById('admin-senha').value;
   if (!senha) { adminErro.textContent = 'Digite a senha.'; som.aviso(); return; }
-  this.classList.add('carregando');
-  this.textContent = 'Carregando...';
   const botao = this;
+  botao.classList.add('carregando');
   botao.disabled = true;
   try {
     const r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: senha }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar');
-    await espera(700);
+    await espera(500);
     adminToken = d.token;
     try { sessionStorage.setItem('adminToken', adminToken); } catch (e) {}
     document.getElementById('admin-senha').value = '';
-    document.getElementById('admin-painel').classList.remove('entrando');
-    setTimeout(function () { document.getElementById('admin-painel').classList.add('entrando'); }, 20);
-    som.sucesso();
     await adminCarregar();
-    if (adminToken) adminMostrar(true);
+    if (adminToken) {
+      botao.classList.remove('carregando');
+      botao.classList.add('concluido');
+      som.sucesso();
+      await espera(900);
+      const painel = document.getElementById('admin-painel');
+      painel.classList.remove('entrando');
+      adminMostrar(true);
+      setTimeout(function () { painel.classList.add('entrando'); }, 20);
+    }
   } catch (e) { adminErro.textContent = e.message; som.aviso(); }
-  this.classList.remove('carregando');
-  this.textContent = 'Entrar';
+  botao.classList.remove('carregando');
+  botao.classList.remove('concluido');
   botao.disabled = false;
 };
 function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+// Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
+function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
 function adminStatus(p) {
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
   const mapa = { succeeded: ['Aprovado', 'ok'], requires_capture: ['Reservado', 'espera'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Cancelado', 'ruim'] };
@@ -778,10 +835,9 @@ function adminStatus(p) {
   if (p.reembolsado > 0) return ['Reembolsado parcial', 'espera'];
   return mapa[p.status] || [p.status, 'espera'];
 }
+// A logo da forma de pagamento é sempre a bandeira (ou Pix). Apple Pay e Google Pay ficam só ao lado do status.
 function adminLogoForma(p) {
   if (p.forma === 'pix') return ['pix', 'Pix'];
-  if (p.carteira === 'apple_pay') return ['applepay', 'Apple Pay'];
-  if (p.carteira === 'google_pay') return ['googlepay', 'Google Pay'];
   if (ADMIN_BANDEIRAS[p.bandeira]) return [ADMIN_BANDEIRAS[p.bandeira], p.bandeira.charAt(0).toUpperCase() + p.bandeira.slice(1)];
   return null;
 }
@@ -855,16 +911,18 @@ function adminDesenharPaginas() {
     nav.appendChild(b);
   }
 }
+// Ícone do estado da conta, ao lado de Pagamentos: verde com check, laranja com exclamação, vermelho com X
 function adminContaDesenhar(estado) {
   const el = document.getElementById('admin-conta');
   const mapa = {
-    ok: ['#27ae60', "<path d='M7 12.5 L10.5 16 L17 8.5'/>", 'Conta em dia'],
-    bloqueada: ['#e74c3c', "<path d='M8 8 L16 16 M16 8 L8 16'/>", 'Conta bloqueada'],
-    documentos: ['#f39c12', "<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>", 'A Stripe pediu documentos']
+    ok: ['c-ok', `<path d='M7 12.5 L10.5 16 L17 8.5'/>`, 'Conta em dia'],
+    bloqueada: ['c-bloq', `<path d='M8 8 L16 16 M16 8 L8 16'/>`, 'Conta bloqueada'],
+    documentos: ['c-doc', `<path d='M12 7 L12 13 M12 16.5 L12 16.6'/>`, 'A Stripe pediu documentos']
   };
   const c = estado ? mapa[estado] : null;
-  if (!c) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.innerHTML = "<svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='" + c[0] + "'/><g fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" + c[1] + '</g></svg>';
+  if (!c) { el.style.display = 'none'; el.className = ''; el.innerHTML = ''; return; }
+  el.className = c[0];
+  el.innerHTML = `<svg viewBox='0 0 24 24'><circle class='c' cx='12' cy='12' r='11'/><g class='g' fill='none' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>${c[1]}</g></svg>`;
   el.title = c[2];
   el.style.display = 'flex';
 }
@@ -886,13 +944,32 @@ async function adminCarregar() {
     adminPagina = 1;
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
-}function adminDesenharLista() {
+}// Traduz os motivos que vêm em inglês da Stripe
+function traduzirMotivo(texto) {
+  const original = String(texto || '');
+  const s = original.toLowerCase();
+  if (!s) return '';
+  if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
+  if (s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
+  if (s.indexOf('bank account') !== -1 || s.indexOf('external account') !== -1) return 'Não há conta bancária cadastrada para receber';
+  if (s.indexOf('manual payout') !== -1 || s.indexOf('automatic payout') !== -1) return 'Esta conta só aceita repasses automáticos';
+  if (s.indexOf('expired') !== -1) return 'Cartão vencido';
+  if (s.indexOf('cvc') !== -1 || s.indexOf('security code') !== -1) return 'Código de segurança inválido';
+  if (s.indexOf('authentication') !== -1) return 'Falha na autenticação';
+  if (s.indexOf('lost') !== -1 || s.indexOf('stolen') !== -1) return 'Cartão perdido ou roubado';
+  if (s.indexOf('fraud') !== -1) return 'Suspeita de fraude';
+  if (s.indexOf('incorrect number') !== -1 || s.indexOf('invalid number') !== -1) return 'Número do cartão inválido';
+  if (s.indexOf('processing error') !== -1) return 'Erro de processamento';
+  if (s.indexOf('declined') !== -1) return 'Recusado pelo banco';
+  if (s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
+  return original;
+}
+const FALHA_REEMBOLSO = { lost_or_stolen_card: 'Cartão perdido ou roubado', expired_or_canceled_card: 'Cartão vencido ou cancelado', insufficient_funds: 'Saldo insuficiente', declined: 'Recusado pelo banco', merchant_request: 'Cancelado a pedido da loja', unknown: 'Motivo desconhecido' };
+function adminDesenharLista() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
   lista.innerHTML = '';
   if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
-  let somaOk = 0;
-  adminItens.forEach(function (p) { if (p.status === 'succeeded') somaOk += p.valor - p.reembolsado; });
   resumo.innerHTML = '';
   const rsLinha = function (rotulo, valor, data) {
     const l = document.createElement('div');
@@ -911,9 +988,12 @@ async function adminCarregar() {
     l.appendChild(b);
     resumo.appendChild(l);
   };
-  const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null };
+  const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
   rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
-  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? new Date(sd.data).toLocaleDateString('pt-BR') : '');
+  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''));
+  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data));
+  else rsLinha('Próximo depósito', '-');
+  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
   rsLinha('Pagamentos', String(adminItens.length));
   adminDesenharPaginas();
   const inicio = (adminPagina - 1) * ADMIN_POR_PAGINA;
@@ -950,7 +1030,12 @@ async function adminCarregar() {
       const dir = document.createElement('div');
       dir.className = 'pg-dir';
       if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
-        dir.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay', 'pg-carteira'));
+        const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+        const logoCarteira = document.createElement('div');
+        logoCarteira.className = 'pg-logo';
+        logoCarteira.title = nomeCarteira;
+        logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
+        dir.appendChild(logoCarteira);
       }
       dir.appendChild(selo);
       linha.appendChild(dir);
@@ -983,10 +1068,10 @@ async function adminCarregar() {
         caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
         caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
         caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, rf.motivoFalha, 'quebra'); }));
+        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
         det.appendChild(caixa);
       });
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, p.motivo, 'quebra'); }));
+      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
       det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
       if ((p.status === 'succeeded' || p.status === 'requires_capture') && p.reembolsado < p.valor) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
@@ -1027,6 +1112,7 @@ async function adminCarregar() {
     });
   } catch (e) { adminErro.textContent = e.message; }
 }
+// Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
 async function adminBanco(bin, b) {
   try {
     const r = await fetch('/api/banco?bin=' + bin);
@@ -1034,7 +1120,22 @@ async function adminBanco(bin, b) {
     b.textContent = '';
     if (!r.ok || !d.banco) { adminTexto(b, 'Não identificado'); return; }
     if (d.logo) b.appendChild(adminImagem(d.logo, d.banco));
-    adminTexto(b, d.banco + (d.pais ? ' · ' + d.pais : ''));
+    const nome = d.banco + (d.pais ? ' · ' + d.pais : '');
+    const curto = abreviar(nome, 40);
+    const t = document.createElement('span');
+    t.className = 'banco-nome';
+    t.textContent = curto;
+    t.title = nome;
+    if (curto !== nome) {
+      let aberto = false;
+      t.onclick = function (ev) {
+        ev.stopPropagation();
+        aberto = !aberto;
+        t.textContent = aberto ? nome : curto;
+        t.classList.toggle('aberto', aberto);
+      };
+    }
+    b.appendChild(t);
   } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
 }
 async function adminCep(cep, b) {
@@ -1046,16 +1147,18 @@ async function adminCep(cep, b) {
     adminTexto(b, d.localidade + ', ' + d.uf);
   } catch (e) {}
 }
-function rbAbrir(estado, titulo, texto) {
+// ---------- Tela de reembolso: laranja carregando, verde concluído, vermelho com X ----------
+function rbAbrir(estado, titulo, texto, fechar) {
   const m = document.getElementById('reembolso-modal');
   m.className = 'aberto ' + estado;
   document.getElementById('rb-titulo').textContent = titulo;
   document.getElementById('rb-texto').textContent = texto || '';
   const ic = document.getElementById('rb-icone');
-  if (estado === 'carregando') ic.innerHTML = "<div class='roda'></div>";
-  else if (estado === 'ok') ic.innerHTML = "<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>";
-  else ic.innerHTML = "<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></svg>";
-  document.getElementById('rb-fechar').style.display = estado === 'carregando' ? 'none' : 'block';
+  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
+  else ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
+  const mostrarFechar = typeof fechar === 'boolean' ? fechar : estado !== 'carregando';
+  document.getElementById('rb-fechar').style.display = mostrarFechar ? 'block' : 'none';
 }
 document.getElementById('rb-fechar').onclick = async function () {
   som.clique();
@@ -1066,6 +1169,29 @@ document.getElementById('rb-fechar').onclick = async function () {
   adminPagina = paginaAntes;
   adminDesenharLista();
 };
+// Reembolso pendente: fica laranja e girando, conferindo a cada 4 segundos, até virar verde ou vermelho
+async function rbAcompanhar(id, v) {
+  for (let i = 0; i < 15; i++) {
+    await espera(4000);
+    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
+    try {
+      const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
+      const d = await r.json();
+      if (!r.ok) continue;
+      if (d.status === 'succeeded') {
+        som.sucesso();
+        rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
+        return;
+      }
+      if (d.status === 'failed' || d.status === 'canceled') {
+        som.erro();
+        rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
+        return;
+      }
+    } catch (e) {}
+  }
+  rbAbrir('carregando', 'Reembolso pendente', 'O banco ainda está processando o reembolso de ' + adminDinheiro(v) + '. Você pode fechar e conferir mais tarde.', true);
+}
 async function adminReembolsar(p, campo, botao, aviso, restante) {
   aviso.className = 'pg-msg';
   aviso.textContent = '';
@@ -1085,14 +1211,78 @@ async function adminReembolsar(p, campo, botao, aviso, restante) {
       rbAbrir('ok', 'Reembolso concluído', 'Reembolso ' + tipo + ' de ' + adminDinheiro(v) + ' feito com sucesso.');
     } else if (st === 'pending' || st === 'requires_action') {
       som.aviso();
-      rbAbrir('erro', 'Reembolso pendente', 'O reembolso de ' + adminDinheiro(v) + ' ainda está sendo processado.');
+      rbAbrir('carregando', 'Reembolso pendente', 'O reembolso de ' + adminDinheiro(v) + ' está sendo processado. Aguarde.', false);
+      rbAcompanhar(d.id, v);
     } else {
       som.erro();
-      rbAbrir('erro', 'Reembolso não concluído', 'Não foi possível concluir o reembolso.');
+      rbAbrir('erro', 'Reembolso não concluído', 'Não foi possível concluir o reembolso.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
     }
   } catch (e) {
     som.erro();
-    rbAbrir('erro', 'Reembolso não concluído', e.message);
+    rbAbrir('erro', 'Reembolso não concluído', traduzirMotivo(e.message));
   }
   botao.disabled = false;
 }
+// ---------- Saque: escolher o valor, confirmar, laranja carregando, verde concluído, vermelho com motivo ----------
+const sqModal = document.getElementById('saque-modal');
+let sqRecarregar = false;
+function sqEstado(estado, titulo, texto) {
+  sqModal.className = 'aberto ' + estado;
+  document.getElementById('sq-titulo').textContent = titulo;
+  document.getElementById('sq-texto').textContent = texto || '';
+  const ic = document.getElementById('sq-icone');
+  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
+  else if (estado === 'erro') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
+  else ic.innerHTML = '';
+}
+function sqFechar() {
+  sqModal.className = '';
+  if (sqRecarregar) {
+    sqRecarregar = false;
+    const paginaAntes = adminPagina;
+    adminCarregar().then(function () { adminPagina = paginaAntes; adminDesenharLista(); });
+  }
+}
+document.getElementById('admin-sacar').onclick = function () {
+  som.clique();
+  const disp = adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0;
+  sqRecarregar = false;
+  if (disp <= 0) { sqEstado('erro', 'Sem saldo para sacar', 'O saldo disponível está zerado agora.'); return; }
+  sqEstado('escolher', 'Sacar saldo', 'O dinheiro vai para a conta bancária cadastrada na Stripe.');
+  const campo = document.getElementById('sq-valor');
+  campo.max = String(disp);
+  campo.value = disp.toFixed(2);
+  document.getElementById('sq-disp').textContent = 'Saldo disponível: ' + adminDinheiro(disp) + '. Pode escolher um valor menor.';
+};
+document.getElementById('sq-confirmar').onclick = async function () {
+  const disp = Math.round((adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0) * 100) / 100;
+  const v = Math.round(Number(String(document.getElementById('sq-valor').value).replace(',', '.')) * 100) / 100;
+  if (!v || v <= 0 || v > disp) {
+    document.getElementById('sq-disp').textContent = 'Valor inválido. O máximo é ' + adminDinheiro(disp) + '.';
+    som.aviso();
+    return;
+  }
+  som.clique();
+  sqRecarregar = true;
+  sqEstado('carregando', 'Sacando...', 'Aguarde, não feche esta tela.');
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'sacar', valor: v }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível sacar');
+    if (d.status === 'failed' || d.status === 'canceled') {
+      som.erro();
+      sqEstado('erro', 'Saque não concluído', traduzirMotivo(d.motivoFalha) || 'O saque foi recusado.');
+    } else {
+      som.sucesso();
+      sqEstado('ok', 'Saque solicitado', adminDinheiro(v) + ' a caminho da sua conta.' + (d.chegada ? ' Chegada prevista: ' + dataUtc(d.chegada) + '.' : ''));
+    }
+  } catch (e) {
+    som.erro();
+    sqEstado('erro', 'Saque não concluído', traduzirMotivo(e.message));
+  }
+};
+document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
+document.getElementById('sq-x').onclick = function () { som.clique(); sqFechar(); };
+document.getElementById('sq-fechar').onclick = function () { som.clique(); sqFechar(); };
+sqModal.onclick = function (e) { if (e.target === this && this.classList.contains('escolher')) sqFechar(); };
