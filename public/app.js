@@ -1292,62 +1292,12 @@ function adminDesenharLista() {
       };
       el.appendChild(linha);
       el.appendChild(det);
+      (det._rfCaixas || []).forEach(function (c) { el.appendChild(c); });
       lista.appendChild(el);
       adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
     });
   } catch (e) { adminErro.textContent = e.message; }
-}        const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso', function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
-        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        reembolsosCaixas.push(caixa);
-      });
-      det._rfCaixas = reembolsosCaixas;
-      if ((p.status === 'succeeded' || p.status === 'requires_capture') && p.reembolsado < p.valor) {
-        const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
-        const area = document.createElement('div');
-        area.className = 'pg-reembolso';
-        const rot = document.createElement('label');
-        rot.textContent = 'Reembolso (máximo ' + adminDinheiro(restante) + ')';
-        rot.style.margin = '0 0 8px';
-        const campoLinha = document.createElement('div');
-        campoLinha.className = 'linha-campo';
-        const campo = document.createElement('input');
-        campo.type = 'number';
-        campo.min = '0.01';
-        campo.max = String(restante);
-        campo.step = '0.01';
-        campo.value = restante.toFixed(2);
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'admin-botao';
-        botao.textContent = 'Reembolsar';
-        const aviso = document.createElement('div');
-        aviso.className = 'pg-msg';
-        const peq = document.createElement('small');
-        peq.textContent = 'Deixe o valor cheio para reembolso total, ou diminua para reembolso parcial.';
-        botao.onclick = function () { adminReembolsar(p, campo, botao, aviso, restante); };
-        campoLinha.appendChild(campo);
-        campoLinha.appendChild(botao);
-        area.appendChild(rot);
-        area.appendChild(campoLinha);
-        area.appendChild(peq);
-        area.appendChild(aviso);
-        det.appendChild(area);
-      }
-      linha.onclick = function () {
-        som.clique();
-        detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
-        if (vpnB && p.ip && !vpnB.dataset.ok) {
-          vpnB.dataset.ok = '1';
-          fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
-            vpnB.textContent = '';
-            adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
-          }).catch(function () { vpnB.textContent = '-'; });
-        }
-      };
+}
       el.appendChild(linha);
       el.appendChild(det);
       (det._rfCaixas || []).forEach(function (c) { el.appendChild(c); });
