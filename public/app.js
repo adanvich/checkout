@@ -694,8 +694,7 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
     const valor = document.getElementById('valor').value;
     const reserva = document.getElementById('preautorizar').checked;
     const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
-    const dados = await r.json();
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, assinar: document.getElementById('assinar').checked, intervalo: document.getElementById('sub-intervalo').value, unidade: document.getElementById('sub-unidade').value, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });    const dados = await r.json();
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
     if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
@@ -708,7 +707,7 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
       if (r2.error) { await espera(2000); recusado(r2.error.message); return; }
     }
     await espera(2000);
-    aprovado(reserva ? 'Valor reservado!' : 'Pagamento aprovado!', '');
+    aprovado(st === 'requires_capture' ? 'Valor reservado!' : (document.getElementById('assinar').checked ? 'Assinatura criada!' : 'Pagamento aprovado!'), '');
   } catch (e) { ev.complete('fail'); await espera(2000); recusado(e.message); }
 });
 // ---------- Banco pelos 6 primeiros dígitos ----------
@@ -1198,6 +1197,8 @@ function adminRepasseDetalhes(sd) {
 // ---------- Filtros das transações ----------
 let adminFiltroStatus = null;
 let adminFiltroBandeira = null;
+let adminFiltroAssinatura = false;
+function adminEhAssinatura(p) { return !!(p.assinatura || p.assinaturaId || p.subscription); }
 const FLT_STATUS = [
   ['Aprovado', '#27ae60', function (p) { var n = adminStatus(p)[0]; return n === 'Aprovado' || n === 'Capturado'; }],
   ['Reembolsado', '#f39c12', function (p) { return adminStatus(p)[0].indexOf('Reembolsado') === 0; }],
@@ -1213,6 +1214,9 @@ function adminItensFiltrados() {
   }
   if (adminFiltroBandeira) {
     lista = lista.filter(function (p) { return adminFiltroBandeira === 'pix' ? p.forma === 'pix' : p.bandeira === adminFiltroBandeira; });
+  }
+  if (adminFiltroAssinatura) {
+    lista = lista.filter(adminEhAssinatura);
   }
   return lista;
 }
@@ -1262,6 +1266,11 @@ function adminDesenharFiltros() {
     return c;
   };
   // Status
+    var qtdAss = adminItens.filter(adminEhAssinatura).length;
+  if (qtdAss || adminFiltroAssinatura) {
+    var ca = grupo('Assinatura', function () { adminFiltroAssinatura = false; }, adminFiltroAssinatura);
+    ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, null, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
+  }
   var cs = grupo('Status', function () { adminFiltroStatus = null; }, !!adminFiltroStatus);
   FLT_STATUS.forEach(function (f) {
     var qtd = adminItens.filter(f[2]).length;
@@ -1279,7 +1288,8 @@ function adminDesenharFiltros() {
   });
   var chaves = Object.keys(cont);
   if (chaves.length) {
-    var cb = grupo('Bandeira', function () { adminFiltroBandeira = null; }, !!adminFiltroBandeira);
+      adminFiltroBandeira = null;
+  adminFiltroAssinatura = false;
     chaves.forEach(function (k) {
       var img = null;
       var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
