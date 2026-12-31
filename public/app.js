@@ -396,7 +396,7 @@ function preencherForma(chave, textoBandeira, carteira) {
     img.alt = item[1];
     img.title = item[1];
     img.className = 'logo-g';
-    if (k === 'pix') { img.style.height = '23px'; img.style.width = 'auto'; }
+    if (k === 'pix') { img.style.height = '22px'; img.style.width = 'auto'; }
     if (k === 'apple_pay' && document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
     img.onerror = function () { img.replaceWith(document.createTextNode(item[1])); };
     el.appendChild(img);
@@ -1239,7 +1239,7 @@ function adminDesenharLista() {
         }
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '23px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'pix') { lg.style.height = '22px'; lg.style.width = 'auto'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
