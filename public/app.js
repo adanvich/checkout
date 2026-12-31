@@ -523,6 +523,14 @@ function traduzirMotivo(texto) {
   if (s.indexOf('processing error') !== -1) return 'Erro de processamento';
   if (s.indexOf('declined') !== -1) return 'Recusado pelo banco';
   if (s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
+  if (s.indexOf('number is incorrect') !== -1 || s.indexOf('card number') !== -1) return 'Número do cartão inválido';
+  if (s.indexOf('expiration') !== -1 || s.indexOf('in the past') !== -1) return 'Validade inválida ou vencida';
+  if (s.indexOf('postal') !== -1 || s.indexOf('zip') !== -1) return 'CEP inválido';
+  if (s.indexOf('does not support') !== -1) return 'Cartão não aceita este tipo de compra';
+  if (s.indexOf('do not honor') !== -1 || s.indexOf('generic_decline') !== -1) return 'Recusado pelo banco';
+  if (s.indexOf('incomplete') !== -1) return 'Dados do cartão incompletos';
+  if (s.indexOf('rate limit') !== -1 || s.indexOf('too many') !== -1) return 'Muitas tentativas, aguarde um pouco';
+  if (s.indexOf('try again') !== -1 || s.indexOf('timeout') !== -1) return 'Tente novamente em instantes';
   return original;
 }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
@@ -2801,7 +2809,7 @@ document.getElementById('cc-salvar').onclick = async function () {
   if (!ccValida(2)) { som.erro(); ccTriste(); ccIr(2); return; }
   if (!ccValida(3)) { som.erro(); ccTriste(); ccIr(3); return; }
   if (!ccValida(4)) { som.erro(); ccTriste(); ccIr(4); return; }
-  const tresDs = confirm('Pedir autenticação 3DS neste cadastro?\n\nOK = sim\nCancelar = não');
+  const tresDs = false;
   document.getElementById('cc-3ds').checked = tresDs;
   const nome = (document.getElementById('cc-nome').value || '').trim();
   const email = (document.getElementById('cc-email').value || '').trim();
@@ -2829,6 +2837,155 @@ document.getElementById('cc-salvar').onclick = async function () {
     ccAbrir('erro', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
 };
+// ---------- Cartão: passos com voltar, deslizar e olhinho maior ----------
+function ccRosto(modo, x) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos || !palp) return;
+  olhos.style.display = modo === 'fecha' ? 'none' : '';
+  palp.style.display = modo === 'fecha' ? '' : 'none';
+  olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+  const dx = Math.max(-1, Math.min(1, x || 0)) * 8.5;
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) { n.setAttribute('r', '4.5'); n.style.transform = 'translate(' + dx + 'px, 3px)'; });
+}
+function ccReset() {
+  window.__ccAnim = false;
+  document.querySelectorAll('.cc-passo').forEach(function (n) { n.classList.remove('ativo', 'saindo', 'sai-esq', 'sai-dir', 'entra-esq', 'entra-dir'); });
+  document.querySelector('.cc-passo[data-p="1"]').classList.add('ativo');
+  ccPasso = 1;
+}
+function ccIr(n) {
+  if (window.__ccAnim) return;
+  const atual = document.querySelector('.cc-passo.ativo');
+  const prox = document.querySelector('.cc-passo[data-p="' + n + '"]');
+  if (!prox || prox === atual) return;
+  const volta = n < ccPasso;
+  ccPasso = n;
+  window.__ccAnim = true;
+  const entrar = function () {
+    prox.classList.remove('sai-esq', 'sai-dir');
+    prox.classList.add('ativo', volta ? 'entra-esq' : 'entra-dir');
+    ccFoco(n);
+    setTimeout(function () { prox.classList.remove('entra-esq', 'entra-dir'); window.__ccAnim = false; }, 210);
+  };
+  if (atual) {
+    atual.classList.remove('ativo', 'entra-esq', 'entra-dir');
+    atual.classList.add(volta ? 'sai-dir' : 'sai-esq');
+    setTimeout(function () { atual.classList.remove('sai-esq', 'sai-dir'); entrar(); }, 170);
+  } else { entrar(); }
+}
+(function () {
+  const passos = document.querySelectorAll('.cc-passo');
+  const salvar = document.getElementById('cc-salvar');
+  const p5 = document.querySelector('.cc-passo[data-p="5"]');
+  const fim = document.getElementById('cc-end');
+  if (salvar && p5 && p5.contains(salvar)) { /* já está no último passo */ }
+  passos.forEach(function (passo) {
+    if (passo.querySelector('.cc-linha')) return;
+    const n = parseInt(passo.getAttribute('data-p'), 10);
+    const avancar = passo.querySelector('.cc-seta');
+    const linha = document.createElement('div');
+    linha.className = 'cc-linha';
+    const meio = document.createElement('div');
+    meio.className = 'cc-meio';
+    Array.prototype.slice.call(passo.childNodes).forEach(function (no) { if (no !== avancar) meio.appendChild(no); });
+    if (n > 1) {
+      const v = document.createElement('button');
+      v.type = 'button';
+      v.className = 'cc-seta cc-volta';
+      v.setAttribute('aria-label', 'Voltar');
+      v.innerHTML = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12 H5 M11 6 L5 12 L11 18'/></svg>`;
+      v.onclick = function () { som.clique(); ccIr(ccPasso - 1); };
+      linha.appendChild(v);
+    }
+    linha.appendChild(meio);
+    if (avancar) linha.appendChild(avancar);
+    passo.appendChild(linha);
+  });
+})();
+(function () {
+  const original = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    original(p);
+    if (ccExp && !window.__ccExpLigado) {
+      window.__ccExpLigado = true;
+      ccExp.on('change', function (e) { if (e.complete) { try { ccCvc.focus(); } catch (er) {} } });
+    }
+  };
+})();
+// ---------- Endereço em passos: rua, número, cidade, estado ----------
+function ccFoco(n) {
+  const ids = { 3: 'cc-nome', 4: 'cc-email', 5: 'cc-cep', 6: 'cc-rua', 7: 'cc-numend', 8: 'cc-cidade', 9: 'cc-uf' };
+  try {
+    if (n === 1) ccNum.focus();
+    else if (n === 2) ccExp.focus();
+    else if (ids[n]) document.getElementById(ids[n]).focus();
+  } catch (e) {}
+}
+(function () {
+  const icoSeta = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg>`;
+  const icoOk = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 L10 17.5 L19 7'/></svg>`;
+  const icoVolta = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12 H5 M11 6 L5 12 L11 18'/></svg>`;
+  const passos = document.querySelector('.cc-passos');
+  const salvar = document.getElementById('cc-salvar');
+  const cep = document.getElementById('cc-cep');
+  if (!passos || !salvar || !cep || document.querySelector('.cc-passo[data-p="9"]')) return;
+  const mk = function (classe, html, label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = classe;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = html;
+    b.onclick = fn;
+    return b;
+  };
+  const temCep = function () { return (cep.value || '').replace(/\D/g, '').length === 8; };
+  const seta5 = mk('cc-seta', icoOk, 'Avançar', function () {
+    som.clique();
+    if (temCep()) ccIr(6); else document.getElementById('cc-salvar').click();
+  });
+  seta5.classList.add('cc-concluir');
+  salvar.parentNode.replaceChild(seta5, salvar);
+  const atualiza = function () {
+    seta5.innerHTML = temCep() ? icoSeta : icoOk;
+    seta5.classList.toggle('cc-concluir', !temCep());
+  };
+  cep.addEventListener('input', atualiza);
+  const antigo = document.getElementById('cc-end');
+  [['cc-rua', 6], ['cc-numend', 7], ['cc-cidade', 8], ['cc-uf', 9]].forEach(function (c) {
+    const n = c[1];
+    const inp = document.getElementById(c[0]);
+    if (!inp) return;
+    const rot = inp.previousElementSibling;
+    const passo = document.createElement('div');
+    passo.className = 'cc-passo';
+    passo.setAttribute('data-p', String(n));
+    const linha = document.createElement('div');
+    linha.className = 'cc-linha';
+    const meio = document.createElement('div');
+    meio.className = 'cc-meio';
+    if (rot) meio.appendChild(rot);
+    meio.appendChild(inp);
+    linha.appendChild(mk('cc-seta cc-volta', icoVolta, 'Voltar', function () { som.clique(); ccIr(ccPasso - 1); }));
+    linha.appendChild(meio);
+    linha.appendChild(n === 9 ? salvar : mk('cc-seta', icoSeta, 'Avançar', function () { som.clique(); ccIr(ccPasso + 1); }));
+    passo.appendChild(linha);
+    passos.appendChild(passo);
+  });
+  if (antigo && antigo.parentNode) antigo.parentNode.removeChild(antigo);
+  const abrir = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) { abrir(p); atualiza(); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    const m = document.getElementById('cc-modal');
+    if (!m || !m.classList.contains('form') || !e.target.closest || !e.target.closest('.cc-passo')) return;
+    const b = document.querySelector('.cc-passo.ativo .cc-seta:not(.cc-volta)');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    b.click();
+  }, true);
+})();
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
   botao.disabled = true;
