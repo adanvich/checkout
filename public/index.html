@@ -265,6 +265,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 /* Resumo: espaçamentos iguais em cima e embaixo */
 #admin-resumo { margin: 0 0 7px; padding: 0 2px; font-size: 14px; }
 #admin-lista > .pg:first-child { padding-top: 7px; }
+#admin-lista > .pg:first-child > .pg-linha { padding-top: 0; }
 #admin-lista > .pg:first-child > * { margin-top: 0; }
 .rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--suave); border-top: 1px solid var(--borda); }
 .rs-linha:first-child { border-top: 0; }
@@ -491,6 +492,9 @@ body { padding: 20px 18px; }
 .pg-reembolso .pg-msg:not(:empty) { margin-top: 8px; }
 /* Linha entre o resumo e a primeira transação: de borda a borda da caixa */
 #admin-lista { position: relative; }
+#admin-painel:has(#admin-lista:empty) { margin-top: -8px; }
+#admin-paginas:empty { display: none; }
+#admin-resumo:empty { margin: 0; }
 #admin-lista > .pg:first-child { position: relative; border-top: 0; }
 #admin-lista > .pg:first-child::before { content: ''; position: absolute; top: 0; left: -29px; right: -29px; height: 1px; background: var(--borda); }
 #resultado { padding-top: 90px !important; box-sizing: border-box; }
