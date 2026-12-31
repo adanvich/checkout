@@ -1171,7 +1171,7 @@ async function adminCarregar() {
         const assinInc = (d.assinaturas || []).filter(function (a) { return a.status === 'incomplete' || a.status === 'incomplete_expired'; }).map(function (a) { return { id: a.id, assinaturaId: a.id, assinatura: true, statusAssinatura: 'incomplete', valor: a.valor, status: 'requires_payment_method', recusado: false, forma: 'card', criado: a.criado, intervalo: a.intervalo, unidade: a.unidade, proxima: a.proxima, temCartao: a.temCartao, final: a.final, bandeira: a.bandeira, nomeCliente: a.clienteNome, emailCliente: a.clienteEmail, ip: a.ip, local: a.local, dispositivo: a.dispositivo, reembolsado: 0, reembolsos: [] }; });
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); }).concat(assinInc);
     adminSaldo = d.saldo || null;
-    window.adminExtrato = d.extrato || { depositos: [], tarifas: [], transacoes: [] };
+    window.adminExtrato = Object.assign({ depositos: [], tarifas: [], transacoes: [] }, d.extrato || {}, { assinaturas: d.assinaturas || [] });
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     window.cacheIp = window.cacheIp || {};
@@ -2113,16 +2113,18 @@ async function adminCapturar(p, botao) {
 // Extratos: pagamentos (padrão), depósitos e tarifas
 (function () {
   let filtroExtrato = 'pagamentos';
-  const CORES = { pagamentos: '#8a8f98', depositos: '#27ae60', tarifas: '#e74c3c' };
-  const NOMES = { pagamentos: 'Pagamentos', depositos: 'Depósitos', tarifas: 'Tarifas' };
+  const CORES = { pagamentos: '#8a8f98', assinaturas: '#820ad1', depositos: '#27ae60', tarifas: '#e74c3c' };
+  const NOMES = { pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', depositos: 'Depósitos', tarifas: 'Tarifas' };
   const SVG = function (d) { return "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>'; };
   const ICONES = {
     pagamentos: SVG("<rect x='2' y='5' width='20' height='14' rx='3'/><path d='M2 10h20'/>"),
+    assinaturas: SVG("<path d='M20 11a8 8 0 0 0-14-4M4 4v4h4'/><path d='M4 13a8 8 0 0 0 14 4M20 20v-4h-4'/>"),
     depositos: SVG("<path d='M3 10l9-6 9 6'/><path d='M5 10v8M9.5 10v8M14.5 10v8M19 10v8'/><path d='M3 21h18'/>"),
     tarifas: SVG("<path d='M19 5L5 19'/><circle cx='7' cy='7' r='2.5'/><circle cx='17' cy='17' r='2.5'/>")
   };
   const STATUS_DEP = { paid: ['Pago', 'ok'], pending: ['Pendente', 'espera'], in_transit: ['A caminho', 'espera'], canceled: ['Cancelado', 'cinza'], failed: ['Falhou', 'ruim'] };
   const STATUS_BT = { available: 'Disponível', pending: 'Pendente' };
+  const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'cinza'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'cinza'], paused: ['Pausada', 'cinza'] };
   const dinheiro = function (v) { return adminDinheiro(Math.abs(v)); };
   const dados = function () { return window.adminExtrato || { depositos: [], tarifas: [], transacoes: [] }; };
   const dh = function (ms) { return new Date(ms).toLocaleString('pt-BR'); };
@@ -2138,14 +2140,14 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        g.style.transition = 'opacity .35s ease, max-height .35s ease, margin .35s ease';
+        g.style.transition = 'opacity .12s ease, max-height .12s ease, margin .12s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
         g.style.opacity = '0';
         g.style.maxHeight = '0px';
         g.style.margin = '0';
-                setTimeout(function () { g.style.display = 'none'; }, 360);
+                setTimeout(function () { g.style.display = 'none'; }, 130);
       });
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
@@ -2165,7 +2167,7 @@ async function adminCapturar(p, botao) {
     h.appendChild(tt);
     const c = document.createElement('div');
     c.className = 'flt-chips';
-    ['pagamentos', 'depositos', 'tarifas'].forEach(function (k) {
+    ['pagamentos', 'assinaturas', 'depositos', 'tarifas'].forEach(function (k) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'flt-chip' + (filtroExtrato === k ? ' ativo' : '');
@@ -2203,6 +2205,7 @@ async function adminCapturar(p, botao) {
     let selo = '';
     let classe = '';
     if (k === 'depositos') { logo.textContent = '↓'; sinal = '+'; const s = STATUS_DEP[x.status] || [x.status, 'cinza']; selo = s[0]; classe = s[1]; }
+    else if (k === 'assinaturas') { logo.textContent = '↻'; sinal = ''; const s = STATUS_AS[x.status] || [x.status, 'cinza']; selo = s[0]; classe = s[1]; }
     else { logo.textContent = '−'; sinal = '-'; selo = x.tipoNome; classe = 'ruim'; }
     const textos = document.createElement('div');
     const valor = document.createElement('div');
@@ -2230,17 +2233,29 @@ async function adminCapturar(p, botao) {
     item('ID', x.id);
     if (k === 'depositos') {
       item('Valor', dinheiro(x.valor));
-      item('Status', selo);
+      det.appendChild(adminItem('Status', function (b) { adminTexto(b, selo, 'st-cor ' + classe); }));
       item('Chegada prevista', x.data ? dataUtc(x.data) : '');
       item('Destino', x.destino);
       item('Método', x.metodo === 'instant' ? 'Instantâneo' : (x.metodo ? 'Padrão' : ''));
       item('Tipo', x.automatico ? 'Automático' : 'Manual');
       item('Descrição', x.descricao);
       item('Motivo da falha', x.motivoFalha);
+    }     } else if (k === 'assinaturas') {
+      item('Valor', dinheiro(x.valor));
+      det.appendChild(adminItem('Status', function (b) { adminTexto(b, selo, 'st-cor ' + classe); }));
+      item('Recorrência', 'A cada ' + (x.intervalo || 1) + ' ' + ({ day: 'dia(s)', week: 'semana(s)', month: 'mês(es)', year: 'ano(s)' }[x.unidade] || x.unidade || ''));
+      item('Criada em', x.criado ? dh(x.criado) : '');
+      item('Próxima cobrança', x.proxima ? dataUtc(x.proxima) : '');
+      item('Cliente', x.clienteNome);
+      item('E-mail', x.clienteEmail);
+      item('Cartão', x.final ? (x.bandeira || '') + ' final ' + x.final : '');
+      item('IP', x.ip);
+      item('Local', x.local);
+      item('Dispositivo', x.dispositivo);
     } else {
       item('Tipo', x.tipoNome);
       item('Valor debitado', dinheiro(x.valor));
-      item('Situação', STATUS_BT[x.status] || x.status);
+            det.appendChild(adminItem('Situação', function (b) { adminTexto(b, STATUS_BT[x.status] || x.status, 'st-cor ' + (x.status === 'available' ? 'ok' : 'espera')); }));
       item('Disponível em', x.disponivelEm ? dh(x.disponivelEm) : '');
       item('Descrição', x.descricao);
       item('Origem', x.fonte);
@@ -2248,7 +2263,7 @@ async function adminCapturar(p, botao) {
     linha.onclick = function () {
       som.clique();
       detalheAbrir(document.createElement('div'), det);
-      document.getElementById('dt-titulo').textContent = k === 'depositos' ? 'Detalhes do depósito' : 'Detalhes da tarifa';
+            document.getElementById('dt-titulo').textContent = k === 'depositos' ? 'Detalhes do depósito' : (k === 'assinaturas' ? 'Detalhes da assinatura' : 'Detalhes da tarifa');
     };
     el.appendChild(linha);
     el.appendChild(det);
@@ -2312,6 +2327,7 @@ async function adminCapturar(p, botao) {
   const btn = document.getElementById('admin-atualizar');
   const original = btn.onclick;
   btn.onclick = async function () {
+    document.querySelector('.flt-ext') && document.querySelector('.flt-ext').click();
     const ext = document.getElementById('admin-filtros');
     ext.style.transition = 'opacity .45s ease, transform .45s ease';
     return original.apply(this, arguments);
