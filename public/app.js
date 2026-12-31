@@ -2142,7 +2142,7 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        g.style.transition = 'opacity .12s ease, max-height .35s ease, margin .35s ease';
+        g.style.transition = 'opacity .05s linear, max-height .35s ease, margin .35s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
