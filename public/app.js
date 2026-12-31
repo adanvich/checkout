@@ -1634,6 +1634,20 @@ function adminContaDesenhar(estado, erro) {
   const m = mapa[estado] || ['c-desc', 'Status da conta indisponível'];
   el.classList.add(m[0]);
   el.style.display = 'flex';
+  const glifo = estado === 'bloqueada' ? 'M9 9 L15 15 M15 9 L9 15' : (estado === 'documentos' ? 'M12 7 V13 M12 16.5 V17' : 'M7.5 12.5 L10.5 15.5 L16.5 9');
+  el.innerHTML = "<svg viewBox='0 0 24 24' fill='none'><circle class='c' cx='12' cy='12' r='10'/><path class='g' d='" + glifo + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg><span class='conta-dica'></span>";
+  el.querySelector('.conta-dica').textContent = m[1];
+  el.onmouseenter = function () { el.classList.add('dica-aberta'); };
+  el.onmouseleave = function () { el.classList.remove('dica-aberta'); };
+  el.onclick = function (e) { e.stopPropagation(); el.classList.toggle('dica-aberta'); };
+}
+    ok: ['c-ok', 'Conta em dia'],
+    documentos: ['c-doc', 'A Stripe solicitou documentos'],
+    bloqueada: ['c-bloq', 'Conta restrita']
+  };
+  const m = mapa[estado] || ['c-desc', 'Status da conta indisponível'];
+  el.classList.add(m[0]);
+  el.style.display = 'flex';
   el.innerHTML = "<svg viewBox='0 0 24 24' fill='none'><circle class='c' cx='12' cy='12' r='10'/><path class='g' d='M7.5 12.5 L10.5 15.5 L16.5 9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg><span class='conta-dica'></span>";  el.querySelector('.conta-dica').textContent = m[1];
   el.onmouseenter = function () { el.classList.add('dica-aberta'); };
   el.onmouseleave = function () { el.classList.remove('dica-aberta'); };
