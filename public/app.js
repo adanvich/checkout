@@ -2091,7 +2091,7 @@ async function adminCapturar(p, botao) {
       const bol = document.createElement('span');
       bol.className = 'flt-bolinha';
       bol.innerHTML = ICONES[k];
-      bol.style.cssText = 'display:inline-flex;align-items:center;color:' + CORES[k] + ';';
+      bol.style.cssText = 'display:inline-flex;align-items:center;color:' + (filtroExtrato === k ? 'var(--fundo, #000)' : 'inherit') + ';';
       const t = document.createElement('span');
       t.textContent = NOMES[k];
       const n = document.createElement('span');
@@ -2225,5 +2225,15 @@ async function adminCapturar(p, botao) {
       window.scrollTo(0, w);
       l.style.minHeight = '';
     });
+  };
+})();
+// Atualizar: tudo sai e volta junto, incluindo os extratos
+(function () {
+  const btn = document.getElementById('admin-atualizar');
+  const original = btn.onclick;
+  btn.onclick = async function () {
+    const ext = document.getElementById('admin-filtros');
+    ext.style.transition = 'opacity .45s ease, transform .45s ease';
+    return original.apply(this, arguments);
   };
 })();
