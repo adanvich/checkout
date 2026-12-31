@@ -872,8 +872,7 @@ const ADMIN_BANDEIRAS = { visa: 'visa', mastercard: 'mastercard', amex: 'america
 // Celular: os botões do canto sobem junto com a rolagem da tela aberta
 function adminCantoRolar() {
   let y = 0;
-  if (window.innerWidth <= 600) {
-    if (adminModal.classList.contains('aberto')) y = adminModal.scrollTop;
+  if (true) {    if (adminModal.classList.contains('aberto')) y = adminModal.scrollTop;
     else if (tela.classList.contains('mostrar')) y = tela.scrollTop;
     else if (modalPix.classList.contains('aberto')) y = modalPix.scrollTop;
   }
