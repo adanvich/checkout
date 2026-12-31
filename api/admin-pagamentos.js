@@ -83,7 +83,8 @@ module.exports = async function (req, res) {
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
           nivelRisco: (c.outcome && c.outcome.risk_level) || '',
           reservado: p.capture_method === 'manual',
-          assinatura: !!(p.invoice || meta.tipo === 'assinatura')
+          assinatura: !!(p.invoice || meta.tipo === 'assinatura'),
+          assinaturaId: meta.assinatura_id || ''
         };
       }));
       // Assinaturas: todas, inclusive as incompletas
@@ -108,7 +109,7 @@ module.exports = async function (req, res) {
               unidade: rec.interval || '',
               intervalo: rec.interval_count || 1,
               criado: a.created * 1000,
-              proxima: a.current_period_end ? a.current_period_end * 1000 : null,
+              proxima: a.current_period_end ? a.current_period_end * 1000 : (it.current_period_end ? it.current_period_end * 1000 : null),
               clienteId: cli.id || (typeof a.customer === 'string' ? a.customer : ''),
               clienteNome: cli.name || '',
               clienteEmail: cli.email || '',
@@ -291,6 +292,50 @@ module.exports = async function (req, res) {
         if (dp.status !== 'needs_response' && dp.status !== 'warning_needs_response') return res.status(400).json({ erro: 'Esta disputa não está aguardando resposta' });
         const fechada = await stripe.disputes.close(dp.id);
         return res.status(200).json({ status: fechada.status, id: fechada.id });
+      }
+      if (body.acao === 'consultar-disputa') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id do pagamento' });
+        const pi = await stripe.paymentIntents.retrieve(body.id, { expand: ['latest_charge.dispute'] });
+        const dp = pi.latest_charge && pi.latest_charge.dispute;
+        if (!dp || typeof dp !== 'object') return res.status(400).json({ erro: 'Este pagamento não tem disputa' });
+        return res.status(200).json({ status: dp.status, id: dp.id });
+      }
+      if (body.acao === 'antecipar') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const sub = await stripe.subscriptions.retrieve(body.id);
+        if (sub.status === 'canceled') return res.status(400).json({ erro: 'Esta assinatura está cancelada' });
+        const fat = await stripe.invoices.create({ customer: sub.customer, subscription: sub.id, auto_advance: false });
+        const fin = await stripe.invoices.finalizeInvoice(fat.id);
+        const paga = await stripe.invoices.pay(fin.id);
+        if (paga.status !== 'paid') return res.status(400).json({ erro: 'A cobrança não foi paga' });
+        return res.status(200).json({ status: paga.status, id: paga.id });
+      }
+      if (body.acao === 'alterar-recorrencia') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const n = parseInt(body.intervalo, 10);
+        if (!n || n < 1) return res.status(400).json({ erro: 'Intervalo inválido' });
+        const unidade = ['day', 'week', 'month', 'year'].indexOf(body.unidade) !== -1 ? body.unidade : 'day';
+        const sub = await stripe.subscriptions.retrieve(body.id);
+        const item = sub.items.data[0];
+        const preco = await stripe.prices.create({ currency: item.price.currency, unit_amount: item.price.unit_amount, product: item.price.product, recurring: { interval: unidade, interval_count: n } });
+        const nova = await stripe.subscriptions.update(sub.id, { items: [{ id: item.id, price: preco.id }], proration_behavior: 'none', billing_cycle_anchor: 'now' });
+        return res.status(200).json({ status: nova.status, id: nova.id });
+      }
+      if (body.acao === 'cobrar-assinatura') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const sub = await stripe.subscriptions.retrieve(body.id, { expand: ['latest_invoice', 'default_payment_method', 'customer'] });
+        const cli = (sub.customer && typeof sub.customer === 'object') ? sub.customer : {};
+        const pmId = (sub.default_payment_method && sub.default_payment_method.id) || (cli.invoice_settings && cli.invoice_settings.default_payment_method);
+        if (!pmId) return res.status(400).json({ erro: 'Não há cartão cadastrado' });
+        const fat = sub.latest_invoice;
+        if (!fat || typeof fat !== 'object') return res.status(400).json({ erro: 'Esta assinatura não tem fatura' });
+        const paga = await stripe.invoices.pay(fat.id, { payment_method: pmId });
+        return res.status(200).json({ status: paga.status, id: paga.id });
+      }
+      if (body.acao === 'cancelar-assinatura') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const sub = await stripe.subscriptions.cancel(body.id);
+        return res.status(200).json({ status: sub.status, id: sub.id });
       }
       if (!body.id) return res.status(400).json({ erro: 'Falta o id do pagamento' });
       const dados = { payment_intent: body.id };
