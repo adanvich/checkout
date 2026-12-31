@@ -10,8 +10,7 @@
 <script src='https://js.stripe.com/v3/'></script>
 <style>
 * { box-sizing: border-box; }
-:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; --laranja: #ff8000; --verde: #00c04b; --vermelho: #e8180c; --inv-bg: #000; --inv-fg: #fff; }
-[data-tema='escuro'] { --fundo: #1a1a1a; --caixa: #1a1a1a; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #363636; --campo: #1a1a1a; --destaque: #fff; --destaque-suave: #242424; --laranja: #8f5a0f; --verde: #17653a; --vermelho: #8a2a20; --inv-bg: #fff; --inv-fg: #1a1a1a; }
+:root { --fundo: #fff; --caixa: #fff; --texto: #222; --suave: #717171; --borda: #ddd; --campo: #fff; --destaque: #222; --destaque-suave: #f7f7f7; --laranja: #ff8000; --verde: #00c04b; --vermelho: #e8180c; --inv-bg: #222; --inv-fg: #fff; }[data-tema='escuro'] { --fundo: #1a1a1a; --caixa: #1a1a1a; --texto: #f5f5f5; --suave: #a0a0a0; --borda: #363636; --campo: #1a1a1a; --destaque: #fff; --destaque-suave: #242424; --laranja: #8f5a0f; --verde: #17653a; --vermelho: #8a2a20; --inv-bg: #fff; --inv-fg: #1a1a1a; }
 html, body, button, input, textarea { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 body { margin: 0; padding: 20px; min-height: 100vh; color: var(--texto); background: var(--fundo); transition: background .4s, color .4s; }
 .caixa { max-width: 420px; margin: 40px auto; padding: 28px; background: var(--caixa); color: var(--texto); border: 1px solid var(--borda); border-radius: 24px; transition: background .4s, border-color .4s, color .4s; animation: subir .6s cubic-bezier(.2,.8,.2,1) both; }
@@ -499,10 +498,13 @@ body { padding: 20px 18px; }
 #cantoEsq, #tema, #btn-atualizar { transition: transform 0s, background .2s, color .2s, border-color .2s, z-index 0s .4s !important; }
 body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq, body:has(#detalhe-modal.aberto, #saque-modal.aberto) #tema { transition-delay: 0s !important; }
 [data-tema='escuro'] .info-linha img:not([alt='Apple Pay']), [data-tema='escuro'] .pg-item img.pg-logo-g:not([alt='Apple Pay']) { background: #fff; border-radius: 4px; padding: 2px 4px; }
-input[type=number], input[type=text], input[type=password] { height: 44px; padding: 0 18px; font-size: 15px; }
+input[type=number], input[type=text], input[type=password] { height: 42px; padding: 0 18px; font-size: 13px; }
 .metodos button { height: 44px; font-size: 15px; }
 #area-cartao { padding: 11px 18px; }
-#banco-info, #cep-info { min-height: 44px; }
+#banco-info, #cep-info { min-height: 42px; }
+#pagar { height: 44px; font-size: 15px; background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+#pagar.carregando { width: 44px; }
+#linha-cartao { height: 1px; background: var(--borda); margin: 20px 0 0; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
@@ -525,6 +527,7 @@ input[type=number], input[type=text], input[type=password] { height: 44px; paddi
     <button type='button' id='btn-pix' class='ativo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.8 L21.2 12 L12 21.2 L2.8 12 Z'/><path d='M8 8 L10.6 10.6 Q12 12 13.4 10.6 L16 8 M8 16 L10.6 13.4 Q12 12 13.4 13.4 L16 16'/></svg>Pix</button>
     <button type='button' id='btn-card'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='5' width='19' height='14' rx='2.5'/><path d='M2.5 10 H21.5 M6.5 15 H10'/></svg>Cartão</button>
   </div>
+    <div id='linha-cartao' style='display:none'></div>
   <div id='area-cartao' style='display:none'></div>
   <div id='area-pagador' style='display:none'>
     <label for='nome'>Nome do titular do cartão</label>
@@ -532,21 +535,6 @@ input[type=number], input[type=text], input[type=password] { height: 44px; paddi
     <label for='email'>E-mail do titular do cartão</label>
     <input type='text' id='email' inputmode='email' autocomplete='email' placeholder='nome@exemplo.com'>
   </div>
-  <div id='area-bin' style='display:none'>
-    <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
-    <div class='linha-campo'>
-      <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000'>
-      <div id='banco-info'></div>
-    </div>
-  </div>
-  <div id='area-cep' style='display:none'>
-    <label for='cep'>CEP do titular do cartão (opcional)</label>
-    <div class='linha-campo'>
-      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000'>
-      <div id='cep-info'></div>
-    </div>
-  </div>
-  <div id='area-cartao' style='display:none'></div>
   <div id='area-bin' style='display:none'>
     <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
     <div class='linha-campo'>
