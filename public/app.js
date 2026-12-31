@@ -1243,8 +1243,7 @@ function adminDesenharLista() {
       let ipB = null;
       det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
       let vpnB = null;
-      det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '...' : '-'); }));
-      det.appendChild(adminItem('Dispositivo', function (b) {
+      vpnB = document.createElement('span');      det.appendChild(adminItem('Dispositivo', function (b) {
         const nome = p.dispositivo || '-';
                 const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
         const mk = Object.keys(marcas).find(function (k) { return nome.indexOf(k) === 0; });
