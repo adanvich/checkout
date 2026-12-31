@@ -509,8 +509,8 @@ body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq, body:has(#detalh
 .metodos button { height: 44px; font-size: 15px; }
 #area-cartao { padding: 11px 18px; }
 .caixa.entrando { animation: painelSuave .7s ease both; }
-@keyframes toque { 50% { transform: scale(.94); } }
-#btn-admin:active, #btn-voltar:active { animation: toque .25s ease; }
+#btn-admin { transition: transform .12s ease, background .2s, color .2s, border-color .2s; }
+#btn-admin:active, #btn-voltar:active { transform: scale(.95); }
 #banco-info, #cep-info { min-height: 44px; }
 #pagar { height: 44px; font-size: 15px; background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #pagar.carregando { width: 44px; }
