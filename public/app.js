@@ -951,34 +951,37 @@ document.getElementById('admin-sair').onclick = function () {
   try { localStorage.removeItem('adminToken'); } catch (e) {}
   document.getElementById('admin-lista').innerHTML = '';
   document.getElementById('admin-resumo').textContent = '';
+  document.getElementById('admin-filtros').innerHTML = '';
+  adminFiltroStatus = null;
+  adminFiltroBandeira = null;
   adminMostrar(false);
 };
 document.getElementById('admin-atualizar').onclick = async function () {
   if (this.classList.contains('girando')) return;
   som.clique();
   this.classList.add('girando');
-  const blocos = ['admin-resumo', 'admin-lista', 'admin-paginas'].map(function (i) { return document.getElementById(i); });
+  const blocos = ['admin-resumo', 'admin-filtros', 'admin-lista', 'admin-paginas'].map(function (i) { return document.getElementById(i); });
   blocos.forEach(function (b) { b.classList.add('saindo'); });
-  const lst = document.getElementById('admin-lista');
-const alturaAntes = lst.offsetHeight;
-lst.style.height = alturaAntes + 'px';
-lst.style.overflow = 'hidden';
-lst.style.transition = 'height .5s ease, opacity .45s ease, transform .45s ease';
-const inicio = Date.now();
+  const medidos = [document.getElementById('admin-resumo'), document.getElementById('admin-filtros'), document.getElementById('admin-lista')];
+  const alturasAntes = medidos.map(function (el) { return el.offsetHeight; });
+  medidos.forEach(function (el, k) {
+    el.style.height = alturasAntes[k] + 'px';
+    el.style.overflow = 'hidden';
+    el.style.transition = 'height .5s ease, opacity .45s ease, transform .45s ease';
+  });
+  const inicio = Date.now();
   await espera(250);
   try { await adminCarregar(); } catch (e) {}
-  lst.style.height = 'auto';
-const alturaNova = lst.offsetHeight;
-lst.style.height = alturaAntes + 'px';
-void lst.offsetHeight;
-lst.style.height = alturaNova + 'px';
-await espera(500);
-lst.style.height = '';
-lst.style.overflow = '';
-lst.style.transition = '';
+  medidos.forEach(function (el) { el.style.height = 'auto'; });
+  const alturasNovas = medidos.map(function (el) { return el.offsetHeight; });
+  medidos.forEach(function (el, k) { el.style.height = alturasAntes[k] + 'px'; });
+  void medidos[0].offsetHeight;
+  medidos.forEach(function (el, k) { el.style.height = alturasNovas[k] + 'px'; });
+  blocos.forEach(function (b) { b.classList.remove('saindo'); });
+  await espera(500);
+  medidos.forEach(function (el) { el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; });
   const resto = 600 - (Date.now() - inicio);
   if (resto > 0) await espera(resto);
-  blocos.forEach(function (b) { b.classList.remove('saindo'); });
   this.classList.remove('girando');
 };
 document.getElementById('admin-senha').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('admin-entrar').click(); });
@@ -1105,6 +1108,7 @@ async function adminCarregar() {
   const resumo = document.getElementById('admin-resumo');
   lista.textContent = '';
   resumo.textContent = '';
+  document.getElementById('admin-filtros').innerHTML = '';
   document.getElementById('admin-paginas').innerHTML = '';
   adminErro.textContent = '';  try {
     const r = await fetch('/api/admin-pagamentos', { cache: 'no-store', headers: { Authorization: 'Bearer ' + adminToken } });    const d = await r.json();
@@ -1158,13 +1162,102 @@ function adminRepasseDetalhes(sd) {
   detalheAbrir(document.createElement('div'), det);
   document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
 }
+// ---------- Filtros das transações ----------
+let adminFiltroStatus = null;
+let adminFiltroBandeira = null;
+const FLT_STATUS = [
+  ['Aprovado', '#27ae60', function (p) { var n = adminStatus(p)[0]; return n === 'Aprovado' || n === 'Capturado'; }],
+  ['Reembolsado', '#f39c12', function (p) { return adminStatus(p)[0].indexOf('Reembolsado') === 0; }],
+  ['Expirado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Expirado'; }],
+  ['Recusado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Recusado'; }],
+  ['Contestado', '#e74c3c', function (p) { var n = adminStatus(p)[0]; return n === 'Contestado' || n === 'Contestação aceita'; }]
+];
+function adminItensFiltrados() {
+  var lista = adminItens || [];
+  if (adminFiltroStatus) {
+    var f = FLT_STATUS.filter(function (x) { return x[0] === adminFiltroStatus; })[0];
+    if (f) lista = lista.filter(f[2]);
+  }
+  if (adminFiltroBandeira) {
+    lista = lista.filter(function (p) { return adminFiltroBandeira === 'pix' ? p.forma === 'pix' : p.bandeira === adminFiltroBandeira; });
+  }
+  return lista;
+}
+function adminDesenharFiltros() {
+  var box = document.getElementById('admin-filtros');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!adminItens || !adminItens.length) return;
+  var chip = function (rotulo, ativo, qtd, extra, clique) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'flt-chip' + (ativo ? ' ativo' : '');
+    if (extra) b.appendChild(extra);
+    var t = document.createElement('span');
+    t.textContent = rotulo;
+    b.appendChild(t);
+    var n = document.createElement('span');
+    n.className = 'flt-n';
+    n.textContent = String(qtd);
+    b.appendChild(n);
+    b.onclick = function () { som.clique(); clique(); adminPagina = 1; adminDesenharLista(); };
+    return b;
+  };
+  var grupo = function (titulo, aoLimpar, temFiltro) {
+    var g = document.createElement('div');
+    g.className = 'flt-grupo';
+    var h = document.createElement('div');
+    h.className = 'flt-titulo';
+    var tt = document.createElement('span');
+    tt.textContent = titulo;
+    var l = document.createElement('button');
+    l.type = 'button';
+    l.className = 'flt-limpar' + (temFiltro ? ' visivel' : '');
+    l.textContent = 'Limpar';
+    l.onclick = function () { som.clique(); aoLimpar(); adminPagina = 1; adminDesenharLista(); };
+    h.appendChild(tt);
+    h.appendChild(l);
+    var c = document.createElement('div');
+    c.className = 'flt-chips';
+    g.appendChild(h);
+    g.appendChild(c);
+    box.appendChild(g);
+    return c;
+  };
+  // Status
+  var cs = grupo('Status', function () { adminFiltroStatus = null; }, !!adminFiltroStatus);
+  FLT_STATUS.forEach(function (f) {
+    var qtd = adminItens.filter(f[2]).length;
+    if (!qtd && adminFiltroStatus !== f[0]) return;
+    var bol = document.createElement('span');
+    bol.className = 'flt-bolinha';
+    bol.style.background = f[1];
+    cs.appendChild(chip(f[0], adminFiltroStatus === f[0], qtd, bol, function () { adminFiltroStatus = adminFiltroStatus === f[0] ? null : f[0]; }));
+  });
+  // Bandeira: só as que existem nas transações
+  var cont = {};
+  adminItens.forEach(function (p) {
+    var k = p.forma === 'pix' ? 'pix' : (ADMIN_BANDEIRAS[p.bandeira] ? p.bandeira : null);
+    if (k) cont[k] = (cont[k] || 0) + 1;
+  });
+  var chaves = Object.keys(cont);
+  if (chaves.length) {
+    var cb = grupo('Bandeira', function () { adminFiltroBandeira = null; }, !!adminFiltroBandeira);
+    chaves.forEach(function (k) {
+      var img = null;
+      var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
+      var slug = k === 'pix' ? 'pix' : ADMIN_BANDEIRAS[k];
+      img = adminImagem('https://cdn.simpleicons.org/' + slug, nome);
+      cb.appendChild(chip(nome, adminFiltroBandeira === k, cont[k], img, function () { adminFiltroBandeira = adminFiltroBandeira === k ? null : k; }));
+    });
+  }
+}
 function adminDesenharLista() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
   lista.innerHTML = '';
   adminDetalhes = {};
-  if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
-  resumo.innerHTML = '';
+  if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-filtros').innerHTML = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }  resumo.innerHTML = '';
   const rsLinha = function (rotulo, valor, data, clique) {
     const l = document.createElement('div');
     l.className = 'rs-linha';
@@ -1190,9 +1283,12 @@ function adminDesenharLista() {
   else rsLinha('Próximo depósito', '-');
   rsLinha('Último depósito', sd.ultimo ? adminDinheiro(sd.ultimo.valor) : '-', sd.ultimo ? dataUtc(sd.ultimo.data) : '', sd.ultimo ? function () { adminRepasseDetalhes({ disponivel: sd.disponivel, aReceber: sd.aReceber, proximo: sd.ultimo }); } : null);  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
   rsLinha('Pagamentos', String(adminItens.length));
+  adminDesenharFiltros();
   adminDesenharPaginas();
   const inicio = (adminPagina - 1) * ADMIN_POR_PAGINA;
-  const pagina = adminItens.slice(inicio, inicio + ADMIN_POR_PAGINA);
+  const filtrados = adminItensFiltrados();
+  const pagina = filtrados.slice(inicio, inicio + ADMIN_POR_PAGINA);
+  if (!filtrados.length) { const v = document.createElement('div'); v.className = 'flt-vazio'; v.textContent = 'Nenhuma transação com esse filtro.'; lista.appendChild(v); }
   try {
     pagina.forEach(function (p) {
       const st = adminStatus(p);
@@ -1647,7 +1743,7 @@ const ADMIN_POR_PAGINA = 20;
 function adminDesenharPaginas() {
   const box = document.getElementById('admin-paginas');
   box.innerHTML = '';
-  const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
+  const total = Math.ceil(adminItensFiltrados().length / ADMIN_POR_PAGINA);
   if (total <= 1) return;
   const MAX_BOTOES = 5;
   let ini = Math.max(1, adminPagina - Math.floor(MAX_BOTOES / 2));
