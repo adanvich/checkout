@@ -272,6 +272,13 @@ function arco(de, ate, cor) {
 }
 async function buscarRisco(id) {
   try {
+    const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d.nivel ? d : null;
+  } catch (e) { return null; }
+}
+  try {
     const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
     const dados = await r.json();
     if (!r.ok) return null;
@@ -695,7 +702,8 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
     const valor = document.getElementById('valor').value;
     const reserva = document.getElementById('preautorizar').checked;
     const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, assinar: document.getElementById('assinar').checked, intervalo: document.getElementById('sub-intervalo').value, unidade: document.getElementById('sub-unidade').value, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });    const dados = await r.json();
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
+    const dados = await r.json();
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
     if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
