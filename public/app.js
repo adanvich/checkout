@@ -1238,7 +1238,7 @@ function adminDesenharLista() {
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
       if (p.forma !== 'pix') det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b, p.banco ? { nome: p.banco, logo: p.bancoLogo } : null); }));
       if (p.forma !== 'pix') det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
         const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
@@ -1370,12 +1370,18 @@ function adminDesenharLista() {
   } catch (e) { adminErro.textContent = e.message; }
 }
 // Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
-async function adminBanco(bin, b) {
+async function adminBanco(bin, b, salvo) {
   try {
-    const r = await fetch('/api/banco?bin=' + bin);
-    const d = await r.json();
+    let d;
+    if (salvo && salvo.nome) {
+      d = { banco: salvo.nome, logo: salvo.logo, pais: '' };
+    } else {
+      const r = await fetch('/api/banco?bin=' + bin);
+      d = await r.json();
+      if (!r.ok) d = {};
+    }
     b.textContent = '';
-    if (!r.ok || !d.banco) { adminTexto(b, 'Não identificado'); return; }
+    if (!d.banco) { adminTexto(b, 'Não identificado'); return; }
     if (d.logo) b.appendChild(adminImagem(d.logo, d.banco));
     const nome = d.banco + (d.pais ? ' · ' + d.pais : '');
     const curto = abreviar(nome, 40);
@@ -1384,12 +1390,12 @@ async function adminBanco(bin, b) {
     t.textContent = curto;
     t.title = nome;
     let aberto = false;
-      t.onclick = function (ev) {
-        ev.stopPropagation();
-        aberto = !aberto;
-        t.textContent = aberto ? nome : curto;
-        t.classList.toggle('aberto', aberto);
-      };
+    t.onclick = function (ev) {
+      ev.stopPropagation();
+      aberto = !aberto;
+      t.textContent = aberto ? nome : curto;
+      t.classList.toggle('aberto', aberto);
+    };
     b.appendChild(t);
   } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
 }
