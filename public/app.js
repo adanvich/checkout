@@ -2231,7 +2231,7 @@ async function adminCapturar(p, botao) {
     det.className = 'pg-detalhe';
     const item = function (r, t) { if (t === '' || t == null) return; det.appendChild(adminItem(r, function (b) { adminTexto(b, t, r === 'ID' ? 'quebra' : ''); })); };
     item('ID', x.id);
-    if (k === 'depositos') {
+        if (k === 'depositos') {
       item('Valor', dinheiro(x.valor));
       det.appendChild(adminItem('Status', function (b) { adminTexto(b, selo, 'st-cor ' + classe); }));
       item('Chegada prevista', x.data ? dataUtc(x.data) : '');
@@ -2240,7 +2240,7 @@ async function adminCapturar(p, botao) {
       item('Tipo', x.automatico ? 'Automático' : 'Manual');
       item('Descrição', x.descricao);
       item('Motivo da falha', x.motivoFalha);
-    }     } else if (k === 'assinaturas') {
+    } else if (k === 'assinaturas') {
       item('Valor', dinheiro(x.valor));
       det.appendChild(adminItem('Status', function (b) { adminTexto(b, selo, 'st-cor ' + classe); }));
       item('Recorrência', 'A cada ' + (x.intervalo || 1) + ' ' + ({ day: 'dia(s)', week: 'semana(s)', month: 'mês(es)', year: 'ano(s)' }[x.unidade] || x.unidade || ''));
@@ -2255,7 +2255,7 @@ async function adminCapturar(p, botao) {
     } else {
       item('Tipo', x.tipoNome);
       item('Valor debitado', dinheiro(x.valor));
-            det.appendChild(adminItem('Situação', function (b) { adminTexto(b, STATUS_BT[x.status] || x.status, 'st-cor ' + (x.status === 'available' ? 'ok' : 'espera')); }));
+      det.appendChild(adminItem('Situação', function (b) { adminTexto(b, STATUS_BT[x.status] || x.status, 'st-cor ' + (x.status === 'available' ? 'ok' : 'espera')); }));
       item('Disponível em', x.disponivelEm ? dh(x.disponivelEm) : '');
       item('Descrição', x.descricao);
       item('Origem', x.fonte);
