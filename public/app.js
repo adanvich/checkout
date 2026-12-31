@@ -1252,7 +1252,7 @@ function adminDesenharLista() {
           const lg = document.createElement('img');
           lg.src = 'https://cdn.simpleicons.org/' + marcas[mk];
           lg.alt = mk;
-          lg.style.cssText = 'height:16px;width:auto;margin-right:6px;vertical-align:middle;flex-shrink:0;';
+          lg.style.cssText = 'height:16px;width:auto;margin-right:2px;vertical-align:middle;flex-shrink:0;';
           if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
           lg.onerror = function () { lg.style.display = 'none'; };
           b.appendChild(lg);
