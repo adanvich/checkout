@@ -497,6 +497,14 @@ function motivoDaRecusa(t) {
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
   
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
+    if (s.indexOf('expir') !== -1 || s.indexOf('venc') !== -1) return 'Cartão vencido';
+  if (s.indexOf('cvc') !== -1 || s.indexOf('segurança') !== -1) return 'Código de segurança inválido';
+  if (s.indexOf('autentic') !== -1) return 'Falha na autenticação';
+  if (s.indexOf('perdido') !== -1 || s.indexOf('roubado') !== -1 || s.indexOf('bloque') !== -1) return 'Cartão bloqueado';
+  if (s.indexOf('inválid') !== -1 || s.indexOf('incorret') !== -1) return 'Dados do cartão inválidos';
+  if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
+  return t ? String(t) : 'Motivo não informado';
+}
   // Traduz os motivos que vêm em inglês da Stripe
 function traduzirMotivo(texto) {
   const original = String(texto || '');
