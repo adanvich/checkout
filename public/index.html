@@ -568,7 +568,8 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 #area-assinatura { animation: entrar .35s ease both; }
 #area-assinatura label[for='sub-intervalo'] { margin-top: 18px; }
 #area-assinatura input[type=number] { width: 45%; flex-shrink: 0; }
-#area-assinatura select { flex: 1; min-width: 0; height: 44px; padding: 0 18px; font-size: 15px; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
+#area-assinatura select { flex: 1; min-width: 0; height: 44px; padding: 0 44px 0 18px; font-size: 15px; color: var(--texto); background-color: var(--campo); border: 1px solid var(--borda); border-radius: 999px; appearance: none; -webkit-appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 18px center; }
+[data-tema='escuro'] #area-assinatura select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f5' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); }
 #area-assinatura select:focus { outline: none; border-color: var(--texto); }
 #btn-voltar:active { transform: scale(.9); }
 @keyframes painelSuave2 { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
@@ -577,6 +578,7 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 html, body { background: var(--fundo) !important; }
 @keyframes fadeExtrato { from { opacity: 0; transform: scale(.995); } to { opacity: 1; transform: none; } }
 #area-extrato { animation: fadeExtrato .45s ease both; }
+body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resultado.mostrar, #reembolso-modal.aberto) #tema { display: none !important; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
