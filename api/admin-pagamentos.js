@@ -88,7 +88,7 @@ module.exports = async function (req, res) {
         };
       }));
       // Assinaturas: todas, inclusive as incompletas
-      let assinaturas = [];
+      let assinaturas = []; let assinaturasErro = '';
       try {
         let depoisAs;
         for (let i = 0; i < 5; i++) {
@@ -121,12 +121,12 @@ module.exports = async function (req, res) {
               ip: (a.metadata && a.metadata.ip) || '',
               local: (a.metadata && a.metadata.local) || '',
               dispositivo: (a.metadata && a.metadata.dispositivo) || ''
-            };
+              };
           }));
           if (!pgAs.has_more || !pgAs.data.length) break;
           depoisAs = pgAs.data[pgAs.data.length - 1].id;
         }
-      } catch (e) {}
+      } catch (e) { assinaturasErro = e.message; }
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
         const b = await stripe.balance.retrieve();
@@ -250,7 +250,7 @@ module.exports = async function (req, res) {
         else if (a.charges_enabled === false) conta = 'bloqueada';
         else conta = 'ok';
       } catch (e) { conta = 'desconhecido'; contaErro = e.message; }
-      return res.status(200).json({ itens: itens, assinaturas: assinaturas, saldo: saldo, extrato: extrato, conta: { estado: conta, erro: contaErro } });
+      return res.status(200).json({ itens: itens, assinaturas: assinaturas, assinaturasErro: assinaturasErro, saldo: saldo, extrato: extrato, conta: { estado: conta, erro: contaErro } });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
