@@ -469,17 +469,14 @@ async function finalizar(ok, titulo, texto, opcoes) {
   preencherInfo(dados, ultimoMetodo);
   await espera(700);
   revelarBotoes(ok);
-}function revelarBotoes(ok) {
+}
+function revelarBotoes(ok) {
   document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
   const rep = document.getElementById('repetir-botao');
   rep.classList.toggle('escondido', !(ok && (segredoCartao || ultimoMetodo === 'pix')));
   elAcoes.classList.add('ver');
 }
 function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
-function contaRestrita(texto) {
-  const s = String(texto || '').toLowerCase();
-  return s.indexOf('conta_restrita') !== -1 || s.indexOf('restrict') !== -1 || s.indexOf('capabilit') !== -1 || s.indexOf('charges_enabled') !== -1 || s.indexOf('not able to process') !== -1;
-}
 function contaRestrita(texto) {
   const s = String(texto || '').toLowerCase();
   return s.indexOf('conta_restrita') !== -1 || s.indexOf('restrict') !== -1 || s.indexOf('capabilit') !== -1 || s.indexOf('charges_enabled') !== -1 || s.indexOf('not able to process') !== -1;
@@ -1288,7 +1285,7 @@ function adminDesenharLista() {
   const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
   rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
   if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
-  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
+    else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
   else rsLinha('Próximo depósito', '-');
   rsLinha('Último depósito', sd.ultimo ? adminDinheiro(sd.ultimo.valor) : '-', sd.ultimo ? dataUtc(sd.ultimo.data) : '', sd.ultimo ? function () { adminRepasseDetalhes({ disponivel: sd.disponivel, aReceber: sd.aReceber, proximo: sd.ultimo }); } : null);
   rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
