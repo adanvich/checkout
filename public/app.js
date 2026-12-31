@@ -2185,7 +2185,7 @@ async function adminCapturar(p, botao) {
       b.appendChild(bol);
       b.appendChild(t);
       b.appendChild(n);
-      b.onclick = function () { som.clique(); filtroExtrato = k; adminPagina = 1; adminDesenharLista(); };
+      b.onclick = function () { if (filtroExtrato === k) return; som.clique(); filtroExtrato = k; adminPagina = 1; adminDesenharLista(); };
       c.appendChild(b);
     });
     g.appendChild(h);
