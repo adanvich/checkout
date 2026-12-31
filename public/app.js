@@ -1223,7 +1223,10 @@ function adminDesenharLista() {
           adminTexto(b, '-');
         }
         if (p.tresDs) {
-          b.appendChild(adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g'));
+          const i3ds = adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g');
+          i3ds.style.height = '16px';
+          i3ds.style.width = 'auto';
+          b.appendChild(i3ds);
           adminTexto(b, '-');
         }
         if (forma) {
