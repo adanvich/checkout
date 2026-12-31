@@ -1203,7 +1203,7 @@ function adminDesenharLista() {
       det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
       det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
-      det.appendChild(adminItem('Score', function (b) {
+      det.appendChild(if (p.forma !== 'pix') det.appendChild(adminItem('Score', function (b) {('Score', function (b) {
         const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
         const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
         const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
@@ -1236,7 +1236,7 @@ function adminDesenharLista() {
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
       det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
-      det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
       det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
         const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
