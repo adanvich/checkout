@@ -1195,11 +1195,11 @@ function adminRepasseDetalhes(sd) {
   if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
   detalheAbrir(document.createElement('div'), det);
     document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
-}
 // ---------- Filtros das transações ----------
 let adminFiltroStatus = null;
 let adminFiltroBandeira = null;
 let adminFiltroAssinatura = false;
+let adminFiltro3ds = false;
 function adminEhAssinatura(p) { return !!(p.assinatura || p.assinaturaId || p.subscription); }
 const FLT_STATUS = [
   ['Aprovado', '#27ae60', function (p) { var n = adminStatus(p)[0]; return n === 'Aprovado' || n === 'Capturado'; }],
@@ -1219,6 +1219,9 @@ function adminItensFiltrados() {
   }
   if (adminFiltroAssinatura) {
     lista = lista.filter(adminEhAssinatura);
+  }
+  if (adminFiltro3ds) {
+    lista = lista.filter(function (p) { return !!p.tresDs; });
   }
   return lista;
 }
@@ -1281,6 +1284,14 @@ function adminDesenharFiltros() {
     var bolAss = document.createElement('span');
     bolAss.className = 'flt-bolinha assinatura';
     ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, bolAss, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
+  }  // 3DS
+  var qtd3ds = adminItens.filter(function (p) { return !!p.tresDs; }).length;
+  if (qtd3ds || adminFiltro3ds) {
+    var c3 = grupo('3DS', function () { adminFiltro3ds = false; }, adminFiltro3ds);
+    var bol3 = document.createElement('span');
+    bol3.className = 'flt-bolinha';
+    bol3.style.background = '#2980b9';
+    c3.appendChild(chip('3DS', adminFiltro3ds, qtd3ds, bol3, function () { adminFiltro3ds = !adminFiltro3ds; }));
   }
   // Status
   var cs = grupo('Status', function () { adminFiltroStatus = null; }, !!adminFiltroStatus);
