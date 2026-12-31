@@ -1578,7 +1578,6 @@ function adminDesenharLista() {
         areaAs.appendChild(mk('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(p, ev.currentTarget); }, false));
         reembolsosCaixas.push(areaAs);
       }
-      }
       if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
         const areaDisp = document.createElement('div');
         areaDisp.className = 'pg-botoes';
