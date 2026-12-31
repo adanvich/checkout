@@ -933,7 +933,7 @@ document.getElementById('btn-admin').onclick = function () {
   if (aberto) { adminModal.classList.remove('aberto'); adminRotulo(); return; }
   adminErro.textContent = '';
   adminModal.classList.add('aberto');
-  if (adminToken) { adminMostrar(true); adminCarregar(); }
+  if (adminToken) { adminMostrar(true); if (adminItens && adminItens.length) adminDesenharLista(); else adminCarregar(); }
   else adminMostrar(false);
 };
 adminRotulo();
@@ -998,19 +998,17 @@ document.getElementById('admin-entrar').onclick = async function () {
   botao.classList.remove('carregando');
   botao.classList.remove('concluido');
   botao.disabled = false;
-};
-function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
-// Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
-function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
 function adminIconeStatus(nome) {
-  const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
-  if (nome === 'Aprovado' || nome === 'Capturado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
-  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
-  if (nome === 'Reservado' || nome === 'Liberado') return base('#8a8f98') + "<path d='M12 3 V14 M12 20 V20.5'/></svg>";
-  if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
+  const base = function (cor, mg) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:" + mg + "px'>"; };
+  if (nome === 'Aprovado' || nome === 'Capturado') return base('#27ae60', -2) + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
+  if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído' || nome === 'Contestado' || nome === 'Contestação aceita') return base('#e74c3c', -3) + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
+  if (nome === 'Reservado' || nome === 'Liberado') return base('#8a8f98', -7) + "<path d='M12 3 V14 M12 20 V20.5'/></svg>";
+  if (nome.indexOf('Reembolsado') === 0) return base('#f39c12', -2) + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
 }
 function adminStatus(p) {
+  if (p.disputa && p.disputa.status === 'lost') return ['Contestação aceita', 'ruim'];
+  if (p.disputa && p.disputa.status !== 'won') return ['Contestado', 'ruim'];
   if (p.status === 'canceled' && !p.reembolsado) return ['Liberado', 'cinza'];
   if (p.recusado && p.status !== 'succeeded') return ['Recusado', 'ruim'];
   const mapa = { succeeded: [p.reservado ? 'Capturado' : 'Aprovado', 'ok'], requires_capture: ['Reservado', 'cinza'], processing: ['Processando', 'espera'], requires_action: ['Aguardando', 'espera'], requires_payment_method: ['Não concluído', 'ruim'], canceled: ['Liberado', 'cinza'] };
@@ -1085,7 +1083,7 @@ function detalheFechar() {
 async function adminCarregar() {
   const lista = document.getElementById('admin-lista');
   const resumo = document.getElementById('admin-resumo');
-  lista.textContent = 'Carregando...';
+  lista.textContent = '';
   resumo.textContent = '';
   document.getElementById('admin-paginas').innerHTML = '';
   adminErro.textContent = '';  try {
@@ -1250,6 +1248,8 @@ function adminDesenharLista() {
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
           if (forma[0] === 'pix') { lg.style.height = '21px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'mastercard') { lg.style.width = '27px'; lg.style.height = '21px'; }
+          if (forma[0] === 'visa') { lg.style.width = '35px'; lg.style.height = '27px'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
@@ -1296,8 +1296,7 @@ function adminDesenharLista() {
                 };
        b.appendChild(t);
       }));
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra st-cor ruim'); b.title = p.motivo; }));      const reembolsosCaixas = [];
-        (p.reembolsos || []).forEach(function (rf, idxRf) {
+if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));(p.reembolsos || []).forEach(function (rf, idxRf) {
         const caixa = document.createElement('div');
         caixa.className = 'pg-detalhe pg-rf';
         const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
@@ -1326,7 +1325,18 @@ function adminDesenharLista() {
         areaCap.appendChild(botaoLib);
         reembolsosCaixas.push(areaCap);
       }
-      if (p.status === 'succeeded' && p.reembolsado < p.valor) {
+        if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
+        const areaDisp = document.createElement('div');
+        areaDisp.className = 'pg-botoes';
+        const botaoDisp = document.createElement('button');
+        botaoDisp.type = 'button';
+        botaoDisp.className = 'admin-botao pg-btn-vermelho';
+        botaoDisp.textContent = 'Aceitar disputa';
+        botaoDisp.onclick = function () { adminAceitarDisputa(p, botaoDisp); };
+        areaDisp.appendChild(botaoDisp);
+        reembolsosCaixas.push(areaDisp);
+      }
+      if (p.status === 'succeeded' && p.reembolsado < p.valor && !p.disputa) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
         const area = document.createElement('div');
         area.className = 'pg-detalhe pg-reembolso';
@@ -1608,7 +1618,7 @@ function adminContaDesenhar(estado, erro) {
 }
 // Paginação da lista de pagamentos
 let adminPagina = 1;
-const ADMIN_POR_PAGINA = 10;
+const ADMIN_POR_PAGINA = 20;
 function adminDesenharPaginas() {
   const box = document.getElementById('admin-paginas');
   box.innerHTML = '';
@@ -1697,7 +1707,32 @@ async function adminLiberar(p, botao) {
   }
   botao.disabled = false;
 }
-// Capturar: tela laranja carregando, verde com confete quando capturar
+// Aceitar disputa: tela vermelha carregando, verde com confete quando aceitar
+async function adminAceitarDisputa(p, botao) {
+  if (!confirm('Aceitar a disputa de ' + adminDinheiro(p.valor) + '? Isso é definitivo e você perde o valor.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('erro', 'Aceitando disputa...', 'Aguarde, não feche esta tela.', false);
+  document.getElementById('rb-icone').innerHTML = `<div class='roda'></div>`;
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'aceitar-disputa', id: p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível aceitar a disputa');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Disputa aceita', 'Contestação aceita com sucesso.');
+    fogos();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Disputa não aceita', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+  // Capturar: tela laranja carregando, verde com confete quando capturar
 async function adminCapturar(p, botao) {
   if (!confirm('Confirmar a captura de ' + adminDinheiro(p.valor) + '?')) return;
   botao.disabled = true;
