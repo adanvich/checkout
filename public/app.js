@@ -1171,6 +1171,7 @@ async function adminCarregar() {
     }));
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
+  }
 const FALHA_REEMBOLSO = { lost_or_stolen_card: 'Cartão perdido ou roubado', expired_or_canceled_card: 'Cartão vencido ou cancelado', insufficient_funds: 'Saldo insuficiente', declined: 'Recusado pelo banco', merchant_request: 'Cancelado a pedido da loja', unknown: 'Motivo desconhecido' };
 function adminRepasseDetalhes(sd) {
   som.clique();
