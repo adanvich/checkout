@@ -47,6 +47,52 @@ function limpar(t) {
     .trim();
 }
 
+// Consulta duas fontes: binlist.io primeiro, binlist.net como reserva.
+// Devolve { nome, scheme, pais, emoji }, { nome: null } se o BIN não existe, ou null se as duas falharem.
+async function consultar(bin) {
+  let semRegistro = false;
+
+  try {
+    const r = await fetch('https://binlist.io/lookup/' + bin + '/', {
+      headers: { 'User-Agent': 'pagina-de-pagamento/1.0' },
+    });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.success && d.bank && d.bank.name) {
+        return {
+          nome: d.bank.name,
+          scheme: d.scheme ? String(d.scheme).toLowerCase() : null,
+          pais: d.country && d.country.name ? d.country.name : null,
+          emoji: d.country && d.country.emoji ? d.country.emoji : null,
+        };
+      }
+      semRegistro = true;
+    }
+  } catch (e) {}
+
+  try {
+    const r = await fetch('https://lookup.binlist.net/' + bin, {
+      headers: { 'Accept-Version': '3' },
+    });
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.bank && d.bank.name) {
+        return {
+          nome: d.bank.name,
+          scheme: d.scheme || null,
+          pais: d.country && d.country.name ? d.country.name : null,
+          emoji: d.country && d.country.emoji ? d.country.emoji : null,
+        };
+      }
+      semRegistro = true;
+    } else if (r.status === 404) {
+      semRegistro = true;
+    }
+  } catch (e) {}
+
+  return semRegistro ? { nome: null } : null;
+}
+
 module.exports = async (req, res) => {
   try {
     const bin = String((req.query && req.query.bin) || '').replace(/\D/g, '').slice(0, 6);
@@ -54,83 +100,11 @@ module.exports = async (req, res) => {
       return res.status(400).json({ erro: 'Envie os 6 primeiros dígitos' });
     }
 
-    const r = await fetch('https://lookup.binlist.net/' + bin, {
-      headers: { 'Accept-Version': '3' },
-    });
-    if (r.status === 404) return res.status(200).json({ banco: null });
-    if (r.status === 429) return res.status(429).json({ erro: 'Muitas consultas, tente mais tarde' });
-    if (!r.ok) return res.status(502).json({ erro: 'Consulta indisponível' });
+    const info = await consultar(bin);
+    if (!info) return res.status(502).json({ erro: 'Consulta indisponível' });
+    if (!info.nome) return res.status(200).json({ banco: null, bandeira: info.scheme || null });
 
-    const dado = await r.json();
-    const nome = dado.bank && dado.bank.name ? dado.bank.name : null;
-    if (!nome) return res.status(200).json({ banco: null, bandeira: dado.scheme || null });
+    const nome = info.nome;
 
     // Procura o banco na lista oficial e só mostra a logo se o nome bater bem
-    let logo = null;
-    try {
-      const [indice, urls] = await Promise.all([
-        fetch(CDN + '/data/cdn-index.min.json').then(x => x.json()),
-        fetch(CDN + '/data/logo-urls.min.json').then(x => x.json()),
-      ]);
-      const alvo = limpar(nome);
-      const nomeBruto = String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-
-      // 1) Atalho: se o nome contém o de um banco comum, usa o código dele
-      for (const [palavra, ispb] of ATALHOS) {
-        if (nomeBruto.includes(palavra) && urls[ispb]) { logo = urls[ispb]; break; }
-      }
-
-      // 2) Se não achou, compara por semelhança de palavras, de forma bem solta
-      if (!logo && alvo.length >= 3) {
-        const palavrasAlvo = alvo.split(' ').filter(p => p.length >= 3);
-        let melhor = null;
-        let melhorNota = 0;
-        let empate = false;
-        for (const ispb in indice.institutions) {
-          if (!urls[ispb]) continue;
-          const reg = indice.institutions[ispb];
-          const oficial = limpar(reg[1]);
-          if (!oficial) continue;
-          let nota = 0;
-          if (oficial === alvo) {
-            nota = 100;
-          } else if (oficial.includes(alvo) || alvo.includes(oficial)) {
-            nota = 60;
-          } else {
-            const palavrasOf = oficial.split(' ').filter(p => p.length >= 3);
-            const comuns = palavrasAlvo.filter(p => palavrasOf.includes(p)).length;
-            const total = Math.max(palavrasAlvo.length, palavrasOf.length);
-            if (comuns >= 1) {
-              nota = Math.max(1, Math.round((comuns / Math.max(total, 1)) * 50));
-            } else {
-              // semelhança parcial: uma palavra começa igual à outra
-              const parecidas = palavrasAlvo.filter(p => palavrasOf.some(q => q.startsWith(p.slice(0, 4)) || p.startsWith(q.slice(0, 4)))).length;
-              if (parecidas >= 1) nota = 1;
-            }
-          }
-          if (nota > melhorNota) {
-            melhorNota = nota;
-            melhor = ispb;
-            empate = false;
-          } else if (nota === melhorNota && nota > 0) {
-            empate = true;
-          }
-        }
-        // mostra a logo do banco mais parecido, mesmo que a combinação seja fraca
-        if (melhor) logo = urls[melhor];
-      }
-    } catch (e) {
-      logo = null;
-    }
-
-    res.status(200).json({
-      banco: nome,
-      bandeira: dado.scheme || null,
-      logo,
-      pais: dado.country && dado.country.name ? dado.country.name : null,
-      paisEmoji: dado.country && dado.country.emoji ? dado.country.emoji : null,
-    });
-  } catch (e) {
-    res.status(500).json({ erro: 'Erro ao consultar o banco' });
-  }
-};
+    let
