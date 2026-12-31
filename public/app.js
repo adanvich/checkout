@@ -1270,7 +1270,9 @@ function adminDesenharFiltros() {
     var qtdAss = adminItens.filter(adminEhAssinatura).length;
   if (qtdAss || adminFiltroAssinatura) {
     var ca = grupo('Assinatura', function () { adminFiltroAssinatura = false; }, adminFiltroAssinatura);
-    ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, null, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
+    var bolAss = document.createElement('span');
+bolAss.className = 'flt-bolinha assinatura';
+ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, bolAss, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
   }
   var cs = grupo('Status', function () { adminFiltroStatus = null; }, !!adminFiltroStatus);
   FLT_STATUS.forEach(function (f) {
