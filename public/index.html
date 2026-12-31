@@ -525,7 +525,9 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 #admin-sacar { height: 34px; padding: 0 14px; font-size: 13px; }
 #admin-atualizar { width: 34px; height: 34px; }
 #admin-painel:has(#admin-lista:empty) { margin-top: 0; }
-#admin-resumo { margin: 0 0 26px; padding: 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-resumo { margin: 0 0 26px; padding: 18px 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-resumo .rs-linha:first-child { padding-top: 0; }
+#admin-resumo .rs-linha:last-child { padding-bottom: 0; }
 #admin-lista { padding: 0 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
 #admin-lista > .pg:first-child::before { display: none; }
 #admin-lista > .pg:first-child { padding-top: 0; }
@@ -549,13 +551,15 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 .flt-chip.ativo { font-weight: 600; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
 .flt-chip .flt-bolinha { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .flt-chip img { width: 18px; height: 14px; object-fit: contain; flex-shrink: 0; }
-.flt-chip img.flt-visa { width: 23px; height: 18px; }
-.flt-chip img.flt-mastercard, .flt-chip img.flt-pix { width: 19px; height: 15px; }
+.flt-chip img.flt-visa { width: 26px; height: 20px; }
+.flt-chip img.flt-mastercard { width: 21px; height: 17px; }
+.flt-chip img.flt-pix { width: 20px; height: 16px; }
 .flt-chip.ativo img { filter: brightness(0) invert(1); }
 .flt-chip.ativo img.flt-mastercard { filter: none; }
 [data-tema=escuro] .flt-chip.ativo img { filter: brightness(0); }
 [data-tema=escuro] .flt-chip.ativo img.flt-mastercard { filter: none; }
 .flt-chip .flt-n { font-size: 11px; opacity: .6; }
+.flt-chip .flt-bolinha.assinatura { background: #820ad1; }
 .flt-vazio { padding: 22px 0; text-align: center; font-size: 14px; color: var(--suave); }
 #area-assinatura { animation: entrar .35s ease both; }
 #area-assinatura label[for='sub-intervalo'] { margin-top: 18px; }
