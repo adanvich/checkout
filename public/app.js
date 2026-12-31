@@ -1701,3 +1701,19 @@ async function adminCapturar(p, botao) {
   }
   botao.disabled = false;
 }
+// Esconde os botões do canto (tema, Sair, Voltar) enquanto a tela de reembolso estiver aberta
+(function () {
+  const modal = document.getElementById('reembolso-modal');
+  const ids = ['tema', 'btn-admin', 'btn-voltar'];
+  function ajustar() {
+    const aberto = modal.classList.contains('aberto');
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (aberto) { el.dataset.rbOculto = '1'; el.style.visibility = 'hidden'; el.style.pointerEvents = 'none'; }
+      else if (el.dataset.rbOculto) { delete el.dataset.rbOculto; el.style.visibility = ''; el.style.pointerEvents = ''; }
+    });
+  }
+  new MutationObserver(ajustar).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  ajustar();
+})();
