@@ -1254,6 +1254,8 @@ function adminDesenharLista() {
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
       if (p.forma !== 'pix') det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Nome', function (b) { adminTexto(b, p.nomeCliente || '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('E-mail', function (b) { adminTexto(b, p.emailCliente || '-'); }));
       if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b, p.banco ? { nome: p.banco, logo: p.bancoLogo } : null); }));
       if (p.forma !== 'pix') det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
