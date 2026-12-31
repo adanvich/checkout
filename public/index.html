@@ -733,6 +733,23 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
     <button type='button' class='admin-botao claro' id='sq-fechar'>Fechar</button>
   </div>
 </div>
-<script src='/app.js'></script>
+<!-- Tela de reembolso -->
+<div id='reembolso-modal'>
+  <div class='rb-conteudo'>
+    <div id='rb-icone'></div>
+    <h2 id='rb-titulo'></h2>
+    <p id='rb-texto'></p>
+    <button type='button' id='rb-fechar'>Fechar</button>
+  </div>
+</div>
+<!-- Janela de detalhes da transação -->
+<div id='detalhe-modal'>
+  <div class='dt-janela'>
+    <button type='button' id='dt-fechar' class='btn-x' aria-label='Fechar'>✕</button>
+    <h3 id='dt-titulo'></h3>
+    <div id='dt-corpo'></div>
+  </div>
+</div>
+  <script src='/app.js'></script>
 </body>
 </html>
