@@ -1124,11 +1124,7 @@ function adminTexto(b, texto, classe) {
   if (classe) t.className = classe;
   b.appendChild(t);
 }
-    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });
-    adminSaldo = d.saldo || null;
-    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
-let adminPagina = 1;
-const ADMIN_POR_PAGINA = 20;
+let adminPagina = 1;const ADMIN_POR_PAGINA = 20;
 let adminItens = [];
 let adminDetalhes = {};
 let rbUltimoId = '';
