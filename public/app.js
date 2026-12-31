@@ -396,6 +396,7 @@ function preencherForma(chave, textoBandeira, carteira) {
     img.alt = item[1];
     img.title = item[1];
     img.className = 'logo-g';
+    if (k === 'pix') { img.style.height = '12px'; img.style.width = 'auto'; }
     if (k === 'apple_pay' && document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
     img.onerror = function () { img.replaceWith(document.createTextNode(item[1])); };
     el.appendChild(img);
