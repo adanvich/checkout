@@ -1148,17 +1148,19 @@ async function adminCarregar() {
     const r = await fetch('/api/admin-pagamentos', { cache: 'no-store', headers: { Authorization: 'Bearer ' + adminToken } });    const d = await r.json();
     if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
-    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });    adminSaldo = d.saldo || null;
-    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
-    adminPagina = 1;
+        adminPagina = 1;
+    window.cacheIp = window.cacheIp || {};
+    const ipsUnicos = Array.from(new Set(adminItens.map(function (p) { return p.ip; }).filter(Boolean)));
+    await Promise.all(ipsUnicos.map(function (ip) {
+      if (window.cacheIp[ip]) return null;
+      return fetch('/api/ip?ip=' + encodeURIComponent(ip))
+        .then(function (r) { return r.json(); })
+        .then(function (x) { window.cacheIp[ip] = x; })
+        .catch(function () {});
+    }));
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
 }
-// Traduz os motivos que vêm em inglês da Stripe
-function traduzirMotivo(texto) {
-  const original = String(texto || '');
-  const s = original.toLowerCase();
-  if (!s) return '';
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
   if (s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('bank account') !== -1 || s.indexOf('external account') !== -1) return 'Não há conta bancária cadastrada para receber';
