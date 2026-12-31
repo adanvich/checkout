@@ -116,8 +116,10 @@ module.exports = async function (req, res) {
         const pagos = await stripe.payouts.list({ limit: 20 });
         const feitos = pagos.data.filter(function (x) { return x.status === 'paid'; });
         feitos.sort(function (a, b) { return b.arrival_date - a.arrival_date; });
-        if (feitos.length) saldo.ultimo = { valor: feitos[0].amount / 100, data: feitos[0].arrival_date * 1000 };
-      } catch (e) {}
+        if (feitos.length) {
+          const u = feitos[0];
+          saldo.ultimo = { id: u.id, valor: u.amount / 100, data: u.arrival_date * 1000, status: u.status, criado: u.created * 1000, metodo: u.method || '', automatico: !!u.automatic, descricao: u.description || '', motivoFalha: u.failure_message || '' };
+        }      } catch (e) {}
       let conta = null;
       let contaErro = '';
       try {
