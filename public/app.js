@@ -1170,6 +1170,8 @@ async function adminCarregar() {
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
         const assinInc = (d.assinaturas || []).filter(function (a) { return a.status === 'incomplete' || a.status === 'incomplete_expired'; }).map(function (a) { return { id: a.id, assinaturaId: a.id, assinatura: true, statusAssinatura: 'incomplete', valor: a.valor, status: 'requires_payment_method', recusado: false, forma: 'card', criado: a.criado, intervalo: a.intervalo, unidade: a.unidade, proxima: a.proxima, temCartao: a.temCartao, final: a.final, bandeira: a.bandeira, nomeCliente: a.clienteNome, emailCliente: a.clienteEmail, ip: a.ip, local: a.local, dispositivo: a.dispositivo, reembolsado: 0, reembolsos: [] }; });
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); }).concat(assinInc);
+    adminSaldo = d.saldo || null;
+    window.adminExtrato = d.extrato || { depositos: [], tarifas: [], transacoes: [] };
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     window.cacheIp = window.cacheIp || {};
