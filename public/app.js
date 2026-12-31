@@ -2557,8 +2557,8 @@ function adminCadastrarCartao(p) {
   if (!ccNum) {
     const est = { style: { base: { color: '#1f2d4a', fontSize: '16px', '::placeholder': { color: '#7b8aa8' } }, invalid: { color: '#e5484d' } } };
     ccNum = elements.create('cardNumber', Object.assign({ showIcon: true }, est));
-    ccExp = elements.create('cardExpiry', est);
-    ccCvc = elements.create('cardCvc', est);
+    ccExp = ccEl.create('cardExpiry', est);
+    ccCvc = ccEl.create('cardCvc', est);
     ccNum.on('change', function (e) { ccPronto.n = !!e.complete; ccCont = Math.min(ccCont + 1, 16); ccRosto('olhar', -1 + ccCont / 8); });
     ccExp.on('change', function (e) { ccPronto.e = !!e.complete; });
     ccCvc.on('change', function (e) { ccPronto.c = !!e.complete; });
@@ -2618,8 +2618,13 @@ function ccMontarBotoes(area, x, temCartao) {
     return b;
   };
   if (!temCartao) {
-    area.appendChild(mk('Cadastrar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }));
-    const xb = mk('✕', 'pg-btn-x', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); });
+    const mais = mk('', 'pg-btn-azul pg-btn-mais', function () { adminCadastrarCartao(x); });
+    mais.title = 'Cadastrar forma de pagamento';
+    mais.setAttribute('aria-label', 'Cadastrar forma de pagamento');
+    mais.innerHTML = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M12 5 V19 M5 12 H19'/></svg>`;
+    area.appendChild(mais);
+    const xb = mk('', 'pg-btn-x', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); });
+    xb.innerHTML = XGROSSO;
     xb.title = 'Cancelar assinatura';
     xb.setAttribute('aria-label', 'Cancelar assinatura');
     area.appendChild(xb);
@@ -2641,6 +2646,30 @@ function ccTriste() {
     ccRosto('olhar', 0.8);
   }, 1200);
 }
+(function () {
+  const cep = document.getElementById('cc-cep');
+  if (!cep) return;
+  const caixa = document.createElement('div');
+  caixa.id = 'cc-end';
+  caixa.style.display = 'none';
+  caixa.innerHTML = `<label class='cc-rot' for='cc-rua'>Rua</label><input id='cc-rua' class='cc-input' type='text' autocomplete='off'><label class='cc-rot' for='cc-numend'>Número e complemento</label><input id='cc-numend' class='cc-input' type='text' autocomplete='off'><label class='cc-rot' for='cc-cidade'>Cidade</label><input id='cc-cidade' class='cc-input' type='text' autocomplete='off'><label class='cc-rot' for='cc-uf'>Estado (UF)</label><input id='cc-uf' class='cc-input' type='text' maxlength='2' autocomplete='off'>`;
+  cep.insertAdjacentElement('afterend', caixa);
+  cep.addEventListener('input', async function () {
+    const v = cep.value.replace(/\D/g, '').slice(0, 8);
+    cep.value = v.length > 5 ? v.slice(0, 5) + '-' + v.slice(5) : v;
+    if (v.length < 8) { caixa.style.display = 'none'; return; }
+    caixa.style.display = 'block';
+    try {
+      const r = await fetch('https://viacep.com.br/ws/' + v + '/json/');
+      const d = await r.json();
+      if (!d.erro) {
+        document.getElementById('cc-rua').value = d.logradouro || '';
+        document.getElementById('cc-cidade').value = d.localidade || '';
+        document.getElementById('cc-uf').value = d.uf || '';
+      }
+    } catch (e) {}
+  });
+})();
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
   botao.disabled = true;
