@@ -1602,6 +1602,44 @@ function adminDesenharPaginas() {
 }
 document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
 document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) { som.clique(); detalheFechar(); } };
+// Reembolsar: tela laranja carregando, verde quando concluir
+async function adminReembolsar(p, campo, botao, aviso, restante) {
+  aviso.textContent = '';
+  const v = Math.round(Number(String(campo.value).replace(',', '.')) * 100) / 100;
+  if (!v || v <= 0 || v > restante) {
+    som.erro();
+    aviso.textContent = 'Valor inválido. O máximo é ' + adminDinheiro(restante) + '.';
+    return;
+  }
+  if (!confirm('Confirmar o reembolso de ' + adminDinheiro(v) + '?')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Reembolsando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ id: p.id, valor: v }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível reembolsar');
+    await espera(1500);
+    if (d.status === 'succeeded') {
+      await rbAtualizarAntes(p.id);
+      som.sucesso();
+      vibrar([60, 40, 60]);
+      rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
+    } else if (d.status === 'failed' || d.status === 'canceled') {
+      som.erro();
+      vibrar([200, 80, 200]);
+      rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
+    } else {
+      rbAcompanhar(d.id, v);
+    }
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
 // Liberar: tela vermelha o tempo todo, carregando e concluído
 async function adminLiberar(p, botao) {
   if (!confirm('Confirmar a liberação de ' + adminDinheiro(p.valor) + ' ao cliente?')) return;
