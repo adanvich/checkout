@@ -1227,7 +1227,7 @@ function adminIconeFiltro(k, nome, slug) {
   if (!adminIconesFiltro[k]) {
     adminIconesFiltro[k] = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
   }
-  return adminIconesFiltro[k].cloneNode(true);
+  return adminIconesFiltro[k];
 }
 function adminDesenharFiltros() {
   var box = document.getElementById('admin-filtros');
