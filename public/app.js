@@ -621,6 +621,7 @@ function escolher(m) {
   btnCard.classList.toggle('ativo', m === 'card');
   const d = m === 'card' ? 'block' : 'none';
   areaCartao.style.display = d;
+  document.getElementById('area-pagador').style.display = d;
   document.getElementById('area-extrato').style.display = d;
   document.getElementById('area-bin').style.display = d;
   document.getElementById('area-cep').style.display = d;
@@ -851,7 +852,13 @@ botaoPagar.onclick = async () => {
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
     if (!r.ok) throw new Error(dados.erro || 'Erro ao criar pagamento');
-    const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: { card: cartao, billing_details: cepValido ? { address: { postal_code: cepNumeros, country: 'BR' } } : {} } }, { handleActions: false });
+    const dadosTitular = {};
+    const nomeTitular = document.getElementById('nome').value.trim();
+    const emailTitular = document.getElementById('email').value.trim();
+    if (nomeTitular) dadosTitular.name = nomeTitular;
+    if (emailTitular && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTitular)) dadosTitular.email = emailTitular;
+    if (cepValido) dadosTitular.address = { postal_code: cepNumeros, country: 'BR' };
+    const res = await stripe.confirmCardPayment(dados.clientSecret, { payment_method: { card: cartao, billing_details: dadosTitular } }, { handleActions: false });
     if (res.error) {
       const er = new Error(res.error.message);
       er.validacao = res.error.type === 'validation_error';
