@@ -1296,8 +1296,7 @@ function adminDesenharLista() {
                 };
        b.appendChild(t);
       }));
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra'); b.title = p.motivo; }));
-      const reembolsosCaixas = [];
+      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { adminTexto(b, traduzirMotivo(p.motivo), 'quebra st-cor ruim'); b.title = p.motivo; }));      const reembolsosCaixas = [];
         (p.reembolsos || []).forEach(function (rf, idxRf) {
         const caixa = document.createElement('div');
         caixa.className = 'pg-detalhe pg-rf';
