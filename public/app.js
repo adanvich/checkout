@@ -495,7 +495,13 @@ function motivoDaRecusa(t) {
   if (contaRestrita(s)) return 'Conta restrita, não foi possível pagar';
   if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
+  
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
+  // Traduz os motivos que vêm em inglês da Stripe
+function traduzirMotivo(texto) {
+  const original = String(texto || '');
+  const s = original.toLowerCase();
+  if (!s) return '';
   if (s.indexOf('expir') !== -1 || s.indexOf('venc') !== -1) return 'Cartão vencido';
   if (s.indexOf('cvc') !== -1 || s.indexOf('segurança') !== -1) return 'Código de segurança inválido';
   if (s.indexOf('autentic') !== -1) return 'Falha na autenticação';
@@ -1104,6 +1110,9 @@ function adminTexto(b, texto, classe) {
   if (classe) t.className = classe;
   b.appendChild(t);
 }
+    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });
+    adminSaldo = d.saldo || null;
+    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
 let adminPagina = 1;
 const ADMIN_POR_PAGINA = 20;
 let adminItens = [];
