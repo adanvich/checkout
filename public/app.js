@@ -1586,6 +1586,31 @@ document.getElementById('sq-confirmar').onclick = async function () {
     sqEstado('recusado', 'Saque não concluído', traduzirMotivo(e.message));
   }
 };
+document.getElementById('sq-cancelar').onclick = function () { som.clique(); sqFechar(); };
+document.getElementById('sq-x').onclick = function () { som.clique(); sqFechar(); };
+document.getElementById('sq-fechar').onclick = function () { som.clique(); sqFechar(); };
+sqModal.onclick = function (e) { if (e.target === this && (this.classList.contains('escolher') || this.classList.contains('semsaldo') || this.classList.contains('recusado'))) sqFechar(); };
+// X mais grosso nos botões de fechar
+const XGROSSO = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M6 6 L18 18 M18 6 L6 18'/></svg>`;
+document.getElementById('sq-x').innerHTML = XGROSSO;
+document.getElementById('dt-fechar').innerHTML = XGROSSO;
+document.getElementById('btn-atualizar').onclick = function () {
+  if (this.dataset.ocupado) return;
+  this.dataset.ocupado = '1';
+  const botao = this;
+  som.clique();
+  const a = document.getElementById('seu-ip');
+  const l = document.getElementById('seu-local');
+  a.classList.add('oculto-ip');
+  l.classList.add('oculto-ip');
+  meuDispositivo = detectarDispositivo();
+  const fade = new Promise(function (ok) { setTimeout(ok, 900); });
+  fade.then(function () { return buscarIpLocal(0); }).then(function () {
+    a.classList.remove('oculto-ip');
+    l.classList.remove('oculto-ip');
+    delete botao.dataset.ocupado;
+  });
+};
 /// Ícone de status da conta ao lado de Pagamentos
 document.addEventListener('click', function () {
   const c = document.getElementById('admin-conta');
@@ -1616,6 +1641,37 @@ function adminContaDesenhar(estado, erro) {
   el.onmouseleave = function () { el.classList.remove('dica-aberta'); };
   el.onclick = function (e) { e.stopPropagation(); el.classList.toggle('dica-aberta'); };
 }
+// Paginação da lista de pagamentos
+let adminPagina = 1;
+const ADMIN_POR_PAGINA = 20;
+function adminDesenharPaginas() {
+  const box = document.getElementById('admin-paginas');
+  box.innerHTML = '';
+  const total = Math.ceil(adminItens.length / ADMIN_POR_PAGINA);
+  if (total <= 1) return;
+  const MAX_BOTOES = 5;
+  let ini = Math.max(1, adminPagina - Math.floor(MAX_BOTOES / 2));
+  let fim = ini + MAX_BOTOES - 1;
+  if (fim > total) { fim = total; ini = Math.max(1, fim - MAX_BOTOES + 1); }
+  for (let i = ini; i <= fim; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
+    b.textContent = String(i);
+    b.onclick = function () { som.clique(); adminPagina = i; adminDesenharLista(); };
+    box.appendChild(b);
+  }
+}
+document.getElementById('dt-fechar').onclick = function () { som.clique(); detalheFechar(); };
+document.getElementById('detalhe-modal').onclick = function (e) { if (e.target === this) { som.clique(); detalheFechar(); } };
+// Reembolsar: tela laranja carregando, verde quando concluir
+async function adminReembolsar(p, campo, botao, aviso, restante) {
+  aviso.textContent = '';
+  const v = Math.round(Number(String(campo.value).replace(',', '.')) * 100) / 100;
+  if (!v || v <= 0 || v > restante) {
+    som.erro();
+    aviso.textContent = 'Valor inválido. O máximo é ' + adminDinheiro(restante) + '.';
+    return;
   }
   if (!confirm('Confirmar o reembolso de ' + adminDinheiro(v) + '?')) return;
   botao.disabled = true;
