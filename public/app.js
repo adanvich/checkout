@@ -1352,6 +1352,10 @@ function adminDesenharLista() {
             }
             if (ipB && d && d.vpn === true) { const v = document.createElement('b'); v.textContent = ' VPN'; v.style.color = 'var(--vermelho)'; ipB.appendChild(v); }
             adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
+            if (ipB) {
+              ipB.title = ipB.textContent;
+              ipB.style.cssText += ';display:block;min-width:0;max-width:100%;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+            }
           }).catch(function () { vpnB.textContent = '-'; });
         }
       };
