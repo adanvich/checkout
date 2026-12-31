@@ -983,7 +983,8 @@ document.getElementById('admin-entrar').onclick = async function () {
       adminMostrar(true);
       document.getElementById('admin-senha').value = '';
       setTimeout(function () { painel.classList.add('entrando'); }, 20);
-     } catch (e) { adminErro.textContent = e.message; som.aviso(); }
+    }
+  } catch (e) { adminErro.textContent = e.message; som.aviso(); }
   botao.classList.remove('carregando');
   botao.classList.remove('concluido');
   botao.disabled = false;
