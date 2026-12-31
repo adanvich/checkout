@@ -806,7 +806,7 @@ async function iniciarPix(valor) {
   ultimoValor = String(valor);
   segredoCartao = '';
   carregando(true);
-  try {
+    try {
     const x = dadosExtras();
     const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'pix', extrato: '', preautorizar: false, pedir3ds: false, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: '', bin: '' }) });
     const dados = await r.json();
@@ -815,11 +815,16 @@ async function iniciarPix(valor) {
     const res = await stripe.confirmPixPayment(dados.clientSecret, { payment_method: { billing_details: { name: 'Cliente', email: 'cliente@exemplo.com' } } }, { handleActions: false });
     if (res.error) throw new Error(res.error.message);
     const acao = res.paymentIntent.next_action.pix_display_qr_code;
-    document.getElementById('pix-qr').src = acao.image_url_png;
     const campoCodigo = document.getElementById('pix-codigo');
     campoCodigo.value = acao.data;
     campoCodigo.style.height = 'auto';
     campoCodigo.style.height = (campoCodigo.scrollHeight + 2) + 'px';
+    await new Promise(function (resolve) {
+      const imgQr = document.getElementById('pix-qr');
+      const fim = setTimeout(resolve, 6000);
+      imgQr.onload = imgQr.onerror = function () { clearTimeout(fim); resolve(); };
+      imgQr.src = acao.image_url_png;
+    });
     carregando(false);
     abrirPix(valor);
     aguardarPix(dados.clientSecret);
