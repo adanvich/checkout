@@ -2051,7 +2051,7 @@ async function adminCapturar(p, botao) {
   let filtroExtrato = 'pagamentos';
   const CORES = { pagamentos: '#8a8f98', depositos: '#27ae60', tarifas: '#e74c3c' };
   const NOMES = { pagamentos: 'Pagamentos', depositos: 'Depósitos', tarifas: 'Tarifas' };
-  const SVG = function (d) { return "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>'; };
+  const SVG = function (d) { return "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>'; };
   const ICONES = {
     pagamentos: SVG("<rect x='2' y='5' width='20' height='14' rx='3'/><path d='M2 10h20'/>"),
     depositos: SVG("<path d='M3 10l9-6 9 6'/><path d='M5 10v8M9.5 10v8M14.5 10v8M19 10v8'/><path d='M3 21h18'/>"),
@@ -2091,7 +2091,7 @@ async function adminCapturar(p, botao) {
       const bol = document.createElement('span');
       bol.className = 'flt-bolinha';
       bol.innerHTML = ICONES[k];
-      bol.style.cssText = 'display:inline-flex;align-items:center;opacity:.75;';
+      bol.style.cssText = 'display:inline-flex;align-items:center;color:' + CORES[k] + ';';
       const t = document.createElement('span');
       t.textContent = NOMES[k];
       const n = document.createElement('span');
@@ -2177,7 +2177,7 @@ async function adminCapturar(p, botao) {
   const listaOriginal = adminDesenharLista;
   adminDesenharLista = function () {
     listaOriginal.apply(this, arguments);
-    if (!filtroExtrato) return;
+    if (filtroExtrato === 'pagamentos') return;
     const k = filtroExtrato;
     const lista = document.getElementById('admin-lista');
     const paginas = document.getElementById('admin-paginas');
