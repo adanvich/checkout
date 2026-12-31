@@ -278,14 +278,6 @@ async function buscarRisco(id) {
     return d.nivel ? d : null;
   } catch (e) { return null; }
 }
-  try {
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
-    const dados = await r.json();
-    if (!r.ok) return null;
-    const d = await r.json();
-    return d.nivel ? d : null;
-  } catch (e) { return null; }
-}
 async function esperarRisco(id, cancelado) {
   const limite = Date.now() + 12000;
   while (Date.now() < limite && !cancelado()) {
