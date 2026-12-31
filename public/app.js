@@ -1561,11 +1561,11 @@ function adminDesenharLista() {
         area.appendChild(peq);
         area.appendChild(aviso);
         reembolsosCaixas.push(area);
-            }
+          }
             const carregarVpn = function () {
         if (vpnB && p.ip && !vpnB.dataset.ok) {
           vpnB.dataset.ok = '1';
-          fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
+          (window.cacheIp && window.cacheIp[p.ip] ? Promise.resolve(window.cacheIp[p.ip]) : fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); })).then(function (d) {
             vpnB.textContent = '';
             if (ipB && d && d.historico) {
               const pt = [];
