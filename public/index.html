@@ -6,7 +6,7 @@
 <title>Checkout</title>
 <link rel='preconnect' href='https://fonts.googleapis.com'>
 <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
-<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap' rel='stylesheet'>
+<link href='https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap' rel='stylesheet'>
 <script src='https://js.stripe.com/v3/'></script>
 <style>
 * { box-sizing: border-box; }
@@ -263,7 +263,9 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-atualizar.girando { pointer-events: none; }
 #admin-atualizar.girando svg, #admin-atualizar.girando:hover svg, #admin-atualizar.girando:active svg { transition: none; animation: girar .8s linear infinite; }
 /* Resumo: espaçamentos iguais em cima e embaixo */
-#admin-resumo { margin: 0 0 8px; padding: 0 2px; font-size: 14px; }
+#admin-resumo { margin: 0 0 7px; padding: 0 2px; font-size: 14px; }
+#admin-lista > .pg:first-child { padding-top: 7px; }
+#admin-lista > .pg:first-child > * { margin-top: 0; }
 .rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--suave); border-top: 1px solid var(--borda); }
 .rs-linha:first-child { border-top: 0; }
 .rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
