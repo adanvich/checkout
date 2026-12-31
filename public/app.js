@@ -1181,6 +1181,16 @@ function adminDesenharLista() {
       textos.appendChild(valor);
       textos.appendChild(data);
       esq.appendChild(logo);
+      if (p.tresDs) {
+        const sep3ds = document.createElement('span');
+        sep3ds.style.cssText = 'width:1px;height:16px;background:currentColor;opacity:.3;margin:0 6px;flex-shrink:0;';
+        const logo3ds = document.createElement('div');
+        logo3ds.className = 'pg-carteira';
+        logo3ds.title = 'Autenticado por 3DS';
+        logo3ds.innerHTML = `<svg viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='currentColor' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>`;
+        esq.appendChild(sep3ds);
+        esq.appendChild(logo3ds);
+      }
       esq.appendChild(textos);
       const selo = document.createElement('span');
       selo.className = 'pg-status ' + st[1];
@@ -1195,13 +1205,6 @@ function adminDesenharLista() {
         logoCarteira.title = nomeCarteira;
         logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
         dir.appendChild(logoCarteira);
-      }
-      if (p.tresDs) {
-        const logo3ds = document.createElement('div');
-        logo3ds.className = 'pg-carteira';
-        logo3ds.title = 'Autenticado por 3DS';
-        logo3ds.innerHTML = `<svg viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='currentColor' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>`;
-        dir.appendChild(logo3ds);
       }
       dir.appendChild(selo);
       linha.appendChild(dir);
@@ -1231,7 +1234,7 @@ function adminDesenharLista() {
         }
         if (forma) { const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g'); if (forma[0] === 'pix') { lg.style.height = '22px'; lg.style.width = 'auto'; } b.appendChild(lg); }        else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
-      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, (p.tresDs ? '3DS · ' : '') + (p.final ? '•••• ' + p.final : '-')); }));
+      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
       det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
       det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
