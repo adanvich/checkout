@@ -82,7 +82,8 @@ module.exports = async function (req, res) {
           bancoLogo: meta.banco_logo || '',
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
           nivelRisco: (c.outcome && c.outcome.risk_level) || '',
-          reservado: p.capture_method === 'manual'
+          reservado: p.capture_method === 'manual',
+          assinatura: !!(p.invoice || meta.tipo === 'assinatura')
         };
       }));
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
