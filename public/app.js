@@ -396,7 +396,7 @@ function preencherForma(chave, textoBandeira, carteira) {
     img.alt = item[1];
     img.title = item[1];
     img.className = 'logo-g';
-    if (k === 'pix') { img.style.height = '12px'; img.style.width = 'auto'; }
+    if (k === 'pix') { img.style.height = '25px'; img.style.width = 'auto'; }
     if (k === 'apple_pay' && document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
     img.onerror = function () { img.replaceWith(document.createTextNode(item[1])); };
     el.appendChild(img);
@@ -1224,7 +1224,7 @@ function adminDesenharLista() {
           const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
           b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
           adminTexto(b, '-');
-        }
+                }
         if (p.tresDs) {
           const i3ds = adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g');
           i3ds.style.height = '17px';
@@ -1234,7 +1234,7 @@ function adminDesenharLista() {
         }
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '16px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'pix') { lg.style.height = '23px'; lg.style.width = 'auto'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
