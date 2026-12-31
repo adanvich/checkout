@@ -1300,7 +1300,7 @@ function adminDesenharLista() {
                 };
        b.appendChild(t);
       }));
-      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
+            if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
       const reembolsosCaixas = [];
       (p.reembolsos || []).forEach(function (rf, idxRf) {
         const caixa = document.createElement('div');
@@ -1313,7 +1313,26 @@ function adminDesenharLista() {
         caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
         if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
         reembolsosCaixas.push(caixa);
-        if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
+      });
+      det._rfCaixas = reembolsosCaixas;
+      if (p.status === 'requires_capture') {
+        const areaCap = document.createElement('div');
+        areaCap.className = 'pg-botoes';
+        const botaoCap = document.createElement('button');
+        botaoCap.type = 'button';
+        botaoCap.className = 'admin-botao pg-btn-verde';
+        botaoCap.textContent = 'Capturar';
+        botaoCap.onclick = function () { adminCapturar(p, botaoCap); };
+        const botaoLib = document.createElement('button');
+        botaoLib.type = 'button';
+        botaoLib.className = 'admin-botao pg-btn-vermelho';
+        botaoLib.textContent = 'Liberar';
+        botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
+        areaCap.appendChild(botaoCap);
+        areaCap.appendChild(botaoLib);
+        reembolsosCaixas.push(areaCap);
+      }
+      if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
         const areaDisp = document.createElement('div');
         areaDisp.className = 'pg-botoes';
         const botaoDisp = document.createElement('button');
@@ -1323,6 +1342,7 @@ function adminDesenharLista() {
         botaoDisp.onclick = function () { adminAceitarDisputa(p, botaoDisp); };
         areaDisp.appendChild(botaoDisp);
         reembolsosCaixas.push(areaDisp);
+      }
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor && !p.disputa) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
