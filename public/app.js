@@ -630,6 +630,10 @@ const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
 const linhaCartao = document.getElementById('linha-cartao');
+function textoBotao(m) {
+  if (m === 'pix') return 'Pagar com Pix';
+  return document.getElementById('assinar').checked ? 'Assinar' : 'Pagar com cartão';
+}
 function escolher(m) {
   metodo = m;
   btnPix.classList.toggle('ativo', m === 'pix');
@@ -641,7 +645,7 @@ function escolher(m) {
   document.getElementById('area-extrato').style.display = d;
   document.getElementById('area-bin').style.display = d;
   document.getElementById('area-cep').style.display = d;
-  botaoPagar.textContent = m === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
+  botaoPagar.textContent = textoBotao(m);
   msg.textContent = '';
 }
 escolher('pix');
@@ -649,6 +653,21 @@ btnPix.onclick = () => { som.trocar(); escolher('pix'); };
 btnCard.onclick = () => { som.trocar(); escolher('card'); };
 document.getElementById('preautorizar').onchange = () => som.clique();
 document.getElementById('pedir3ds').onchange = () => som.clique();
+function resumoAssinatura() {
+  const n = document.getElementById('sub-intervalo').value || '1';
+  const u = document.getElementById('sub-unidade');
+  const nome = u.options[u.selectedIndex].text;
+  document.getElementById('sub-resumo').textContent = 'Cobra de novo a cada ' + n + ' ' + nome + '.';
+}
+document.getElementById('assinar').onchange = () => {
+  som.clique();
+  const ligado = document.getElementById('assinar').checked;
+  document.getElementById('area-assinatura').style.display = ligado ? 'block' : 'none';
+  botaoPagar.textContent = textoBotao(metodo);
+  resumoAssinatura();
+};
+document.getElementById('sub-intervalo').oninput = resumoAssinatura;
+document.getElementById('sub-unidade').onchange = resumoAssinatura;
 function dadosExtras() {
   return { ip: meuIp, local: meuLocal, dispositivo: meuDispositivo, cep: cepNumeros, bin: campoBin.value.replace(/[^0-9]/g, '').slice(0, 6), banco: bancoAtual ? bancoAtual.nome : '', bancoLogo: bancoAtual ? bancoAtual.logo : '' };
 }
