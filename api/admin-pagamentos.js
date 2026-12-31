@@ -86,37 +86,45 @@ module.exports = async function (req, res) {
           assinatura: !!(p.invoice || meta.tipo === 'assinatura')
         };
       }));
-            let assinaturas = [];
+      // Assinaturas: todas, inclusive as incompletas
+      let assinaturas = [];
       try {
-        const sl = await stripe.subscriptions.list({ status: 'all', limit: 100, expand: ['data.customer', 'data.default_payment_method', 'data.latest_invoice'] });
-        assinaturas = sl.data.map(function (s) {
-          const it = (s.items && s.items.data && s.items.data[0]) || {};
-          const pr = it.price || {};
-          const rc = pr.recurring || {};
-          const cli = (s.customer && typeof s.customer === 'object') ? s.customer : {};
-          const pm = (s.default_payment_method && typeof s.default_payment_method === 'object') ? s.default_payment_method : null;
-          const cartao = pm && pm.card ? pm.card : {};
-          const fat = (s.latest_invoice && typeof s.latest_invoice === 'object') ? s.latest_invoice : {};
-          return {
-            id: s.id,
-            status: s.status,
-            valor: (pr.unit_amount || 0) / 100,
-            intervalo: rc.interval_count || 1,
-            unidade: rc.interval || '',
-            criado: s.created * 1000,
-            proxima: s.current_period_end ? s.current_period_end * 1000 : (it.current_period_end ? it.current_period_end * 1000 : null),
-            clienteId: cli.id || (typeof s.customer === 'string' ? s.customer : ''),
-            temCartao: !!pm,
-            bandeira: cartao.brand || '',
-            final: cartao.last4 || '',
-            faturaId: fat.id || '',
-            faturaStatus: fat.status || '',
-            ip: (s.metadata && s.metadata.ip) || '',
-            local: (s.metadata && s.metadata.local) || '',
-            dispositivo: (s.metadata && s.metadata.dispositivo) || '',
-            banco: (s.metadata && s.metadata.banco) || ''
-          };
-        });
+        let depoisAs;
+        for (let i = 0; i < 5; i++) {
+          const pedidoAs = { limit: 100, status: 'all', expand: ['data.customer', 'data.default_payment_method', 'data.latest_invoice'] };
+          if (depoisAs) pedidoAs.starting_after = depoisAs;
+          const pgAs = await stripe.subscriptions.list(pedidoAs);
+          assinaturas = assinaturas.concat(pgAs.data.map(function (a) {
+            const it = (a.items && a.items.data && a.items.data[0]) || {};
+            const pr = it.price || {};
+            const rec = pr.recurring || {};
+            const cli = (a.customer && typeof a.customer === 'object') ? a.customer : {};
+            const pmA = (a.default_payment_method && typeof a.default_payment_method === 'object') ? a.default_payment_method : null;
+            const fat = (a.latest_invoice && typeof a.latest_invoice === 'object') ? a.latest_invoice : {};
+            return {
+              id: a.id,
+              status: a.status,
+              valor: (pr.unit_amount || 0) / 100,
+              unidade: rec.interval || '',
+              intervalo: rec.interval_count || 1,
+              criado: a.created * 1000,
+              proxima: a.current_period_end ? a.current_period_end * 1000 : null,
+              clienteId: cli.id || (typeof a.customer === 'string' ? a.customer : ''),
+              clienteNome: cli.name || '',
+              clienteEmail: cli.email || '',
+              temCartao: !!pmA || !!(cli.invoice_settings && cli.invoice_settings.default_payment_method),
+              final: pmA && pmA.card ? pmA.card.last4 : '',
+              bandeira: pmA && pmA.card ? pmA.card.brand : '',
+              faturaId: fat.id || '',
+              faturaStatus: fat.status || '',
+              ip: (a.metadata && a.metadata.ip) || '',
+              local: (a.metadata && a.metadata.local) || '',
+              dispositivo: (a.metadata && a.metadata.dispositivo) || ''
+            };
+          }));
+          if (!pgAs.has_more || !pgAs.data.length) break;
+          depoisAs = pgAs.data[pgAs.data.length - 1].id;
+        }
       } catch (e) {}
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
@@ -241,7 +249,7 @@ module.exports = async function (req, res) {
         else if (a.charges_enabled === false) conta = 'bloqueada';
         else conta = 'ok';
       } catch (e) { conta = 'desconhecido'; contaErro = e.message; }
-      return res.status(200).json({ itens: itens, saldo: saldo, extrato: extrato, conta: { estado: conta, erro: contaErro } });
+      return res.status(200).json({ itens: itens, assinaturas: assinaturas, saldo: saldo, extrato: extrato, conta: { estado: conta, erro: contaErro } });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
