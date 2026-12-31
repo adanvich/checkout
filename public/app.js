@@ -1193,57 +1193,7 @@ function adminRepasseDetalhes(sd) {
   if (p && p.motivoFalha) det.appendChild(adminItem('Falha', function (b) { adminTexto(b, traduzirMotivo(p.motivoFalha), 'quebra'); }));
   if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
   detalheAbrir(document.createElement('div'), det);
-  document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
-}
-// ---------- Filtros das transações ----------
-let adminFiltroStatus = null;
-let adminFiltroBandeira = null;
-let adminFiltroAssinatura = false;
-function adminEhAssinatura(p) { return !!(p.assinatura || p.assinaturaId || p.subscription); }
-const FLT_STATUS = [
-  ['Aprovado', '#27ae60', function (p) { var n = adminStatus(p)[0]; return n === 'Aprovado' || n === 'Capturado'; }],
-  ['Reembolsado', '#f39c12', function (p) { return adminStatus(p)[0].indexOf('Reembolsado') === 0; }],
-  ['Expirado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Expirado'; }],
-  ['Recusado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Recusado'; }],
-  ['Contestado', '#e74c3c', function (p) { var n = adminStatus(p)[0]; return n === 'Contestado' || n === 'Contestação aceita'; }]
-];
-function adminItensFiltrados() {
-  var lista = adminItens || [];
-  if (adminFiltroStatus) {
-    var f = FLT_STATUS.filter(function (x) { return x[0] === adminFiltroStatus; })[0];
-    if (f) lista = lista.filter(f[2]);
-  }
-  if (adminFiltroBandeira) {
-    lista = lista.filter(function (p) { return adminFiltroBandeira === 'pix' ? p.forma === 'pix' : p.bandeira === adminFiltroBandeira; });
-  }
-  if (adminFiltroAssinatura) {
-    lista = lista.filter(adminEhAssinatura);
-  }
-  return lista;
-const adminIconesFiltro = {};
-function adminIconeFiltro(k, nome, slug) {
-  if (!adminIconesFiltro[k]) {
-    adminIconesFiltro[k] = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
-  }
-  return adminIconesFiltro[k].cloneNode(true);
-}
-function adminDesenharFiltros() {
-  var box = document.getElementById('admin-filtros');
-  if (!box) return;
-  box.innerHTML = '';
-  if (!adminItens || !adminItens.length) return;
-  var chip = function (rotulo, ativo, qtd, extra, clique) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'flt-chip' + (ativo ? ' ativo' : '');
-    if (extra) b.appendChild(extra);
-    if (rotulo) {
-      var t = document.createElement('span');
-      t.textContent = rotulo;
-      b.appendChild(t);
-    } else {
-      b.classList.add('so-icone');
-    }
+  document.getEl
     var n = document.createElement('span');
     n.className = 'flt-n';
     n.textContent = String(qtd);
@@ -1300,256 +1250,178 @@ function adminDesenharFiltros() {
   if (chaves.length) {
     var cb = grupo('Bandeira', function () { adminFiltroBandeira = null; }, !!adminFiltroBandeira);
     chaves.forEach(function (k) {
-      var nome = k === 'pix' ? 'P
-                  if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
-      const reembolsosCaixas = [];
-      (p.reembolsos || []).forEach(function (rf, idxRf) {
-        const caixa = document.createElement('div');
-        caixa.className = 'pg-detalhe pg-rf';
-        const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
-        const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso #' + (idxRf + 1), function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
-        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        reembolsosCaixas.push(caixa);
-      });
-      det._rfCaixas = reembolsosCaixas;
-      if (p.status === 'requires_capture') {
-        const areaCap = document.createElement('div');
-        areaCap.className = 'pg-botoes';
-        const botaoCap = document.createElement('button');
-        botaoCap.type = 'button';
-        botaoCap.className = 'admin-botao pg-btn-verde';
-        botaoCap.textContent = 'Capturar';
-        botaoCap.onclick = function () { adminCapturar(p, botaoCap); };
-        const botaoLib = document.createElement('button');
-        botaoLib.type = 'button';
-        botaoLib.className = 'admin-botao pg-btn-vermelho';
-        botaoLib.textContent = 'Liberar';
-        botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
-        areaCap.appendChild(botaoCap);
-        areaCap.appendChild(botaoLib);
-        reembolsosCaixas.push(areaCap);
-      }
-      if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
-        const areaDisp = document.createElement('div');
-        areaDisp.className = 'pg-botoes';
-        const botaoDisp = document.createElement('button');
-        botaoDisp.type = 'button';
-        botaoDisp.className = 'admin-botao pg-btn-vermelho';
-        botaoDisp.textContent = 'Aceitar disputa';
-        botaoDisp.onclick = function () { adminAceitarDisputa(p, botaoDisp); };
-        areaDisp.appendChild(botaoDisp);
-        reembolsosCaixas.push(areaDisp);
-      }
-      if (p.status === 'succeeded' && p.reembolsado < p.valor && !p.disputa) {
-        const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
-        const area = document.createElement('div');
-        area.className = 'pg-detalhe pg-reembolso';
-        const rot = document.createElement('label');
-        rot.textContent = 'Reembolso (máximo ' + adminDinheiro(restante) + ')';
-        rot.style.margin = '0 0 8px';
-        const campoLinha = document.createElement('div');
-        campoLinha.className = 'linha-campo';
-        const campo = document.createElement('input');
-        campo.type = 'number';
-        campo.min = '0.01';
-        campo.max = String(restante);
-        campo.step = '0.01';
-        campo.value = restante.toFixed(2);
-        const botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'admin-botao';
-        botao.textContent = 'Reembolsar';
-        const aviso = document.createElement('div');
-        aviso.className = 'pg-msg';
-        const peq = document.createElement('small');
-        peq.textContent = 'Deixe o valor cheio para reembolso total, ou diminua para reembolso parcial.';
-        botao.onclick = function () { adminReembolsar(p, campo, botao, aviso, restante); };
-        campoLinha.appendChild(campo);
-        campoLinha.appendChild(botao);
-        area.appendChild(rot);
-        area.appendChild(campoLinha);
-        area.appendChild(peq);
-        area.appendChild(aviso);
-        reembolsosCaixas.push(area);
-      }
-      linha.onclick = function () {
-        som.clique();
-        detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
-        if (vpnB && p.ip && !vpnB.dataset.ok) {
-          vpnB.dataset.ok = '1';
-          fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
-            vpnB.textContent = '';
-                        if (ipB && d && d.historico) {
-              const pt = [];
-              if (d.historico.disputas > 0) pt.push('já teve disputa');
-              if (d.historico.recusas > 0) pt.push('já teve recusa');
-              if (pt.length) { const h = document.createElement('span'); h.textContent = ' (' + pt.join(', ') + ')'; h.style.color = 'var(--vermelho)'; ipB.appendChild(h); }
-            }
-            if (ipB && d && d.vpn === true) { const v = document.createElement('b'); v.textContent = ' VPN'; v.style.color = 'var(--vermelho)'; ipB.appendChild(v); }
-            adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
-            if (ipB) {
-              ipB.title = ipB.textContent;
-              ipB.style.cssText += ';display:block;min-width:0;max-width:100%;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-            }
-          }).catch(function () { vpnB.textContent = '-'; });
-        }
-      };
-      el.appendChild(linha);
-      el.appendChild(det);
-      (det._rfCaixas || []).forEach(function (c) { el.appendChild(c); });
-      lista.appendChild(el);
-      adminDetalhes[p.id] = { el: el, det: det, titulo: adminDinheiro(p.valor) + ' · ' + st[0] };
+      var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
+      var slug = k === 'pix' ? 'pix' : ADMIN_BANDEIRAS[k];
+      var img = adminIconeFiltro(k, nome, slug);
+      var chipB = chip('', adminFiltroBandeira === k, cont[k], img, function () { adminFiltroBandeira = adminFiltroBandeira === k ? null : k; });
+      chipB.title = nome;
+      chipB.setAttribute('aria-label', nome);
+      cb.appendChild(chipB);
     });
-  } catch (e) { adminErro.textContent = e.message; }
+  }
 }
-// Banco: nome com no máximo 40 letras e três pontinhos; o nome inteiro aparece ao passar o mouse ou tocar
-async function adminBanco(bin, b, salvo) {
-  try {
-    let d;
-    if (salvo && salvo.nome) {
-      d = { banco: salvo.nome, logo: salvo.logo, pais: '' };
-    } else {
-      const r = await fetch('/api/banco?bin=' + bin);
-      d = await r.json();
-      if (!r.ok) d = {};
+function adminDesenharLista() {
+  const lista = document.getElementById('admin-lista');
+  const resumo = document.getElementById('admin-resumo');
+  lista.innerHTML = '';
+  adminDetalhes = {};
+  if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-filtros').innerHTML = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }
+  resumo.innerHTML = '';
+  const rsLinha = function (rotulo, valor, data, clique) {
+    const l = document.createElement('div');
+    l.className = 'rs-linha';
+    const a = document.createElement('span');
+    a.textContent = rotulo;
+    const b = document.createElement('b');
+    b.textContent = valor;
+    if (data) {
+      const dt = document.createElement('span');
+      dt.className = 'rs-data';
+      dt.textContent = ' (' + data + ')';
+      b.appendChild(dt);
     }
-    b.textContent = '';
-    if (!d.banco) { adminTexto(b, 'Não identificado'); return; }
-    if (d.logo) b.appendChild(adminImagem(d.logo, d.banco));
-    const nome = d.banco + (d.pais ? ' · ' + d.pais : '');
-    const curto = abreviar(nome, 40);
-    const t = document.createElement('span');
-    t.className = 'banco-nome';
-    t.textContent = curto;
-    t.title = nome;
-    let aberto = false;
-    t.onclick = function (ev) {
-      ev.stopPropagation();
-      aberto = !aberto;
-      t.textContent = aberto ? nome : curto;
-      t.classList.toggle('aberto', aberto);
-    };
-    b.appendChild(t);
-  } catch (e) { b.textContent = ''; adminTexto(b, '-'); }
-}
-async function adminLocal(ip, b) {
+    l.appendChild(a);
+    l.appendChild(b);
+    if (clique) { l.style.cursor = 'pointer'; l.onclick = clique; }
+    resumo.appendChild(l);
+  };
+  const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
+  rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
+  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
+  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
+  else rsLinha('Próximo depósito', '-');
+  rsLinha('Último depósito', sd.ultimo ? adminDinheiro(sd.ultimo.valor) : '-', sd.ultimo ? dataUtc(sd.ultimo.data) : '', sd.ultimo ? function () { adminRepasseDetalhes({ disponivel: sd.disponivel, aReceber: sd.aReceber, proximo: sd.ultimo }); } : null);
+  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
+  rsLinha('Pagamentos', String(adminItens.length));
+  adminDesenharFiltros();
+  adminDesenharPaginas();
+  const inicio = (adminPagina - 1) * ADMIN_POR_PAGINA;
+  const filtrados = adminItensFiltrados();
+  const pagina = filtrados.slice(inicio, inicio + ADMIN_POR_PAGINA);
+  if (!filtrados.length) { const v = document.createElement('div'); v.className = 'flt-vazio'; v.textContent = 'Nenhuma transação com esse filtro.'; lista.appendChild(v); }
   try {
-    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip));
-    const g = await r.json();
-    if (!g || g.success === false) return;
-    const src = bandeiraDoLocal(g);
-    if (src) b.insertBefore(adminImagem(src, g.country_code || '', 'bandeira'), b.firstChild);
-  } catch (e) {}
-}
-async function adminCep(cep, b) {
-  try {
-    const r = await fetch('https://viacep.com.br/ws/' + cep + '/json/');
-    const d = await r.json();
-    if (d.erro || !d.uf) return;
-    b.insertBefore(adminImagem('https://cdn.jsdelivr.net/gh/akagabi/bandeira-dos-estados-do-brasil@master/' + String(d.uf).toLowerCase() + '.svg', d.uf, 'bandeira'), b.firstChild);
-    adminTexto(b, d.localidade + ', ' + d.uf);
-  } catch (e) {}
-}
-// ---------- Tela de reembolso: laranja carregando, verde concluído, vermelho com X ----------
-function rbAbrir(estado, titulo, texto, fechar) {
-  const m = document.getElementById('reembolso-modal');
-  m.className = 'aberto ' + estado;
-  document.getElementById('rb-titulo').textContent = titulo;
-  document.getElementById('rb-texto').textContent = texto || '';
-  const ic = document.getElementById('rb-icone');
-  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
-  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
-  else ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g class='xg'><path class='traco' pathLength='100' d='M42 42 L78 78 M78 42 L42 78'/></g></svg>`;
-  const mostrarFechar = typeof fechar === 'boolean' ? fechar : estado !== 'carregando';
-  document.getElementById('rb-fechar').style.display = mostrarFechar ? 'block' : 'none';
-}
-// Atualiza a lista e os detalhes por trás da tela colorida, para o resultado só aparecer com tudo já atualizado
-async function rbAtualizarAntes(id) {
-  const paginaAntes = adminPagina;
-  try { await adminCarregar(); } catch (e) {}
-  adminPagina = paginaAntes;
-  adminDesenharLista();
-  detalheOrigem = null;
-  detalheNo = null;
-  const y = id ? adminDetalhes[id] : null;
-  if (y) detalheAbrir(y.el, y.det, y.titulo);
-  else document.getElementById('detalhe-modal').classList.remove('aberto');
-}
-document.getElementById('rb-fechar').onclick = function () {
-  som.clique();
-  document.getElementById('reembolso-modal').className = '';
-};
-// Reembolso pendente: confere a cada 4 segundos até virar verde ou vermelho
-async function rbAcompanhar(id, v) {
-  for (let i = 0; i < 4; i++) {
-    await espera(4000);
-    if (!document.getElementById('reembolso-modal').classList.contains('aberto')) return;
-    try {
-      const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar', id: id }) });
-      const d = await r.json();
-      if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }
-      if (d.status === 'succeeded') {
-        await rbAtualizarAntes(rbUltimoId);
-        som.sucesso();
-        rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
-        return;
+    pagina.forEach(function (p) {
+      const st = adminStatus(p);
+      const forma = adminLogoForma(p);
+      const el = document.createElement('div');
+      el.className = 'pg';
+      const linha = document.createElement('div');
+      linha.className = 'pg-linha';
+      const esq = document.createElement('div');
+      esq.className = 'pg-esq';
+      const logo = document.createElement('div');
+      logo.className = 'pg-logo';
+      if (forma) logo.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
+      else logo.textContent = p.forma === 'card' ? '💳' : '•';
+      const textos = document.createElement('div');
+      const valor = document.createElement('div');
+      valor.className = 'pg-valor';
+      valor.textContent = adminDinheiro(p.valor);
+      const data = document.createElement('div');
+      data.className = 'pg-data';
+      data.textContent = new Date(p.criado).toLocaleString('pt-BR');
+      textos.appendChild(valor);
+      textos.appendChild(data);
+      esq.appendChild(logo);
+      esq.appendChild(textos);
+      const selo = document.createElement('span');
+      selo.className = 'pg-status ' + st[1];
+      selo.textContent = st[0];
+      linha.appendChild(esq);
+      const dir = document.createElement('div');
+      dir.className = 'pg-dir';
+      if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
+        const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+        const logoCarteira = document.createElement('div');
+        logoCarteira.className = 'pg-carteira';
+        logoCarteira.title = nomeCarteira;
+        logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
+        dir.appendChild(logoCarteira);
       }
-      if (d.status === 'failed' || d.status === 'canceled') {
-        som.erro();
-        rbAbrir('erro', 'Reembolso não concluído', 'O reembolso falhou.' + (d.motivoFalha ? ' Motivo: ' + (FALHA_REEMBOLSO[d.motivoFalha] || d.motivoFalha) + '.' : ''));
-        return;
-      }
-    } catch (e) {}
-  }
-  som.erro();
-  rbAbrir('erro', 'Reembolso não concluído', 'Motivo: o banco ainda não confirmou o reembolso de ' + adminDinheiro(v) + '. Confira mais tarde.');
-}
-// ---------- Saque: escolher o valor, confirmar, laranja carregando, verde concluído, vermelho com motivo ----------
-const sqModal = document.getElementById('saque-modal');
-let sqRecarregar = false;
-function sqEstado(estado, titulo, texto) {
-  sqModal.className = 'aberto ' + estado;
-  document.getElementById('sq-titulo').textContent = titulo;
-  document.getElementById('sq-texto').textContent = texto || '';
-  const ic = document.getElementById('sq-icone');
-  const SORRISO = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 70 Q60 92 80 70'/></svg>`;
-  const TRISTE = `<svg class='carinha' viewBox='0 0 120 120' fill='none' stroke='currentColor' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'><circle cx='60' cy='60' r='52'/><circle cx='42' cy='50' r='3' fill='currentColor'/><circle cx='78' cy='50' r='3' fill='currentColor'/><path d='M40 84 Q60 64 80 84'/></svg>`;
-  if (estado === 'carregando') ic.innerHTML = `<div class='btn-carrega'><div class='roda'></div></div>`;
-  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
-  else if (estado === 'escolher') ic.innerHTML = SORRISO;
-  else if (estado === 'recusado' || estado === 'semsaldo') ic.innerHTML = TRISTE;
-  else ic.innerHTML = '';
-}
-function sqFechar() {
-  sqModal.className = '';
-  if (sqRecarregar) {
-    sqRecarregar = false;
-    const paginaAntes = adminPagina;
-    adminCarregar().then(function () { adminPagina = paginaAntes; adminDesenharLista(); });
-  }
-}
-document.getElementById('admin-sacar').onclick = function () {
-  som.clique();
-  const disp = adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0;
-  sqRecarregar = false;
-  if (disp <= 0) { sqEstado('semsaldo', 'Sem saldo para sacar', 'O saldo disponível está zerado agora.'); return; }
-  sqEstado('escolher', 'Sacar saldo', 'O dinheiro vai para a conta bancária cadastrada na Stripe.');
-  const campo = document.getElementById('sq-valor');
-  campo.max = String(disp);
-  campo.value = disp.toFixed(2);
-  document.getElementById('sq-disp').textContent = 'Saldo disponível: ' + adminDinheiro(disp) + '. Pode escolher um valor menor.';
-};
-document.getElementById('sq-confirmar').onclick = async function () {
-  const disp = Math.round((adminSaldo ? Number(adminSaldo.disponivel) || 0 : 0) * 100) / 100;
-  const v = Math.round(Number(String(document.getElementById('sq-valor').value).replace(',', '.')) * 100) / 100;
-  if (!v || v <= 0 || v > disp) {
-    document.getElementById('sq-disp').textContent = 'Valor inválido. O máximo é ' + adminDinheiro(disp) + '.';
-    som.aviso();
-    return;
+      dir.appendChild(selo);
+      linha.appendChild(dir);
+      const det = document.createElement('div');
+      det.className = 'pg-detalhe';
+      det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
+      det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
+      det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Score', function (b) {
+        const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
+        const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
+        const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
+        const nomeRisco = nomesRisco[nivelRisco] || '';
+        const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
+        let txt = '-';
+        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
+        else if (notaRisco !== null) txt = String(notaRisco);
+        else if (nomeRisco) txt = nomeRisco;
+        adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
+      }));
+      det.appendChild(adminItem('Forma de pagamento', function (b) {
+        const ehCarteira = p.carteira === 'apple_pay' || p.carteira === 'google_pay';
+        if (ehCarteira) {
+          const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
+          b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
+          adminTexto(b, '-');
+        }
+        if (p.tresDs) {
+          const i3ds = adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g');
+          i3ds.style.height = '17px';
+          i3ds.style.width = 'auto';
+          b.appendChild(i3ds);
+          adminTexto(b, '-');
+        }
+        if (forma) {
+          const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
+          if (forma[0] === 'pix') { lg.style.height = '21px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'mastercard') { lg.style.width = '26px'; lg.style.height = '20px'; }
+          if (forma[0] === 'visa') { lg.style.width = '35px'; lg.style.height = '27px'; }
+          b.appendChild(lg);
+        } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
+      }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Nome', function (b) { adminTexto(b, p.nomeCliente || '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('E-mail', function (b) { adminTexto(b, p.emailCliente || '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b, p.banco ? { nome: p.banco, logo: p.bancoLogo } : null); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('CEP', function (b) {
+        const so = String(p.cep || '');
+        const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
+        const checks = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
+        adminTexto(b, fmt ? fmt + (checks[p.cepChecado] ? ' · ' + checks[p.cepChecado] : '') : '-');
+        if (so.length === 8) adminCep(so, b);
+      }));
+      let ipB = null;
+      det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));
+      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
+      let vpnB = null;
+      vpnB = document.createElement('span');
+      det.appendChild(adminItem('Dispositivo', function (b) {
+        const nome = p.dispositivo || '-';
+        const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
+        const mk = Object.keys(marcas).find(function (k) { return nome.indexOf(k) === 0; });
+        if (mk) {
+          const lg = document.createElement('img');
+          lg.src = 'https://cdn.simpleicons.org/' + marcas[mk];
+          lg.alt = mk;
+          lg.style.cssText = 'height:16px;width:auto;margin-right:-3px;vertical-align:middle;flex-shrink:0;';
+          if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
+          lg.onerror = function () { lg.style.display = 'none'; };
+          b.appendChild(lg);
+        }
+        const curto = abreviar(nome, 28);
+        const t = document.createElement('span');
+        t.className = 'banco-nome';
+        t.textContent = curto;
+        t.title = nome;
+        let aberto = false;
+        t.onclick = function (ev) {
+          ev.stopPropagation();
+          aberto = !aberto;
+          t.textContent = aberto ? nome : curto;
+          t.classList.toggle('aberto', aberto);
+        };
+        b.appendChild(t);
+      }));
   }
   som.clique();
   if (!confirm('Confirmar saque de ' + adminDinheiro(v) + '?')) return;
