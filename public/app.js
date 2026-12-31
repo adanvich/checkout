@@ -1895,7 +1895,7 @@ function adminDesenharPaginas() {
     b.type = 'button';
     b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
     b.textContent = String(i);
-    b.onclick = function () { som.clique(); adminPagina = i; adminDesenharLista(); };
+    b.onclick = function () { if (adminPagina === i) return; som.clique(); adminPagina = i; adminDesenharLista(); };
     box.appendChild(b);
   }
 }
@@ -2498,6 +2498,109 @@ document.getElementById('cc-salvar').onclick = async function () {
     som.erro();
     vibrar([200, 80, 200]);
     ccAbrir('', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+};
+// ---------- Tela do cartão: versão nova (sobrepõe a anterior) ----------
+var ccNum = null, ccExp = null, ccCvc = null;
+var ccPronto = { n: false, e: false, c: false };
+var ccCont = 0;
+function ccRosto(modo, x) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos || !palp) return;
+  olhos.style.display = modo === 'fecha' ? 'none' : '';
+  palp.style.display = modo === 'fecha' ? '' : 'none';
+  const dx = Math.max(-1, Math.min(1, x || 0)) * 6;
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) { n.style.transform = 'translate(' + dx + 'px, 5px)'; });
+}
+function ccAbrir(estado, titulo, texto) {
+  estado = estado || 'form';
+  const m = document.getElementById('cc-modal');
+  m.className = 'aberto ' + estado;
+  m.style.background = estado === 'carregando' ? 'var(--laranja)' : estado === 'ok' ? 'var(--verde)' : estado === 'erro' ? 'var(--vermelho)' : '';
+  document.getElementById('cc-titulo').textContent = titulo;
+  document.getElementById('cc-texto').textContent = texto || '';
+  const ic = document.getElementById('cc-icone');
+  ic.style.display = 'block';
+  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
+  else if (estado === 'erro') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path d='M42 42 L78 78 M78 42 L42 78' fill='none' stroke='#e5484d' stroke-width='9' stroke-linecap='round'/></svg>`;
+  else ic.innerHTML = `<svg id='cc-rosto' viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g id='cc-olhos'><circle cx='42' cy='50' r='11' fill='#eaf2ff' stroke='#1f6feb' stroke-width='3'/><circle cx='78' cy='50' r='11' fill='#eaf2ff' stroke='#1f6feb' stroke-width='3'/><circle class='pupila' cx='42' cy='50' r='5' fill='#1f2d4a' style='transition:transform .25s ease'/><circle class='pupila' cx='78' cy='50' r='5' fill='#1f2d4a' style='transition:transform .25s ease'/></g><g id='cc-palpebras' style='display:none' fill='none' stroke='#1f2d4a' stroke-width='4' stroke-linecap='round'><path d='M30 52 Q42 62 54 52'/><path d='M66 52 Q78 62 90 52'/></g><path d='M46 84 Q60 94 74 84' fill='none' stroke='#1f2d4a' stroke-width='4' stroke-linecap='round'/></svg>`;
+  const form = document.getElementById('cc-form');
+  form.style.display = estado === 'carregando' ? 'none' : 'block';
+  Array.prototype.forEach.call(form.children, function (n) {
+    if (n.id === 'cc-fechar') return;
+    n.style.display = estado === 'form' ? '' : 'none';
+  });
+  document.getElementById('cc-fechar').textContent = estado === 'form' ? 'Cancelar' : 'Fechar';
+  if (estado === 'form') ccRosto('olhar', -1);
+}
+function ccFechar() {
+  const m = document.getElementById('cc-modal');
+  m.className = '';
+  m.style.background = '';
+}
+function adminCadastrarCartao(p) {
+  ccAssinatura = p;
+  document.getElementById('cc-3ds').checked = false;
+  ccPronto = { n: false, e: false, c: false };
+  ccCont = 0;
+  const nome = document.getElementById('cc-nome');
+  const email = document.getElementById('cc-email');
+  if (nome) nome.value = p.clienteNome || '';
+  if (email) email.value = p.clienteEmail || '';
+  ccAbrir('form', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.');
+  if (!ccNum) {
+    const est = { style: { base: { color: '#1f2d4a', fontSize: '16px', '::placeholder': { color: '#7b8aa8' } }, invalid: { color: '#e5484d' } } };
+    ccNum = elements.create('cardNumber', Object.assign({ showIcon: true }, est));
+    ccExp = elements.create('cardExpiry', est);
+    ccCvc = elements.create('cardCvc', est);
+    ccNum.on('change', function (e) { ccPronto.n = !!e.complete; ccCont = Math.min(ccCont + 1, 16); ccRosto('olhar', -1 + ccCont / 8); });
+    ccExp.on('change', function (e) { ccPronto.e = !!e.complete; });
+    ccCvc.on('change', function (e) { ccPronto.c = !!e.complete; });
+    ccNum.on('focus', function () { ccRosto('olhar', -1 + ccCont / 8); });
+    ccExp.on('focus', function () { ccRosto('olhar', 0.8); });
+    ccCvc.on('focus', function () { ccRosto('fecha'); });
+    ccCvc.on('blur', function () { ccRosto('olhar', 0.8); });
+  }
+  ccNum.unmount(); ccExp.unmount(); ccCvc.unmount();
+  ccNum.mount('#cc-num'); ccExp.mount('#cc-exp'); ccCvc.mount('#cc-cvc');
+  ccNum.clear(); ccExp.clear(); ccCvc.clear();
+}
+document.getElementById('cc-fechar').onclick = function () {
+  som.clique();
+  const m = document.getElementById('cc-modal');
+  if (m.classList.contains('erro')) { ccAbrir('form', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.'); return; }
+  ccFechar();
+};
+document.getElementById('cc-salvar').onclick = async function () {
+  const p = ccAssinatura;
+  if (!p) return;
+  if (!(ccPronto.n && ccPronto.e && ccPronto.c)) { som.erro(); document.getElementById('cc-texto').textContent = 'Preencha número, validade e CVV.'; return; }
+  const tresDs = document.getElementById('cc-3ds').checked;
+  const nome = (document.getElementById('cc-nome').value || '').trim();
+  const email = (document.getElementById('cc-email').value || '').trim();
+  const cabecalho = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken };
+  ccAbrir('carregando', 'Cadastrando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r1 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-preparar', id: p.assinaturaId || p.id, tresDs: tresDs }) });
+    const d1 = await r1.json();
+    if (!r1.ok) throw new Error(d1.erro || 'Não foi possível preparar');
+    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined } } });
+    if (res.error) throw new Error(res.error.message);
+    const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-salvar', id: p.assinaturaId || p.id, setupId: d1.setupId }) });
+    const d2 = await r2.json();
+    if (!r2.ok) throw new Error(d2.erro || 'Não foi possível salvar');
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    ccAbrir('ok', 'Sucesso', 'Cartão cadastrado.');
+    fogos();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    ccAbrir('erro', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
 };
 async function adminExcluirCartao(p, botao) {
