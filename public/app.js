@@ -1548,6 +1548,7 @@ function adminDesenharLista() {
         area.appendChild(peq);
         area.appendChild(aviso);
         reembolsosCaixas.push(area);
+            }
             const carregarVpn = function () {
         if (vpnB && p.ip && !vpnB.dataset.ok) {
           vpnB.dataset.ok = '1';
