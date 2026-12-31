@@ -1991,3 +1991,58 @@ async function adminCapturar(p, botao) {
 }).observe(adminModal, { attributes: true, attributeFilter: ['class'] });
 })();
 
+// Assinatura: sai suave e o texto do botão troca com animação
+(function () {
+  const chk = document.getElementById('assinar');
+  const area = document.getElementById('area-assinatura');
+  let anim = null;
+  function trocarTexto(novo) {
+    const velho = botaoPagar.textContent;
+    if (velho === novo) return;
+    botaoPagar.textContent = '';
+    const s = document.createElement('span');
+    s.style.display = 'inline-block';
+    s.textContent = velho;
+    botaoPagar.appendChild(s);
+    const saida = s.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 160, easing: 'ease-in' });
+    saida.onfinish = function () {
+      s.textContent = novo;
+      s.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' });
+    };
+  }
+  chk.onchange = function () {
+    som.clique();
+    const ligado = chk.checked;
+    if (anim) { anim.cancel(); anim = null; area.style.overflow = ''; }
+    if (ligado) {
+      area.style.display = 'block';
+    } else {
+      const h = area.offsetHeight;
+      area.style.overflow = 'hidden';
+      anim = area.animate([{ opacity: 1, height: h + 'px' }, { opacity: 0, height: '0px' }], { duration: 350, easing: 'ease' });
+      anim.onfinish = function () { area.style.display = 'none'; area.style.overflow = ''; anim = null; };
+    }
+    trocarTexto(textoBotao(metodo));
+    resumoAssinatura();
+  };
+})();
+// Lista aparece suave ao clicar num filtro ou na barra de páginas
+(function () {
+  let animar = false;
+  ['admin-filtros', 'admin-paginas'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () {
+      animar = true;
+      setTimeout(function () { animar = false; }, 0);
+    }, true);
+  });
+  const original = adminDesenharLista;
+  adminDesenharLista = function () {
+    original.apply(this, arguments);
+    if (!animar) return;
+    animar = false;
+    const l = document.getElementById('admin-lista');
+    l.classList.remove('lista-anim');
+    void l.offsetWidth;
+    l.classList.add('lista-anim');
+  };
+})();
