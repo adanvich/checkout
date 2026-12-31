@@ -1113,8 +1113,6 @@ function adminRepasseDetalhes(sd) {
   det.appendChild(adminItem('Status', function (b) { adminTexto(b, sr[0], 'st-cor ' + sr[1]); }));
   det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(valor)); }));
   det.appendChild(adminItem('Chegada prevista', function (b) { adminTexto(b, data ? dataUtc(data) : '-'); }));
-  det.appendChild(adminItem('Saldo disponível', function (b) { adminTexto(b, adminDinheiro(sd.disponivel)); }));
-  det.appendChild(adminItem('A receber', function (b) { adminTexto(b, adminDinheiro(sd.aReceber)); }));
   if (p && p.criado) det.appendChild(adminItem('Solicitado em', function (b) { adminTexto(b, new Date(p.criado).toLocaleString('pt-BR')); }));
   if (p && p.metodo) det.appendChild(adminItem('Tipo', function (b) { adminTexto(b, (p.metodo === 'instant' ? 'Instantâneo' : 'Padrão') + (p.automatico ? ' · automático' : ' · manual')); }));
   if (p && p.destino) det.appendChild(adminItem('Destino', function (b) { adminTexto(b, p.destino, 'quebra'); }));
