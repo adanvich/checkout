@@ -23,6 +23,17 @@ module.exports = async (req, res) => {
       return res.status(400).json({ erro: 'Método inválido' });
     }
 
+    // Confere a conta antes de criar qualquer pagamento
+    try {
+      const conta = await stripe.accounts.retrieve();
+      const rq = conta.requirements || {};
+      const razao = rq.disabled_reason || '';
+      const restrita = (razao && razao.indexOf('requirements') !== 0) || conta.charges_enabled === false;
+      if (restrita) {
+        return res.status(403).json({ erro: 'conta_restrita' });
+      }
+    } catch (e) {}
+
     const dados = {
       amount: centavos,
       currency: 'brl',
