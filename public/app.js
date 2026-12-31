@@ -1203,7 +1203,7 @@ function adminDesenharLista() {
       det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
       det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
       det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
-      det.appendChild(if (p.forma !== 'pix') det.appendChild(adminItem('Score', function (b) {('Score', function (b) {
+      if (p.forma !== 'pix') det.appendChild(adminItem('Score', function (b) {
         const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
         const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
         const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
