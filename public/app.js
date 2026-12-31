@@ -1039,9 +1039,10 @@ document.getElementById('admin-entrar').onclick = async function () {
       await espera(900);
       const painel = document.getElementById('admin-painel');
       painel.classList.remove('entrando');
+      void painel.offsetWidth;
+      painel.classList.add('entrando');
       adminMostrar(true);
       document.getElementById('admin-senha').value = '';
-      setTimeout(function () { painel.classList.add('entrando'); }, 20);
     }
   } catch (e) { adminErro.textContent = e.message; som.aviso(); }
   botao.classList.remove('carregando');
