@@ -483,6 +483,9 @@ function contaRestrita(texto) {
 }
 function avisoContaRestrita() {
   piAtual = '';
+  carregando(false);
+  clearInterval(balancoTimer);
+  fecharResultado();
   rbAbrir('erro', 'Não foi possível pagar', 'A conta está restrita e não pode receber pagamentos agora. Tente novamente mais tarde.');
 }
 function recusado(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', ''); }
