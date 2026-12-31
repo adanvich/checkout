@@ -16,7 +16,7 @@ cartao.on('change', function (e) { cartaoCompleto = !!e.complete; });
 function aplicarTema(t) {
   document.documentElement.setAttribute('data-tema', t);
   try { localStorage.setItem('tema', t); } catch (e) {}
-  document.getElementById('tema').innerHTML = t === 'escuro' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';  try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '15px', lineHeight: '20px', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4' } } } }); } catch (e) {}
+  document.getElementById('tema').innerHTML = t === 'escuro' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';  try { cartao.update({ style: { base: { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '15px', lineHeight: '20px', lineHeight: '20px', color: t === 'escuro' ? '#f5f5f5' : '#222222', '::placeholder': { color: t === 'escuro' ? '#8c92b8' : '#aab7c4', fontSize: '15px' } } } }); } catch (e) {}
 }
 let temaSalvo = 'claro';
 try { temaSalvo = localStorage.getItem('tema') === 'escuro' ? 'escuro' : 'claro'; } catch (e) {}
@@ -444,7 +444,8 @@ function preencherInfo(dados, forma) {
   elInfoLocal.textContent = '';
   if (meuLocal) elInfoLocal.appendChild(linhaIcone(meuLocalBandeira, '', meuLocal, 28));
   else elInfoLocal.textContent = '-';
-  document.getElementById('info-valor').textContent = ultimoValor ? 'R$ ' + Number(ultimoValor).toFixed(2).replace('.', ',') : '-';
+  document.getElementById('info-nome').textContent = (forma !== 'pix' && document.getElementById('nome').value.trim()) || '-';
+  document.getElementById('info-email').textContent = (forma !== 'pix' && document.getElementById('email').value.trim()) || '-';
   document.getElementById('info-motivo').textContent = motivoAtual || '-';
   document.getElementById('info-motivo').title = motivoCompleto || motivoAtual || '';
   elInfo.classList.add('ver');
