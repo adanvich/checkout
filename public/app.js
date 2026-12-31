@@ -469,15 +469,22 @@ async function finalizar(ok, titulo, texto, opcoes) {
   preencherInfo(dados, ultimoMetodo);
   await espera(700);
   revelarBotoes(ok);
-}
-function revelarBotoes(ok) {
+}function revelarBotoes(ok) {
   document.getElementById('res-botao').textContent = ok ? 'Fazer outro pagamento' : 'Tentar de novo';
   const rep = document.getElementById('repetir-botao');
   rep.classList.toggle('escondido', !(ok && (segredoCartao || ultimoMetodo === 'pix')));
   elAcoes.classList.add('ver');
 }
 function aprovado(titulo, texto) { finalizar(true, titulo, texto); }
-function recusado(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', ''); }
+function contaRestrita(texto) {
+  const s = String(texto || '').toLowerCase();
+  return s.indexOf('conta_restrita') !== -1 || s.indexOf('restrict') !== -1 || s.indexOf('capabilit') !== -1 || s.indexOf('charges_enabled') !== -1 || s.indexOf('not able to process') !== -1;
+}
+function avisoContaRestrita() {
+  piAtual = '';
+  rbAbrir('erro', 'Não foi possível pagar', 'A conta está restrita e não pode receber pagamentos agora. Tente novamente mais tarde.');
+}
+function recusado(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', ''); }
 function motivoDaRecusa(t) {
   motivoCompleto = String(t || '');
   const s = motivoCompleto.toLowerCase();
@@ -493,8 +500,7 @@ function motivoDaRecusa(t) {
   return t ? String(t) : 'Motivo não informado';
 }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
-function recusadoPix(texto) { motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
-document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
+function recusadoPix(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
 document.getElementById('res-botao').onclick = () => { som.clique(); fecharResultado(); };
 // ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
