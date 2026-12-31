@@ -409,6 +409,31 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 @keyframes ccseta { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
 #cc-salvar.cc-seta { width: 48px; height: 48px; margin: 8px auto 18px; }
 #cc-salvar.cc-seta svg { animation: none; }
+#cc-modal.form #cc-texto { display: none; }
+.cc-passos { overflow: hidden; padding: 4px; margin: -4px; }
+.cc-linha { display: flex; align-items: flex-end; gap: 10px; }
+.cc-meio { flex: 1; min-width: 0; }
+.cc-linha .cc-seta, #cc-salvar.cc-seta { flex: 0 0 48px; width: 48px; height: 48px; margin: 0 0 12px; display: flex; align-items: center; justify-content: center; }
+.cc-volta svg { animation-direction: reverse; }
+.cc-volta:hover { background: #fff; color: var(--azul); border-color: #fff; }
+.cc-volta:active { background: var(--azul); color: #fff; border-color: #fff; }
+.cc-concluir svg, #cc-salvar.cc-seta svg { animation: none; }
+#cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
+.cc-passo.ativo { animation: none; }
+.cc-passo.ativo.entra-dir { animation: ccEntraDir .2s ease-out both; }
+.cc-passo.ativo.entra-esq { animation: ccEntraEsq .2s ease-out both; }
+.cc-passo.sai-esq { display: block; animation: ccSaiEsq .16s ease-in both; }
+.cc-passo.sai-dir { display: block; animation: ccSaiDir .16s ease-in both; }
+@keyframes ccEntraDir { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes ccEntraEsq { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes ccSaiEsq { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-36px); } }
+@keyframes ccSaiDir { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(36px); } }
+#cc-fechar { transition: background .2s, color .2s, border-color .2s, transform .15s; }
+#cc-fechar:hover { background: #fff; color: var(--azul); border-color: #fff; }
+#cc-modal.ok #cc-fechar:hover { color: var(--verde); }
+#cc-modal.erro #cc-fechar:hover { color: var(--vermelho); }
+[data-tema='escuro'] { --azul: #1a4b8c; }
+[data-tema='escuro'] .pg-logo:not(:has(img)) { background: var(--fundo); }
 #cc-salvar.cc-seta { display: flex; align-items: center; justify-content: center; }
 #cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
 .pg-btn-x { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; }
