@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { valor, metodo, extrato, preautorizar, pedir3ds, ip, local, dispositivo, cep, bin, banco, bancoLogo } = req.body;
+    const { valor, metodo, extrato, preautorizar, pedir3ds, ip, local, dispositivo, cep, bin, banco, bancoLogo, assinar, intervalo, unidade } = req.body;
 
     // valor chega em reais, a Stripe quer centavos
     const centavos = Math.round(Number(valor) * 100);
@@ -87,6 +87,45 @@ module.exports = async (req, res) => {
       const cliente = await stripe.customers.create({ description: 'Cliente da página de pagamento' });
       dados.customer = cliente.id;
       dados.setup_future_usage = 'off_session';
+    }
+
+    // Assinatura: só cartão. Cria a assinatura e devolve o segredo da primeira cobrança.
+    if (metodo === 'card' && assinar === true) {
+      const unidades = ['day', 'week', 'month', 'year'];
+      const n = Math.round(Number(intervalo));
+      if (!unidades.includes(unidade) || !n || n < 1 || n > 365) {
+        return res.status(400).json({ erro: 'Recorrência inválida' });
+      }
+      const config = { save_default_payment_method: 'on_subscription' };
+      if (pedir3ds === true) {
+        config.payment_method_options = { card: { request_three_d_secure: 'any' } };
+      }
+      const assinatura = await stripe.subscriptions.create({
+        customer: dados.customer,
+        items: [{
+          price_data: {
+            currency: 'brl',
+            unit_amount: centavos,
+            recurring: { interval: unidade, interval_count: n },
+            product_data: { name: 'Assinatura' },
+          },
+        }],
+        payment_behavior: 'default_incomplete',
+        payment_settings: config,
+        metadata: dados.metadata,
+        expand: ['latest_invoice'],
+      });
+      const fatura = assinatura.latest_invoice;
+      let segredo = '';
+      if (fatura.payment_intent) {
+        const pi = await stripe.paymentIntents.retrieve(fatura.payment_intent);
+        segredo = pi.client_secret;
+      } else {
+        const f2 = await stripe.invoices.retrieve(fatura.id, { expand: ['confirmation_secret'] });
+        segredo = f2.confirmation_secret.client_secret;
+      }
+      await stripe.paymentIntents.update(segredo.split('_secret')[0], { metadata: dados.metadata });
+      return res.status(200).json({ clientSecret: segredo });
     }
 
     const pagamento = await stripe.paymentIntents.create(dados);
