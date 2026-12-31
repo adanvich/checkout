@@ -1155,6 +1155,7 @@ function adminDesenharLista() {
   if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
   else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
   else rsLinha('Próximo depósito', '-');
+    rsLinha('Último depósito', sd.ultimo ? adminDinheiro(sd.ultimo.valor) : '-', sd.ultimo ? dataUtc(sd.ultimo.data) : '');
   rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
   rsLinha('Pagamentos', String(adminItens.length));
   adminDesenharPaginas();
