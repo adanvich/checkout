@@ -480,6 +480,10 @@ function contaRestrita(texto) {
   const s = String(texto || '').toLowerCase();
   return s.indexOf('conta_restrita') !== -1 || s.indexOf('restrict') !== -1 || s.indexOf('capabilit') !== -1 || s.indexOf('charges_enabled') !== -1 || s.indexOf('not able to process') !== -1;
 }
+function contaRestrita(texto) {
+  const s = String(texto || '').toLowerCase();
+  return s.indexOf('conta_restrita') !== -1 || s.indexOf('restrict') !== -1 || s.indexOf('capabilit') !== -1 || s.indexOf('charges_enabled') !== -1 || s.indexOf('not able to process') !== -1;
+}
 function avisoContaRestrita() {
   piAtual = '';
   rbAbrir('erro', 'Não foi possível pagar', 'A conta está restrita e não pode receber pagamentos agora. Tente novamente mais tarde.');
@@ -488,6 +492,7 @@ function recusado(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); ret
 function motivoDaRecusa(t) {
   motivoCompleto = String(t || '');
   const s = motivoCompleto.toLowerCase();
+  if (contaRestrita(s)) return 'Conta restrita, não foi possível pagar';
   if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
@@ -500,7 +505,8 @@ function motivoDaRecusa(t) {
   return t ? String(t) : 'Motivo não informado';
 }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
-function recusadoPix(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
+function recusadoPix(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
+document.getElementById('info-motivo').onclick = function () { this.classList.toggle('aberto'); };
 document.getElementById('res-botao').onclick = () => { som.clique(); fecharResultado(); };
 // ---------- Repetir a transação ----------
 const botaoRepetir = document.getElementById('repetir-botao');
@@ -1192,7 +1198,7 @@ function adminItensFiltrados() {
   return lista;
 }
 function adminDesenharFiltros() {
-  var box = document.getElementById('admin-filtros');
+    var box = document.getElementById('admin-filtros');
   if (!box) return;
   box.innerHTML = '';
   if (!adminItens || !adminItens.length) return;
@@ -1201,9 +1207,13 @@ function adminDesenharFiltros() {
     b.type = 'button';
     b.className = 'flt-chip' + (ativo ? ' ativo' : '');
     if (extra) b.appendChild(extra);
-    var t = document.createElement('span');
-    t.textContent = rotulo;
-    b.appendChild(t);
+    if (rotulo) {
+      var t = document.createElement('span');
+      t.textContent = rotulo;
+      b.appendChild(t);
+    } else {
+      b.classList.add('so-icone');
+    }
     var n = document.createElement('span');
     n.className = 'flt-n';
     n.textContent = String(qtd);
@@ -1255,8 +1265,11 @@ function adminDesenharFiltros() {
       var img = null;
       var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
       var slug = k === 'pix' ? 'pix' : ADMIN_BANDEIRAS[k];
-      img = adminImagem('https://cdn.simpleicons.org/' + slug, nome);
-      cb.appendChild(chip(nome, adminFiltroBandeira === k, cont[k], img, function () { adminFiltroBandeira = adminFiltroBandeira === k ? null : k; }));
+      img = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
+      var chipB = chip('', adminFiltroBandeira === k, cont[k], img, function () { adminFiltroBandeira = adminFiltroBandeira === k ? null : k; });
+      chipB.title = nome;
+      chipB.setAttribute('aria-label', nome);
+      cb.appendChild(chipB);
     });
   }
 }
@@ -1745,7 +1758,7 @@ function adminContaDesenhar(estado, erro) {
   el.onmouseleave = function () { el.classList.remove('dica-aberta'); };
   el.onclick = function (e) { e.stopPropagation(); el.classList.toggle('dica-aberta'); };
 }
-// Paginação da lista de pagamentos
+// // Paginação da lista de pagamentos
 function adminDesenharPaginas() {
   const box = document.getElementById('admin-paginas');
   box.innerHTML = '';
