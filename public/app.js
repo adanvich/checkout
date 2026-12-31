@@ -396,7 +396,7 @@ function preencherForma(chave, textoBandeira, carteira) {
     img.alt = item[1];
     img.title = item[1];
     img.className = 'logo-g';
-    if (k === 'pix') { img.style.height = '25px'; img.style.width = 'auto'; }
+    if (k === 'pix') { img.style.height = '23px'; img.style.width = 'auto'; }
     if (k === 'apple_pay' && document.documentElement.getAttribute('data-tema') === 'escuro') img.style.filter = 'invert(1)';
     img.onerror = function () { img.replaceWith(document.createTextNode(item[1])); };
     el.appendChild(img);
@@ -983,8 +983,7 @@ document.getElementById('admin-entrar').onclick = async function () {
       adminMostrar(true);
       document.getElementById('admin-senha').value = '';
       setTimeout(function () { painel.classList.add('entrando'); }, 20);
-    }
-  } catch (e) { adminErro.textContent = e.message; som.aviso(); }
+     } catch (e) { adminErro.textContent = e.message; som.aviso(); }
   botao.classList.remove('carregando');
   botao.classList.remove('concluido');
   botao.disabled = false;
@@ -996,7 +995,7 @@ function adminIconeStatus(nome) {
   const base = function (cor) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:-3px'>"; };
   if (nome === 'Aprovado' || nome === 'Capturado') return base('#27ae60') + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
   if (nome === 'Recusado' || nome === 'Cancelado' || nome === 'Não concluído') return base('#e74c3c') + "<path d='M6 6 L18 18 M18 6 L6 18'/></svg>";
-  if (nome === 'Reservado' || nome === 'Liberado') return base('#8a8f98') + "<path d='M12 5 V13 M12 18.5 V19'/></svg>";
+  if (nome === 'Reservado' || nome === 'Liberado') return base('#8a8f98') + "<path d='M12 3 V14 M12 20 V20.5'/></svg>";
   if (nome.indexOf('Reembolsado') === 0) return base('#f39c12') + "<path d='M9 14 L4 9 L9 4'/><path d='M4 9 H15 A5 5 0 0 1 15 19 H11'/></svg>";
   return '';
 }
@@ -1216,7 +1215,7 @@ function adminDesenharLista() {
         const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
         const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
         const nomeRisco = nomesRisco[nivelRisco] || '';
-        const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
+       const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
         let txt = '-';
         if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
         else if (notaRisco !== null) txt = String(notaRisco);
@@ -1239,7 +1238,7 @@ function adminDesenharLista() {
         }
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '25px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'pix') { lg.style.height = '23px'; lg.style.width = 'auto'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
