@@ -1191,7 +1191,7 @@ function adminDesenharLista() {
       esq.appendChild(logo);
       esq.appendChild(textos);
       const selo = document.createElement('span');
-      selo.className = 'pg-status ' + st[1];
+            selo.className = 'pg-status ' + st[1];
       selo.textContent = st[0];
       linha.appendChild(esq);
       const dir = document.createElement('div');
@@ -1218,13 +1218,18 @@ function adminDesenharLista() {
         const nomeRisco = nomesRisco[nivelRisco] || '';
         const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
         let txt = '-';
-              det.appendChild(adminItem('Forma de pagamento', function (b) {
+        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
+        else if (notaRisco !== null) txt = String(notaRisco);
+        else if (nomeRisco) txt = nomeRisco;
+        adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
+      }));
+      det.appendChild(adminItem('Forma de pagamento', function (b) {
         const ehCarteira = p.carteira === 'apple_pay' || p.carteira === 'google_pay';
         if (ehCarteira) {
           const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
           b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
           adminTexto(b, '-');
-                }
+        }
         if (p.tresDs) {
           const i3ds = adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g');
           i3ds.style.height = '17px';
@@ -1234,7 +1239,7 @@ function adminDesenharLista() {
         }
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '23px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'pix') { lg.style.height = '25px'; lg.style.width = 'auto'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
@@ -1248,17 +1253,20 @@ function adminDesenharLista() {
         if (so.length === 8) adminCep(so, b);
       }));
       let ipB = null;
-      det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
+      det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));
+      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
       let vpnB = null;
-      vpnB = document.createElement('span');      det.appendChild(adminItem('Dispositivo', function (b) {
+      vpnB = document.createElement('span');
+      det.appendChild(adminItem('Dispositivo', function (b) {
         const nome = p.dispositivo || '-';
-                const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
+        const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
         const mk = Object.keys(marcas).find(function (k) { return nome.indexOf(k) === 0; });
         if (mk) {
           const lg = document.createElement('img');
           lg.src = 'https://cdn.simpleicons.org/' + marcas[mk];
           lg.alt = mk;
-          lg.style.cssText = 'height:16px;width:auto;margin-right:-3px;vertical-align:middle;flex-shrink:0;';          if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
+          lg.style.cssText = 'height:16px;width:auto;margin-right:-3px;vertical-align:middle;flex-shrink:0;';
+          if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
           lg.onerror = function () { lg.style.display = 'none'; };
           b.appendChild(lg);
         }
