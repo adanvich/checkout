@@ -1520,30 +1520,26 @@ function adminDesenharLista() {
         const iv = p.intervalo || 1;
         const un = u[p.unidade] || p.unidade || '';
         caixaAs.appendChild(adminItem('Assinatura', function (b) { adminTexto(b, p.assinaturaId || p.assinatura || '-', 'quebra'); }));
+        caixaAs.appendChild(adminItem('Cartão cadastrado', function (b) {
+          if (p.temCartao && p.final) {
+            const nomeB = String(p.bandeira || '').toLowerCase();
+            adminTexto(b, (nomeB ? nomeB.charAt(0).toUpperCase() + nomeB.slice(1) + ' ' : '') + '•••• ' + p.final);
+            const lx = document.createElement('button');
+            lx.type = 'button';
+            lx.className = 'pg-lixeira';
+            lx.title = 'Excluir cartão';
+            lx.setAttribute('aria-label', 'Excluir cartão');
+            lx.innerHTML = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/></svg>`;
+            lx.onclick = function () { adminExcluirCartao(p, lx); };
+            b.appendChild(lx);
+          } else { adminTexto(b, '-'); }
+        }));
         caixaAs.appendChild(adminItem('Recorrência', function (b) { adminTexto(b, 'A cada ' + iv + ' ' + un); }));
         caixaAs.appendChild(adminItem('Dia da cobrança', function (b) { adminTexto(b, new Date(p.criado).toLocaleDateString('pt-BR')); }));
         if (p.proxima) caixaAs.appendChild(adminItem('Próxima cobrança', function (b) { adminTexto(b, dataUtc(p.proxima)); }));
         reembolsosCaixas.push(caixaAs);
       }
       det._rfCaixas = reembolsosCaixas;
-            if (p.statusAssinatura === 'incomplete' || (adminEhAssinatura(p) && p.status === 'requires_payment_method')) {
-        const areaInc = document.createElement('div');
-        areaInc.className = 'pg-botoes';
-        const botaoCob = document.createElement('button');
-        botaoCob.type = 'button';
-        botaoCob.className = 'admin-botao pg-btn-verde';
-        botaoCob.textContent = 'Cobrar cliente';
-        botaoCob.disabled = !p.temCartao;
-        botaoCob.onclick = function () { adminCobrarAssinatura(p, botaoCob); };
-        const botaoCan = document.createElement('button');
-        botaoCan.type = 'button';
-        botaoCan.className = 'admin-botao pg-btn-vermelho';
-        botaoCan.textContent = 'Cancelar';
-        botaoCan.onclick = function () { adminCancelarAssinatura(p, botaoCan); };
-        areaInc.appendChild(botaoCob);
-        areaInc.appendChild(botaoCan);
-        reembolsosCaixas.push(areaInc);
-      }
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
         areaCap.className = 'pg-botoes';
@@ -1561,24 +1557,27 @@ function adminDesenharLista() {
         areaCap.appendChild(botaoLib);
         reembolsosCaixas.push(areaCap);
       }
-            if (adminEhAssinatura(p)) {
+                  if (adminEhAssinatura(p)) {
         const areaAs = document.createElement('div');
         areaAs.className = 'pg-botoes';
-        const botaoAnt = document.createElement('button');
-        botaoAnt.type = 'button';
-        botaoAnt.className = 'admin-botao';
-        botaoAnt.style.background = '#9b59b6';
-        botaoAnt.textContent = 'Antecipar';
-        botaoAnt.onclick = function () { adminAntecipar(p, botaoAnt); };
-        const botaoAlt = document.createElement('button');
-        botaoAlt.type = 'button';
-        botaoAlt.className = 'admin-botao';
-        botaoAlt.style.background = '#8a8f98';
-        botaoAlt.textContent = 'Alterar dia';
-        botaoAlt.onclick = function () { adminAlterarRecorrencia(p, botaoAlt); };
-        areaAs.appendChild(botaoAnt);
-        areaAs.appendChild(botaoAlt);
+        const temCar = !!(p.temCartao && p.final);
+        const mk = function (texto, classe, onclick, desligado) {
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'admin-botao ' + classe;
+          x.textContent = texto;
+          x.disabled = !!desligado;
+          x.onclick = onclick;
+          return x;
+        };
+        if (!temCar) {
+          areaAs.appendChild(mk('Cadastrar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(p); }, false));
+        }
+        areaAs.appendChild(mk('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(p, ev.currentTarget); }, !temCar));
+        areaAs.appendChild(mk('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(p, ev.currentTarget); }, !temCar));
+        areaAs.appendChild(mk('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(p, ev.currentTarget); }, false));
         reembolsosCaixas.push(areaAs);
+      }
       }
       if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
         const areaDisp = document.createElement('div');
@@ -2142,7 +2141,7 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        g.style.transition = 'opacity .05s linear, max-height .35s ease, margin .35s ease';
+        g.style.transition = 'opacity 0s, max-height .35s ease, margin .35s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
@@ -2154,6 +2153,7 @@ async function adminCapturar(p, botao) {
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
         g.style.display = '';
+        g.style.visibility = '';
         g.style.opacity = '';
         g.style.maxHeight = '';
         g.style.margin = '';
@@ -2386,6 +2386,78 @@ async function adminAlterarRecorrencia(p, botao) {
     rbAbrir('erro', 'Alteração não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
+}
+// ---------- Cadastrar cartão na assinatura (tela azul) ----------
+let ccCampo = null; let ccCompleto = false; let ccAssinatura = null;
+function ccAbrir(estado, titulo, texto) {
+  const m = document.getElementById('cc-modal');
+  m.className = 'aberto ' + (estado || '');
+  document.getElementById('cc-titulo').textContent = titulo;
+  document.getElementById('cc-texto').textContent = texto || '';
+  const ic = document.getElementById('cc-icone');
+  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  else if (estado === 'ok') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path class='traco' pathLength='100' d='M36 62 L54 80 L86 44'/></svg>`;
+  else ic.innerHTML = '';
+}
+function ccFechar() { document.getElementById('cc-modal').className = ''; }
+function adminCadastrarCartao(p) {
+  ccAssinatura = p;
+  document.getElementById('cc-3ds').checked = false;
+  ccAbrir('', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.');
+  if (!ccCampo) {
+    ccCampo = elements.create('card', { hidePostalCode: true });
+    ccCampo.on('change', function (e) { ccCompleto = !!e.complete; });
+  }
+  ccCompleto = false;
+  ccCampo.unmount();
+  ccCampo.mount('#cc-campo');
+}
+document.getElementById('cc-fechar').onclick = function () { som.clique(); ccFechar(); };
+document.getElementById('cc-3ds').onchange = function () { som.clique(); };
+document.getElementById('cc-salvar').onclick = async function () {
+  const p = ccAssinatura;
+  if (!p) return;
+  if (!ccCompleto) { som.erro(); document.getElementById('cc-texto').textContent = 'Preencha número, validade e CVV.'; return; }
+  const tresDs = document.getElementById('cc-3ds').checked;
+  const cabecalho = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken };
+  ccAbrir('carregando', 'Cadastrando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r1 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-preparar', id: p.assinaturaId || p.id, tresDs: tresDs }) });
+    const d1 = await r1.json();
+    if (!r1.ok) throw new Error(d1.erro || 'Não foi possível preparar');
+    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccCampo, billing_details: { name: p.clienteNome || undefined, email: p.clienteEmail || undefined } } });
+    if (res.error) throw new Error(res.error.message);
+    const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-salvar', id: p.assinaturaId || p.id, setupId: d1.setupId }) });
+    const d2 = await r2.json();
+    if (!r2.ok) throw new Error(d2.erro || 'Não foi possível salvar');
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    ccAbrir('ok', 'Sucesso', 'Cartão cadastrado.');
+    fogos();
+    await espera(3000);
+    ccFechar();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    ccAbrir('', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+};
+async function adminExcluirCartao(p, botao) {
+  if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
+  botao.disabled = true;
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'cartao-excluir', id: p.assinaturaId || p.id, pmId: p.pmId || '' }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível excluir');
+    som.sucesso();
+    await rbAtualizarAntes(p.id);
+  } catch (e) {
+    som.erro();
+    alert('Não foi possível excluir o cartão: ' + e.message);
+    botao.disabled = false;
+  }
 }
 // Cobrar assinatura incompleta no cartão cadastrado
 async function adminCobrarAssinatura(p, botao) {
