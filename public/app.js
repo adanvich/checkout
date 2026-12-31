@@ -1231,7 +1231,7 @@ function adminDesenharLista() {
         }
         if (forma) { const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g'); if (forma[0] === 'pix') { lg.style.height = '22px'; lg.style.width = 'auto'; } b.appendChild(lg); }        else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
-      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
+      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, (p.tresDs ? '3DS · ' : '') + (p.final ? '•••• ' + p.final : '-')); }));
       det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
       det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
