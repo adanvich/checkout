@@ -460,8 +460,8 @@ body:has(#admin-modal.aberto) #tema:hover { background: var(--inv-bg); color: va
 .caixa { margin-top: 70px !important; }
 #pix-modal { align-items: flex-start; overflow-y: auto; }
 .pix-janela { margin-top: 70px; }
-#admin-resumo, #admin-lista, #admin-paginas { transition: opacity .25s ease, transform .25s ease; }
-#admin-resumo.saindo, #admin-lista.saindo, #admin-paginas.saindo { opacity: 0; transform: scale(.97); }
+#admin-resumo, #admin-lista, #admin-paginas { transition: opacity .45s ease, transform .45s ease; }
+#admin-resumo.saindo, #admin-lista.saindo, #admin-paginas.saindo { opacity: 0; transform: scale(.995); }
 #cantoEsq, #tema, #btn-atualizar { transition: transform 0s, background .2s, color .2s, border-color .2s, z-index 0s .4s; }.pg-btn-verde { background: var(--verde) !important; border-color: var(--verde) !important; color: #fff !important; }
 .pg-btn-vermelho { background: var(--vermelho) !important; border-color: var(--vermelho) !important; color: #fff !important; }
 .pg-botoes { display: flex; gap: 10px; }
@@ -519,6 +519,17 @@ input::placeholder { color: #aab7c4; opacity: 1; }
 .pg-status svg { margin-right: 0 !important; }
 .pg-status { gap: 6px; }
 body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+/* Painel de pagamentos: três caixinhas */
+.admin-caixa.logado { background: transparent; border: 0; padding: 0; }
+.admin-caixa.logado .admin-topo { margin: 0 0 8px; padding: 12px 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-sacar { height: 34px; padding: 0 14px; font-size: 13px; }
+#admin-atualizar { width: 34px; height: 34px; }
+#admin-painel:has(#admin-lista:empty) { margin-top: 0; }
+#admin-resumo { margin: 0 0 8px; padding: 0 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-lista { padding: 0 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-lista > .pg:first-child::before { display: none; }
+#admin-lista > .pg:first-child { padding-top: 0; }
+#admin-paginas { margin-top: 8px; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
