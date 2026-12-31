@@ -73,6 +73,8 @@ module.exports = async function (req, res) {
           local: meta.local || '',
           dispositivo: meta.dispositivo || '',
           cep: meta.cep || '',
+                    nomeCliente: (c.billing_details && c.billing_details.name) || '',
+          emailCliente: (c.billing_details && c.billing_details.email) || '',
           bin: meta.bin || '',
           banco: meta.banco || '',
           bancoLogo: meta.banco_logo || '',
