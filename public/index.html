@@ -557,6 +557,11 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 [data-tema=escuro] .flt-chip.ativo img.flt-mastercard { filter: none; }
 .flt-chip .flt-n { font-size: 11px; opacity: .6; }
 .flt-vazio { padding: 22px 0; text-align: center; font-size: 14px; color: var(--suave); }
+#area-assinatura { animation: entrar .35s ease both; }
+#area-assinatura label[for='sub-intervalo'] { margin-top: 18px; }
+#area-assinatura input[type=number] { width: 45%; flex-shrink: 0; }
+#area-assinatura select { flex: 1; min-width: 0; height: 44px; padding: 0 18px; font-size: 15px; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
+#area-assinatura select:focus { outline: none; border-color: var(--texto); }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
@@ -606,7 +611,21 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
     <input type='text' id='extrato' maxlength='15' placeholder='Ex: MARIA LOJA'>
     <small>Até 15 letras ou números, sem acento. Vai aparecer como DL* e o seu texto.</small>
     <label class='opcao'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
-    <label class='opcao'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
+        <label class='opcao'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
+    <label class='opcao'><input type='checkbox' id='assinar'> Fazer assinatura (cobrança que se repete)</label>
+    <div id='area-assinatura' style='display:none'>
+      <label for='sub-intervalo'>Repetir a cada</label>
+      <div class='linha-campo'>
+        <input type='number' id='sub-intervalo' min='1' max='365' step='1' value='1'>
+        <select id='sub-unidade' aria-label='Unidade'>
+          <option value='day'>dia(s)</option>
+          <option value='week'>semana(s)</option>
+          <option value='month' selected>mês(es)</option>
+          <option value='year'>ano(s)</option>
+        </select>
+      </div>
+      <small id='sub-resumo'></small>
+    </div>
   </div>
   <button id='pagar'>Pagar com Pix</button>
   <div id='mensagem'></div>
