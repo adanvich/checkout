@@ -1235,9 +1235,9 @@ function adminDesenharLista() {
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
-      det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
+      if (p.forma !== 'pix') det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
       if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b); }));
-      det.appendChild(adminItem('CEP', function (b) {
+      if (p.forma !== 'pix') det.appendChild(adminItem('CEP', function (b) {
         const so = String(p.cep || '');
         const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
         const checks = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
@@ -1448,7 +1448,7 @@ async function rbAcompanhar(id, v) {
       const d = await r.json();
       if (!r.ok) { som.erro(); rbAbrir('erro', 'Reembolso não concluído', 'Motivo: ' + (traduzirMotivo(d.erro) || d.erro || 'erro desconhecido') + '.'); return; }
       if (d.status === 'succeeded') {
-        await rbAtualizarAntes(id);
+        await rbAtualizarAntes(rbUltimoId);
         som.sucesso();
         rbAbrir('ok', 'Reembolso concluído', 'O reembolso de ' + adminDinheiro(v) + ' foi concluído.');
         return;
