@@ -2046,11 +2046,17 @@ async function adminCapturar(p, botao) {
     l.classList.add('lista-anim');
   };
 })();
-// Extratos: depósitos (verde), tarifas (vermelho) e transações (turquesa)
+// Extratos: pagamentos (padrão), depósitos e tarifas
 (function () {
-  let filtroExtrato = null;
-  const CORES = { depositos: '#27ae60', tarifas: '#e74c3c', transacoes: '#1abc9c' };
-  const NOMES = { depositos: 'Depósitos', tarifas: 'Tarifas', transacoes: 'Transações' };
+  let filtroExtrato = 'pagamentos';
+  const CORES = { pagamentos: '#8a8f98', depositos: '#27ae60', tarifas: '#e74c3c' };
+  const NOMES = { pagamentos: 'Pagamentos', depositos: 'Depósitos', tarifas: 'Tarifas' };
+  const SVG = function (d) { return "<svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>'; };
+  const ICONES = {
+    pagamentos: SVG("<rect x='2' y='5' width='20' height='14' rx='3'/><path d='M2 10h20'/>"),
+    depositos: SVG("<path d='M3 10l9-6 9 6'/><path d='M5 10v8M9.5 10v8M14.5 10v8M19 10v8'/><path d='M3 21h18'/>"),
+    tarifas: SVG("<path d='M19 5L5 19'/><circle cx='7' cy='7' r='2.5'/><circle cx='17' cy='17' r='2.5'/>")
+  };
   const STATUS_DEP = { paid: ['Pago', 'ok'], pending: ['Pendente', 'espera'], in_transit: ['A caminho', 'espera'], canceled: ['Cancelado', 'cinza'], failed: ['Falhou', 'ruim'] };
   const STATUS_BT = { available: 'Disponível', pending: 'Pendente' };
   const dinheiro = function (v) { return adminDinheiro(Math.abs(v)); };
@@ -2058,7 +2064,7 @@ async function adminCapturar(p, botao) {
   const dh = function (ms) { return new Date(ms).toLocaleString('pt-BR'); };
 
   document.getElementById('admin-filtros').addEventListener('click', function (e) {
-    if (!e.target.closest('.flt-ext')) filtroExtrato = null;
+    if (!e.target.closest('.flt-ext')) filtroExtrato = 'pagamentos';
   }, true);
 
   const filtrosOriginal = adminDesenharFiltros;
@@ -2066,42 +2072,40 @@ async function adminCapturar(p, botao) {
     filtrosOriginal.apply(this, arguments);
     const box = document.getElementById('admin-filtros');
     if (!box || !window.adminExtrato) return;
+    if (filtroExtrato !== 'pagamentos') {
+      Array.prototype.forEach.call(box.children, function (g) { g.style.display = 'none'; });
+    }
     const g = document.createElement('div');
     g.className = 'flt-grupo flt-ext';
     const h = document.createElement('div');
     h.className = 'flt-titulo';
     const tt = document.createElement('span');
     tt.textContent = 'Extratos';
-    const l = document.createElement('button');
-    l.type = 'button';
-    l.className = 'flt-limpar' + (filtroExtrato ? ' visivel' : '');
-    l.textContent = 'Limpar';
-    l.onclick = function () { som.clique(); filtroExtrato = null; adminPagina = 1; adminDesenharLista(); };
     h.appendChild(tt);
-    h.appendChild(l);
     const c = document.createElement('div');
     c.className = 'flt-chips';
-    ['depositos', 'tarifas', 'transacoes'].forEach(function (k) {
+    ['pagamentos', 'depositos', 'tarifas'].forEach(function (k) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'flt-chip' + (filtroExtrato === k ? ' ativo' : '');
       const bol = document.createElement('span');
       bol.className = 'flt-bolinha';
-      bol.style.background = CORES[k];
+      bol.innerHTML = ICONES[k];
+      bol.style.cssText = 'display:inline-flex;align-items:center;opacity:.75;';
       const t = document.createElement('span');
       t.textContent = NOMES[k];
       const n = document.createElement('span');
       n.className = 'flt-n';
-      n.textContent = String(dados()[k].length);
+      n.textContent = String(k === 'pagamentos' ? (adminItens || []).length : dados()[k].length);
       b.appendChild(bol);
       b.appendChild(t);
       b.appendChild(n);
-      b.onclick = function () { som.clique(); filtroExtrato = filtroExtrato === k ? null : k; adminPagina = 1; adminDesenharLista(); };
+      b.onclick = function () { som.clique(); filtroExtrato = k; adminPagina = 1; adminDesenharLista(); };
       c.appendChild(b);
     });
     g.appendChild(h);
     g.appendChild(c);
-    box.appendChild(g);
+    box.insertBefore(g, box.firstChild);
   };
 
   function linhaExtrato(k, x) {
@@ -2116,17 +2120,15 @@ async function adminCapturar(p, botao) {
     logo.className = 'pg-logo';
     logo.style.cssText = 'color:' + cor + ';border-color:' + cor + ';font-weight:700;font-size:18px;';
     let sinal = '';
-    let valorNum = x.valor;
     let selo = '';
     let classe = '';
     if (k === 'depositos') { logo.textContent = '↓'; sinal = '+'; const s = STATUS_DEP[x.status] || [x.status, 'cinza']; selo = s[0]; classe = s[1]; }
-    else if (k === 'tarifas') { logo.textContent = '−'; sinal = '-'; selo = x.tipoNome; classe = 'ruim'; }
-    else { logo.textContent = valorNum < 0 ? '−' : '+'; sinal = valorNum < 0 ? '-' : '+'; selo = x.tipoNome; }
+    else { logo.textContent = '−'; sinal = '-'; selo = x.tipoNome; classe = 'ruim'; }
     const textos = document.createElement('div');
     const valor = document.createElement('div');
     valor.className = 'pg-valor';
-    valor.textContent = sinal + ' ' + dinheiro(valorNum);
-    valor.style.color = (k === 'transacoes') ? (valorNum < 0 ? CORES.tarifas : CORES.depositos) : cor;
+    valor.textContent = sinal + ' ' + dinheiro(x.valor);
+    valor.style.color = cor;
     const data = document.createElement('div');
     data.className = 'pg-data';
     data.textContent = dh(x.criado);
@@ -2139,7 +2141,6 @@ async function adminCapturar(p, botao) {
     const st = document.createElement('span');
     st.className = 'pg-status ' + classe;
     st.textContent = selo;
-    if (k === 'transacoes') { st.style.color = cor; st.style.borderColor = cor; }
     dir.appendChild(st);
     linha.appendChild(esq);
     linha.appendChild(dir);
@@ -2158,14 +2159,17 @@ async function adminCapturar(p, botao) {
       item('Motivo da falha', x.motivoFalha);
     } else {
       item('Tipo', x.tipoNome);
-      item(k === 'tarifas' ? 'Valor debitado' : 'Valor', (x.valor < 0 ? '- ' : '') + dinheiro(x.valor));
-      if (k === 'transacoes') { item('Tarifa', dinheiro(x.tarifa)); item('Líquido', (x.liquido < 0 ? '- ' : '') + dinheiro(x.liquido)); }
+      item('Valor debitado', dinheiro(x.valor));
       item('Situação', STATUS_BT[x.status] || x.status);
       item('Disponível em', x.disponivelEm ? dh(x.disponivelEm) : '');
       item('Descrição', x.descricao);
       item('Origem', x.fonte);
     }
-    linha.onclick = function () { som.clique(); det.style.display = det.style.display === 'block' ? 'none' : 'block'; };
+    linha.onclick = function () {
+      som.clique();
+      detalheAbrir(document.createElement('div'), det);
+      document.getElementById('dt-titulo').textContent = k === 'depositos' ? 'Detalhes do depósito' : 'Detalhes da tarifa';
+    };
     el.appendChild(linha);
     el.appendChild(det);
     return el;
