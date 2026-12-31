@@ -1206,15 +1206,40 @@ const FLT_STATUS = [
   ['Recusado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Recusado'; }],
   ['Contestado', '#e74c3c', function (p) { var n = adminStatus(p)[0]; return n === 'Contestado' || n === 'Contestação aceita'; }]
 ];
-function adminItensFiltrados() {
-  var lista = adminItens || [];
-  if (adminFiltroStatus) {
-    var f = FLT_STATUS.filter(function (x) { return x[0] === adminFiltroStatus; })[0];
-    if (f) lista = lista.filter(f[2]);
-  }
   if (adminFiltroBandeira) {
     lista = lista.filter(function (p) { return adminFiltroBandeira === 'pix' ? p.forma === 'pix' : p.bandeira === adminFiltroBandeira; });
   }
+  if (adminFiltroAssinatura) {
+    lista = lista.filter(adminEhAssinatura);
+  }
+  if (adminFiltro3ds) {
+    lista = lista.filter(function (p) { return !!p.tresDs; });
+  }
+  return lista;
+}
+const adminIconesFiltro = {};
+function adminIconeFiltro(k, nome, slug) {
+  if (!adminIconesFiltro[k]) {
+    adminIconesFiltro[k] = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
+  }
+  return adminIconesFiltro[k];
+}
+function adminDesenharFiltros() {
+  var box = document.getElementById('admin-filtros');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!adminItens || !adminItens.length) return;
+  var chip = function (rotulo, ativo, qtd, extra, clique) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'flt-chip' + (ativo ? ' ativo' : '');
+    if (extra) b.appendChild(extra);
+    if (rotulo) {
+      var t = document.createElement('span');
+      t.textContent = rotulo;
+      b.appendChild(t);
+    } else {
+      b.classList.add('so-icone');  }
   if (adminFiltroAssinatura) {
     lista = lista.filter(adminEhAssinatura);
   }
