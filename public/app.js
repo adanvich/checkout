@@ -2670,6 +2670,165 @@ function ccTriste() {
     } catch (e) {}
   });
 })();
+// ---------- Cartão em passos (versão final, sobrepõe as anteriores) ----------
+var ccNum, ccExp, ccCvc, ccPronto, ccPasso = 1, ccStripe = null, ccContE = 0;
+function ccFaceSvg(boca) {
+  return `<svg id='cc-rosto' viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><g id='cc-olhos'><circle cx='42' cy='50' r='11' fill='#eaf2ff' stroke='#1f6feb' stroke-width='3'/><circle cx='78' cy='50' r='11' fill='#eaf2ff' stroke='#1f6feb' stroke-width='3'/><circle class='pupila' cx='42' cy='50' r='5' fill='#1f2d4a' style='transition:transform .25s ease'/><circle class='pupila' cx='78' cy='50' r='5' fill='#1f2d4a' style='transition:transform .25s ease'/></g><g id='cc-palpebras' style='display:none' fill='none' stroke='#1f2d4a' stroke-width='4' stroke-linecap='round'><path d='M30 52 Q42 62 54 52'/><path d='M66 52 Q78 62 90 52'/></g><path d='` + boca + `' fill='none' stroke='#1f2d4a' stroke-width='4' stroke-linecap='round'/></svg>`;
+}
+function ccReset() {
+  document.querySelectorAll('.cc-passo').forEach(function (n) { n.classList.remove('ativo', 'saindo'); });
+  document.querySelector('.cc-passo[data-p="1"]').classList.add('ativo');
+  ccPasso = 1;
+}
+function ccFoco(n) {
+  try {
+    if (n === 1) ccNum.focus();
+    else if (n === 2) ccExp.focus();
+    else if (n === 3) document.getElementById('cc-nome').focus();
+    else if (n === 4) document.getElementById('cc-email').focus();
+    else if (n === 5) document.getElementById('cc-cep').focus();
+  } catch (e) {}
+}
+function ccIr(n) {
+  const atual = document.querySelector('.cc-passo.ativo');
+  const prox = document.querySelector('.cc-passo[data-p="' + n + '"]');
+  if (!prox) return;
+  ccPasso = n;
+  if (atual && atual !== prox) {
+    atual.classList.add('saindo');
+    setTimeout(function () { atual.classList.remove('ativo', 'saindo'); prox.classList.add('ativo'); ccFoco(n); }, 250);
+  } else { prox.classList.add('ativo'); ccFoco(n); }
+}
+function ccValida(n) {
+  if (n === 1) return !!ccPronto.n;
+  if (n === 2) return !!(ccPronto.e && ccPronto.c);
+  if (n === 3) return (document.getElementById('cc-nome').value || '').trim().length > 2;
+  if (n === 4) return /\S+@\S+\.\S+/.test(document.getElementById('cc-email').value || '');
+  return true;
+}
+function ccAbrir(estado, titulo, texto) {
+  estado = estado || 'form';
+  const m = document.getElementById('cc-modal');
+  m.className = 'aberto ' + estado;
+  m.style.background = estado === 'carregando' ? 'var(--laranja)' : estado === 'ok' ? 'var(--verde)' : estado === 'erro' ? 'var(--vermelho)' : '';
+  document.getElementById('cc-titulo').textContent = titulo;
+  document.getElementById('cc-texto').textContent = texto || '';
+  const ic = document.getElementById('cc-icone');
+  ic.style.display = 'block';
+  if (estado === 'carregando') ic.innerHTML = `<div class='roda'></div>`;
+  else if (estado === 'ok') ic.innerHTML = ccFaceSvg('M42 78 Q60 100 78 78');
+  else if (estado === 'erro') ic.innerHTML = `<svg viewBox='0 0 120 120'><circle cx='60' cy='60' r='54' fill='#fff'/><path d='M42 42 L78 78 M78 42 L42 78' fill='none' stroke='#e5484d' stroke-width='9' stroke-linecap='round'/></svg>`;
+  else ic.innerHTML = ccFaceSvg('M46 84 Q60 94 74 84');
+  const form = document.getElementById('cc-form');
+  form.style.display = estado === 'carregando' ? 'none' : 'block';
+  Array.prototype.forEach.call(form.children, function (n) {
+    if (n.id === 'cc-fechar') return;
+    n.style.display = estado === 'form' ? '' : 'none';
+  });
+  document.getElementById('cc-fechar').textContent = estado === 'form' ? 'Cancelar' : (estado === 'erro' ? 'Corrigir' : 'Fechar');
+  if (estado === 'form') ccRosto('olhar', -1);
+  if (estado === 'ok') document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) { n.style.transform = 'translate(0,0)'; });
+}
+function adminCadastrarCartao(p) {
+  ccAssinatura = p;
+  ccPronto = { n: false, e: false, c: false };
+  ccCont = 0; ccContE = 0;
+  ['cc-cep', 'cc-rua', 'cc-numend', 'cc-cidade', 'cc-uf'].forEach(function (i) { const el = document.getElementById(i); if (el) el.value = ''; });
+  const en = document.getElementById('cc-end'); if (en) en.style.display = 'none';
+  document.getElementById('cc-nome').value = p.clienteNome || '';
+  document.getElementById('cc-email').value = p.clienteEmail || '';
+  ccReset();
+  ccAbrir('form', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.');
+  if (!ccNum) {
+    ccStripe = Stripe(CHAVE_PUBLICAVEL);
+    const ccEl = ccStripe.elements();
+    const est = { style: { base: { color: '#1f2d4a', fontSize: '16px', '::placeholder': { color: '#7b8aa8' } }, invalid: { color: '#e5484d' } } };
+    ccNum = ccEl.create('cardNumber', Object.assign({ showIcon: true }, est));
+    ccExp = ccEl.create('cardExpiry', est);
+    ccCvc = ccEl.create('cardCvc', est);
+    ccNum.on('change', function (e) { ccPronto.n = !!e.complete; if (e.empty) ccCont = 0; else ccCont = Math.min(ccCont + 1, 16); ccRosto('olhar', -1 + ccCont / 8); });
+    ccExp.on('change', function (e) { ccPronto.e = !!e.complete; if (e.empty) ccContE = 0; else ccContE = Math.min(ccContE + 1, 5); ccRosto('olhar', -1 + ccContE * 0.4); });
+    ccCvc.on('change', function (e) { ccPronto.c = !!e.complete; });
+    ccNum.on('focus', function () { ccRosto('olhar', -1 + ccCont / 8); });
+    ccExp.on('focus', function () { ccRosto('olhar', -1 + ccContE * 0.4); });
+    ccCvc.on('focus', function () { ccRosto('fecha'); });
+    ccCvc.on('blur', function () { ccRosto('olhar', 0.8); });
+  }
+  ccNum.unmount(); ccExp.unmount(); ccCvc.unmount();
+  ccNum.mount('#cc-num'); ccExp.mount('#cc-exp'); ccCvc.mount('#cc-cvc');
+  ccNum.clear(); ccExp.clear(); ccCvc.clear();
+  setTimeout(function () { try { ccNum.focus(); } catch (e) {} }, 400);
+}
+document.querySelectorAll('.cc-seta').forEach(function (b) {
+  if (b.id === 'cc-salvar') return;
+  b.onclick = function () {
+    som.clique();
+    if (!ccValida(ccPasso)) { som.erro(); ccTriste(); return; }
+    ccIr(ccPasso + 1);
+  };
+});
+document.getElementById('cc-form').addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  const b = document.querySelector('.cc-passo.ativo .cc-seta');
+  if (b) { e.preventDefault(); b.click(); }
+});
+(function () {
+  const f = document.getElementById('cc-form');
+  function olhar(el) {
+    const v = el.value || '';
+    const pos = el.selectionStart == null ? v.length : el.selectionStart;
+    ccRosto('olhar', -1 + 2 * Math.min(pos / 28, 1));
+  }
+  ['input', 'focusin', 'keyup', 'click'].forEach(function (ev) {
+    f.addEventListener(ev, function (e) { if (e.target.classList && e.target.classList.contains('cc-input')) olhar(e.target); });
+  });
+})();
+document.getElementById('cc-fechar').onclick = function () {
+  som.clique();
+  const m = document.getElementById('cc-modal');
+  if (m.classList.contains('erro')) {
+    ccReset();
+    ccAbrir('form', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.');
+    ccFoco(1);
+    return;
+  }
+  ccFechar();
+};
+document.getElementById('cc-salvar').onclick = async function () {
+  const p = ccAssinatura;
+  if (!p) return;
+  if (!ccValida(1)) { som.erro(); ccTriste(); ccIr(1); return; }
+  if (!ccValida(2)) { som.erro(); ccTriste(); ccIr(2); return; }
+  if (!ccValida(3)) { som.erro(); ccTriste(); ccIr(3); return; }
+  if (!ccValida(4)) { som.erro(); ccTriste(); ccIr(4); return; }
+  const tresDs = confirm('Pedir autenticação 3DS neste cadastro?\n\nOK = sim\nCancelar = não');
+  document.getElementById('cc-3ds').checked = tresDs;
+  const nome = (document.getElementById('cc-nome').value || '').trim();
+  const email = (document.getElementById('cc-email').value || '').trim();
+  const val = function (i) { return ((document.getElementById(i) || {}).value || '').trim(); };
+  const cabecalho = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken };
+  ccAbrir('carregando', 'Cadastrando forma de pagamento', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r1 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-preparar', id: p.assinaturaId || p.id, tresDs: tresDs }) });
+    const d1 = await r1.json();
+    if (!r1.ok) throw new Error(d1.erro || 'Não foi possível preparar');
+    const res = await ccStripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined, address: { country: 'BR', postal_code: val('cc-cep').replace(/\D/g, '') || undefined, line1: (val('cc-rua') + ' ' + val('cc-numend')).trim() || undefined, city: val('cc-cidade') || undefined, state: val('cc-uf').toUpperCase() || undefined } } } });
+    if (res.error) throw new Error(res.error.message);
+    const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-salvar', id: p.assinaturaId || p.id, setupId: d1.setupId }) });
+    const d2 = await r2.json();
+    if (!r2.ok) throw new Error(d2.erro || 'Não foi possível salvar');
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    ccAbrir('ok', 'Sucesso', 'Forma de pagamento cadastrada.');
+    fogos();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    ccAbrir('erro', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+};
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
   botao.disabled = true;
