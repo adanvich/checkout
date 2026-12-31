@@ -1300,7 +1300,7 @@ function adminDesenharLista() {
                 };
        b.appendChild(t);
       }));
-            if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
+                  if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
       const reembolsosCaixas = [];
       (p.reembolsos || []).forEach(function (rf, idxRf) {
         const caixa = document.createElement('div');
@@ -1342,7 +1342,6 @@ function adminDesenharLista() {
         botaoDisp.onclick = function () { adminAceitarDisputa(p, botaoDisp); };
         areaDisp.appendChild(botaoDisp);
         reembolsosCaixas.push(areaDisp);
-      }
       }
       if (p.status === 'succeeded' && p.reembolsado < p.valor && !p.disputa) {
         const restante = Math.round((p.valor - p.reembolsado) * 100) / 100;
