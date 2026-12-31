@@ -579,6 +579,14 @@ html, body { background: var(--fundo) !important; }
 @keyframes fadeExtrato { from { opacity: 0; transform: scale(.995); } to { opacity: 1; transform: none; } }
 #area-extrato { animation: fadeExtrato .45s ease both; }
 body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resultado.mostrar, #reembolso-modal.aberto) #tema { display: none !important; }
+/* Animação entrar em toda a parte do cliente */
+.caixa, .caixa.entrando { animation: entrar .35s ease both !important; }
+/* Bolinhas dos filtros novos */
+.flt-bolinha.deposito { background: #27ae60; }
+.flt-bolinha.tarifa { background: #e74c3c; }
+.flt-bolinha.extrato { background: #1abc9c; }
+/* Lista aparecendo suave */
+.lista-anim { animation: entrar .35s ease both; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
