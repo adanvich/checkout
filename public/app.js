@@ -1309,24 +1309,10 @@ function adminDesenharLista() {
         const sr = stMapa[rf.status] || [rf.status, 'espera'];
         caixa.appendChild(adminItem('Reembolso #' + (idxRf + 1), function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
         caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-      det._rfCaixas = reembolsosCaixas;
-      if (p.status === 'requires_capture') {
-        const areaCap = document.createElement('div');
-        areaCap.className = 'pg-botoes';
-        const botaoCap = document.createElement('button');
-        botaoCap.type = 'button';
-        botaoCap.className = 'admin-botao pg-btn-verde';
-        botaoCap.textContent = 'Capturar';
-        botaoCap.onclick = function () { adminCapturar(p, botaoCap); };
-        const botaoLib = document.createElement('button');
-        botaoLib.type = 'button';
-        botaoLib.className = 'admin-botao pg-btn-vermelho';
-        botaoLib.textContent = 'Liberar';
-        botaoLib.onclick = function () { adminLiberar(p, botaoLib); };
-        areaCap.appendChild(botaoCap);
-        areaCap.appendChild(botaoLib);
-        reembolsosCaixas.push(areaCap);
-      }
+        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
+        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
+        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
+        reembolsosCaixas.push(caixa);
         if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
         const areaDisp = document.createElement('div');
         areaDisp.className = 'pg-botoes';
