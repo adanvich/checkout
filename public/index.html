@@ -580,7 +580,9 @@ html, body { background: var(--fundo) !important; }
 #area-extrato { animation: fadeExtrato .45s ease both; }
 body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resultado.mostrar, #reembolso-modal.aberto) #tema { display: none !important; }
 /* Animação entrar em toda a parte do cliente */
-.caixa, .caixa.entrando { animation: entrar .35s ease both !important; }
+.caixa { animation: entrar .35s ease both !important; }
+.caixa.entrando { animation: entrar2 .35s ease both !important; }
+@keyframes entrar2 { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 /* Bolinhas dos filtros novos */
 .flt-bolinha.deposito { background: #27ae60; }
 .flt-bolinha.tarifa { background: #e74c3c; }
