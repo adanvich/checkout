@@ -1577,6 +1577,7 @@ function adminDesenharLista() {
         areaAs.appendChild(mk('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(p, ev.currentTarget); }, !temCar));
         areaAs.appendChild(mk('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(p, ev.currentTarget); }, !temCar));
         areaAs.appendChild(mk('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(p, ev.currentTarget); }, false));
+        ccMontarBotoes(areaAs, p, temCar);
         reembolsosCaixas.push(areaAs);
       }
       if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
@@ -2146,6 +2147,8 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
+        if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.opacity = '0'; return; }
+        setTimeout(function () { window.__fltCol = true; }, 0);
         g.style.transition = 'opacity 0s, max-height .35s ease, margin .35s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
@@ -2162,7 +2165,7 @@ async function adminCapturar(p, botao) {
         g.style.opacity = '';
         g.style.maxHeight = '';
         g.style.margin = '';
-        g.style.pointerEvents = '';
+        g.style.pointerEvents = ''; window.__fltCol = false;
       });
     }
     const g = document.createElement('div');
@@ -2308,6 +2311,7 @@ async function adminCapturar(p, botao) {
         areaB.appendChild(mkB('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }, !temCarB));
         areaB.appendChild(mkB('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(x, ev.currentTarget); }, !temCarB));
         areaB.appendChild(mkB('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); }, false));
+        ccMontarBotoes(areaB, x, temCarB);
         det._rfCaixas = [areaB];
       }
     } else {
@@ -2576,7 +2580,7 @@ document.getElementById('cc-fechar').onclick = function () {
 document.getElementById('cc-salvar').onclick = async function () {
   const p = ccAssinatura;
   if (!p) return;
-  if (!(ccPronto.n && ccPronto.e && ccPronto.c)) { som.erro(); document.getElementById('cc-texto').textContent = 'Preencha número, validade e CVV.'; return; }
+  if (!(ccPronto.n && ccPronto.e && ccPronto.c)) { som.erro(); ccTriste(); document.getElementById('cc-texto').textContent = 'Preencha número, validade e CVV.'; return; }
   const tresDs = document.getElementById('cc-3ds').checked;
   const nome = (document.getElementById('cc-nome').value || '').trim();
   const email = (document.getElementById('cc-email').value || '').trim();
@@ -2587,7 +2591,7 @@ document.getElementById('cc-salvar').onclick = async function () {
     const r1 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-preparar', id: p.assinaturaId || p.id, tresDs: tresDs }) });
     const d1 = await r1.json();
     if (!r1.ok) throw new Error(d1.erro || 'Não foi possível preparar');
-    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined } } });
+    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined, address: { country: 'BR', postal_code: ((document.getElementById('cc-cep') || {}).value || '').replace(/\D/g, '') || undefined } } } });
     if (res.error) throw new Error(res.error.message);
     const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-salvar', id: p.assinaturaId || p.id, setupId: d1.setupId }) });
     const d2 = await r2.json();
@@ -2603,6 +2607,40 @@ document.getElementById('cc-salvar').onclick = async function () {
     ccAbrir('erro', 'Cartão não cadastrado', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
 };
+function ccMontarBotoes(area, x, temCartao) {
+  area.innerHTML = '';
+  const mk = function (texto, classe, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-botao ' + classe;
+    b.textContent = texto;
+    b.onclick = onclick;
+    return b;
+  };
+  if (!temCartao) {
+    area.appendChild(mk('Cadastrar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }));
+    const xb = mk('✕', 'pg-btn-x', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); });
+    xb.title = 'Cancelar assinatura';
+    xb.setAttribute('aria-label', 'Cancelar assinatura');
+    area.appendChild(xb);
+    return;
+  }
+  area.appendChild(mk('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }));
+  area.appendChild(mk('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(x, ev.currentTarget); }));
+  area.appendChild(mk('Alterar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }));
+  area.appendChild(mk('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); }));
+}
+function ccTriste() {
+  const s = document.getElementById('cc-rosto');
+  if (!s) return;
+  const boca = s.lastElementChild;
+  boca.setAttribute('d', 'M46 90 Q60 76 74 90');
+  ccRosto('olhar', 0);
+  setTimeout(function () {
+    boca.setAttribute('d', 'M46 84 Q60 94 74 84');
+    ccRosto('olhar', 0.8);
+  }, 1200);
+}
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
   botao.disabled = true;
