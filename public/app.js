@@ -1081,6 +1081,7 @@ function adminIconeStatus(nome) {
   return '';
 }
 function adminStatus(p) {
+  if (p.statusAssinatura === 'incomplete') return ['Incompleta', 'espera'];
   if (p.disputa && p.disputa.status === 'lost') return ['Contestação aceita', 'ruim'];
   if (p.disputa && p.disputa.status !== 'won') return ['Contestado', 'ruim'];
   if (p.status === 'canceled' && !p.reembolsado) return ['Liberado', 'cinza'];
@@ -1167,7 +1168,8 @@ async function adminCarregar() {
     const r = await fetch('/api/admin-pagamentos', { cache: 'no-store', headers: { Authorization: 'Bearer ' + adminToken } });    const d = await r.json();
     if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
-    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });    adminSaldo = d.saldo || null; window.adminExtrato = d.extrato || { depositos: [], tarifas: [], transacoes: [] };
+        const assinInc = (d.assinaturas || []).filter(function (a) { return a.status === 'incomplete' || a.status === 'incomplete_expired'; }).map(function (a) { return { id: a.id, assinaturaId: a.id, assinatura: true, statusAssinatura: 'incomplete', valor: a.valor, status: 'requires_payment_method', recusado: false, forma: 'card', criado: a.criado, intervalo: a.intervalo, unidade: a.unidade, proxima: a.proxima, temCartao: a.temCartao, final: a.final, bandeira: a.bandeira, nomeCliente: a.clienteNome, emailCliente: a.clienteEmail, ip: a.ip, local: a.local, dispositivo: a.dispositivo, reembolsado: 0, reembolsos: [] }; });
+    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); }).concat(assinInc);
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     window.cacheIp = window.cacheIp || {};
@@ -2184,7 +2186,6 @@ async function adminCapturar(p, botao) {
     g.appendChild(c);
     box.insertBefore(g, box.firstChild);
   };
-
   function linhaExtrato(k, x) {
     const cor = CORES[k];
     const el = document.createElement('div');
@@ -2362,6 +2363,54 @@ async function adminAlterarRecorrencia(p, botao) {
     som.erro();
     vibrar([200, 80, 200]);
     rbAbrir('erro', 'Alteração não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+// Cobrar assinatura incompleta no cartão cadastrado
+async function adminCobrarAssinatura(p, botao) {
+  if (!confirm('Cobrar ' + adminDinheiro(p.valor) + ' do cliente agora?')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Cobrando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'cobrar-assinatura', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Cobrança aprovada', adminDinheiro(p.valor) + ' cobrado com sucesso.');
+    fogos();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Cobrança não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+// Cancelar assinatura incompleta
+async function adminCancelarAssinatura(p, botao) {
+  if (!confirm('Cancelar esta assinatura? Isso é definitivo.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('erro', 'Cancelando...', 'Aguarde, não feche esta tela.', false);
+  document.getElementById('rb-icone').innerHTML = `<div class='roda'></div>`;
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'cancelar-assinatura', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível cancelar');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Assinatura cancelada', 'A assinatura foi cancelada.');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Cancelamento não concluído', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
 }
