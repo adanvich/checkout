@@ -1206,7 +1206,7 @@ const FLT_STATUS = [
   ['Recusado', '#e74c3c', function (p) { return adminStatus(p)[0] === 'Recusado'; }],
   ['Contestado', '#e74c3c', function (p) { var n = adminStatus(p)[0]; return n === 'Contestado' || n === 'Contestação aceita'; }]
 ];
-  function adminItensFiltrados() {
+function adminItensFiltrados() {
   var lista = adminItens.slice();
   if (adminFiltroStatus) {
     var fs = FLT_STATUS.find(function (f) { return f[0] === adminFiltroStatus; });
