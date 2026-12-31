@@ -63,6 +63,7 @@ module.exports = async function (req, res) {
           bandeira: cartao.brand || '',
           final: cartao.last4 || '',
           carteira: (cartao.wallet && cartao.wallet.type) || '',
+          tresDs: !!(cartao.three_d_secure && cartao.three_d_secure.result === 'authenticated'),
           cepChecado: checks.address_postal_code_check || '',
           reembolsado: c.amount_refunded ? c.amount_refunded / 100 : 0,
           reembolsos: reembolsos,
@@ -119,7 +120,8 @@ module.exports = async function (req, res) {
         if (feitos.length) {
           const u = feitos[0];
           saldo.ultimo = { id: u.id, valor: u.amount / 100, data: u.arrival_date * 1000, status: u.status, criado: u.created * 1000, metodo: u.method || '', automatico: !!u.automatic, descricao: u.description || '', motivoFalha: u.failure_message || '' };
-        }      } catch (e) {}
+        }
+      } catch (e) {}
       let conta = null;
       let contaErro = '';
       try {
