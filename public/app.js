@@ -1723,7 +1723,12 @@ async function rbAtualizarAntes(id) {
   adminDesenharLista();
   detalheOrigem = null;
   detalheNo = null;
-  const y = id ? adminDetalhes[id] : null;
+    const y = id ? adminDetalhes[id] : null;
+  if (!y && id && window.adminExtrato && filtroExtrato === 'assinaturas') {
+    const lst = document.getElementById('admin-lista');
+    const alvo = Array.prototype.find.call(lst.querySelectorAll('.pg'), function (n) { return n.textContent.indexOf(id) !== -1; });
+    if (alvo) { const ln = alvo.querySelector('.pg-linha'); if (ln) ln.click(); return; }
+  }
   if (y) detalheAbrir(y.el, y.det, y.titulo);
   else document.getElementById('detalhe-modal').classList.remove('aberto');
 }
@@ -2184,12 +2189,28 @@ async function adminCapturar(p, botao) {
       b.appendChild(bol);
       b.appendChild(t);
       b.appendChild(n);
-      b.onclick = function () { if (filtroExtrato === k) return; som.clique(); filtroExtrato = k; adminPagina = 1; adminDesenharLista(); };
+      b.onclick = function () { if (filtroExtrato === k) return; som.clique(); window.__vindoDeExtrato = (filtroExtrato !== 'pagamentos' && k === 'pagamentos'); filtroExtrato = k; adminPagina = 1; adminDesenharLista(); };
       c.appendChild(b);
     });
     g.appendChild(h);
     g.appendChild(c);
-    box.insertBefore(g, box.firstChild);
+        box.insertBefore(g, box.firstChild);
+    if (window.__extVisto && box.dataset.visto === '1') {
+      g.style.animation = 'none';
+    }
+    box.dataset.visto = '1';
+    if (filtroExtrato === 'pagamentos' && window.__vindoDeExtrato) {
+      window.__vindoDeExtrato = false;
+      Array.prototype.forEach.call(box.children, function (gr) {
+        if (gr.classList.contains('flt-ext')) return;
+        gr.style.opacity = '0';
+        gr.style.transition = 'none';
+        void gr.offsetHeight;
+        gr.style.transition = 'opacity .35s ease';
+        gr.style.opacity = '1';
+      });
+    }
+    window.__extVisto = true;
   };
   function linhaExtrato(k, x) {
     const cor = CORES[k];
@@ -2249,10 +2270,43 @@ async function adminCapturar(p, botao) {
       item('Próxima cobrança', x.proxima ? dataUtc(x.proxima) : '');
       item('Cliente', x.clienteNome);
       item('E-mail', x.clienteEmail);
-      item('Cartão', x.final ? (x.bandeira || '') + ' final ' + x.final : '');
+            det.appendChild(adminItem('Cartão cadastrado', function (b) {
+        if (x.temCartao && x.final) {
+          const nomeB = String(x.bandeira || '').toLowerCase();
+          adminTexto(b, (nomeB ? nomeB.charAt(0).toUpperCase() + nomeB.slice(1) + ' ' : '') + '•••• ' + x.final);
+          const lx = document.createElement('button');
+          lx.type = 'button';
+          lx.className = 'pg-lixeira';
+          lx.title = 'Excluir cartão';
+          lx.setAttribute('aria-label', 'Excluir cartão');
+          lx.innerHTML = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'/></svg>`;
+          lx.onclick = function (ev) { ev.stopPropagation(); adminExcluirCartao(x, lx); };
+          b.appendChild(lx);
+        } else { adminTexto(b, '-'); }
+      }));
       item('IP', x.ip);
       item('Local', x.local);
       item('Dispositivo', x.dispositivo);
+                const areaB = document.createElement('div');
+      areaB.className = 'pg-botoes';
+      const temCarB = !!(x.temCartao && x.final);
+      const mkB = function (texto, classe, onclick, desligado) {
+        const y = document.createElement('button');
+        y.type = 'button';
+        y.className = 'admin-botao ' + classe;
+        y.textContent = texto;
+        y.disabled = !!desligado;
+        y.onclick = onclick;
+        return y;
+      };
+      const ativaB = ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].indexOf(x.status) !== -1;
+      if (ativaB) {
+        if (!temCarB) areaB.appendChild(mkB('Cadastrar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }, false));
+        areaB.appendChild(mkB('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }, !temCarB));
+        areaB.appendChild(mkB('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(x, ev.currentTarget); }, !temCarB));
+        areaB.appendChild(mkB('Cancelar assinatura', 'pg-btn-vermelho', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); }, false));
+        det._rfCaixas = [areaB];
+      }
     } else {
       item('Tipo', x.tipoNome);
       item('Valor debitado', dinheiro(x.valor));
