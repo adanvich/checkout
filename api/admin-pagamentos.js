@@ -74,6 +74,8 @@ module.exports = async function (req, res) {
           dispositivo: meta.dispositivo || '',
           cep: meta.cep || '',
           bin: meta.bin || '',
+          banco: meta.banco || '',
+          bancoLogo: meta.banco_logo || '',
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
           nivelRisco: (c.outcome && c.outcome.risk_level) || '',
           reservado: p.capture_method === 'manual'
