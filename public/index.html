@@ -37,6 +37,11 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #banco-info, #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
 #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
 #area-extrato .opcao { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-weight: normal; line-height: 1.35; }
+.opcao { cursor: pointer; user-select: none; }
+.opcao input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: 0 0 24px; border: 2px solid var(--texto); border-radius: 50%; background: transparent center / 14px no-repeat; cursor: pointer; transition: background-color .2s ease, transform .2s cubic-bezier(.34,1.56,.64,1); }
+.opcao:active input[type=checkbox] { transform: scale(.85); }
+.opcao input[type=checkbox]:checked { transform: scale(1.1); background-color: var(--texto); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 L10 17.5 L19 7'/%3E%3C/svg%3E"); }
+[data-tema='escuro'] .opcao input[type=checkbox]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 L10 17.5 L19 7'/%3E%3C/svg%3E"); }
 #area-cartao, #area-pagador, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
 #carteira-area { margin-bottom: 20px; }
 #carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
@@ -384,6 +389,15 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .cc-duas > div { flex: 1; min-width: 0; }
 .cc-duas .cc-campo { margin-bottom: 12px; }
 .cc-input { height: 48px; padding: 0 16px; font-family: inherit; }
+.cc-input, .cc-campo { background: #dce9ff !important; border: 2px solid transparent !important; border-radius: 14px !important; }
+.cc-input:focus, .cc-campo.StripeElement--focus { background: #eef5ff !important; border-color: #fff !important; }
+#cc-modal { overflow-y: auto; align-items: flex-start; -webkit-overflow-scrolling: touch; }
+.cc-conteudo { margin: auto; padding: 8px 0; }
+#cc-icone { width: 60px; height: 60px; margin-bottom: 14px; }
+#cc-icone svg, #cc-icone .roda { width: 60px; height: 60px; }
+.pg-btn-mais { flex: 0 0 44px !important; width: 44px !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+.pg-btn-mais svg, .pg-btn-x svg { width: 20px; height: 20px; }
+.pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: var(--azul) !important; border-color: var(--azul) !important; }
 .cc-campo { height: 48px; padding: 14px 16px; }
 #cc-salvar, #cc-fechar { box-sizing: border-box; width: 100%; height: 46px; padding: 0; margin: 0 0 10px; font-family: inherit; font-size: 16px; font-weight: bold; line-height: 1; }
 #reembolso-modal.ok { background: var(--verde); }
