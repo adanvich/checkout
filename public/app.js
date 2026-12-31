@@ -1521,6 +1521,24 @@ function adminDesenharLista() {
         reembolsosCaixas.push(caixaAs);
       }
       det._rfCaixas = reembolsosCaixas;
+            if (p.statusAssinatura === 'incomplete' || (adminEhAssinatura(p) && p.status === 'requires_payment_method')) {
+        const areaInc = document.createElement('div');
+        areaInc.className = 'pg-botoes';
+        const botaoCob = document.createElement('button');
+        botaoCob.type = 'button';
+        botaoCob.className = 'admin-botao pg-btn-verde';
+        botaoCob.textContent = 'Cobrar cliente';
+        botaoCob.disabled = !p.temCartao;
+        botaoCob.onclick = function () { adminCobrarAssinatura(p, botaoCob); };
+        const botaoCan = document.createElement('button');
+        botaoCan.type = 'button';
+        botaoCan.className = 'admin-botao pg-btn-vermelho';
+        botaoCan.textContent = 'Cancelar';
+        botaoCan.onclick = function () { adminCancelarAssinatura(p, botaoCan); };
+        areaInc.appendChild(botaoCob);
+        areaInc.appendChild(botaoCan);
+        reembolsosCaixas.push(areaInc);
+      }
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
         areaCap.className = 'pg-botoes';
