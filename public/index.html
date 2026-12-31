@@ -398,6 +398,19 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .pg-btn-mais { flex: 0 0 44px !important; width: 44px !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
 .pg-btn-mais svg, .pg-btn-x svg { width: 20px; height: 20px; }
 .pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: var(--azul) !important; border-color: var(--azul) !important; }
+.cc-passos { position: relative; }
+.cc-passo { display: none; opacity: 0; transition: opacity .25s ease; }
+.cc-passo.ativo { display: block; opacity: 1; animation: entrar .35s ease both; }
+.cc-passo.saindo { opacity: 0; }
+.cc-seta { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 8px auto 18px; padding: 0; color: var(--azul); background: #fff; border: 2px solid #fff; border-radius: 50%; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.cc-seta svg { width: 22px; height: 22px; stroke-width: 3.4; animation: ccseta 1.2s ease-in-out infinite; }
+.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
+.cc-seta:active { transform: scale(.92); }
+@keyframes ccseta { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
+#cc-salvar.cc-seta { width: 48px; height: 48px; margin: 8px auto 18px; }
+#cc-salvar.cc-seta svg { animation: none; }
+.pg-btn-x { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; }
+.pg-btn-x svg { display: block; }
 .cc-campo { height: 48px; padding: 14px 16px; }
 #cc-salvar, #cc-fechar { box-sizing: border-box; width: 100%; height: 46px; padding: 0; margin: 0 0 10px; font-family: inherit; font-size: 16px; font-weight: bold; line-height: 1; }
 #reembolso-modal.ok { background: var(--verde); }
@@ -830,34 +843,40 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
     <h2 id='cc-titulo'>Cadastrar cartão</h2>
     <p id='cc-texto'></p>
     <div id='cc-form'>
-            <label class='cc-rot' for='cc-nome'>Nome do titular do cartão</label>
-      <input id='cc-nome' class='cc-input' type='text' placeholder='Nome completo' autocomplete='off'>
-      <label class='cc-rot' for='cc-email'>E-mail do titular do cartão</label>
-      <input id='cc-email' class='cc-input' type='text' inputmode='email' placeholder='nome@exemplo.com' autocomplete='off'>
-      <label class='cc-rot'>Número do cartão</label>
-      <div id='cc-num' class='cc-campo'></div>
-      <div class='cc-duas'>
-        <div><label class='cc-rot'>Validade</label><div id='cc-exp' class='cc-campo'></div></div>
-        <div><label class='cc-rot'>CVV</label><div id='cc-cvc' class='cc-campo'></div></div>
+      <div class='cc-passos'>
+        <div class='cc-passo ativo' data-p='1'>
+          <label class='cc-rot'>Número do cartão</label>
+          <div id='cc-num' class='cc-campo'></div>
+          <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
+        </div>
+        <div class='cc-passo' data-p='2'>
+          <div class='cc-duas'>
+            <div><label class='cc-rot'>Validade</label><div id='cc-exp' class='cc-campo'></div></div>
+            <div><label class='cc-rot'>CVV</label><div id='cc-cvc' class='cc-campo'></div></div>
+          </div>
+          <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
+        </div>
+        <div class='cc-passo' data-p='3'>
+          <label class='cc-rot' for='cc-nome'>Nome do titular do cartão</label>
+          <input id='cc-nome' class='cc-input' type='text' placeholder='Nome completo' autocomplete='off'>
+          <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
+        </div>
+        <div class='cc-passo' data-p='4'>
+          <label class='cc-rot' for='cc-email'>E-mail do titular do cartão</label>
+          <input id='cc-email' class='cc-input' type='text' inputmode='email' placeholder='nome@exemplo.com' autocomplete='off'>
+          <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
+        </div>
+        <div class='cc-passo' data-p='5'>
+          <label class='cc-rot' for='cc-cep'>CEP do titular (opcional)</label>
+          <input id='cc-cep' class='cc-input' type='text' inputmode='numeric' maxlength='9' placeholder='00000-000' autocomplete='off'>
+          <button type='button' id='cc-salvar' class='cc-seta' aria-label='Concluir'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 L10 17.5 L19 7'/></svg></button>
+        </div>
       </div>
-      <label class='cc-rot' for='cc-cep'>CEP do titular (opcional)</label>
-      <input id='cc-cep' class='cc-input' type='text' inputmode='numeric' maxlength='9' placeholder='00000-000' autocomplete='off'>
-      <label class='cc-opcao'><input type='checkbox' id='cc-3ds'><span class='cc-bola'></span> Pedir autenticação 3DS</label>
-      <button type='button' id='cc-salvar'>Cadastrar</button>
+      <input type='checkbox' id='cc-3ds' hidden>
       <button type='button' id='cc-fechar'>Cancelar</button>
     </div>
   </div>
 </div>
-  <!-- Tela de reembolso -->
-<div id='reembolso-modal'>
-  <div class='rb-conteudo'>
-    <div id='rb-icone'></div>
-    <h2 id='rb-titulo'></h2>
-    <p id='rb-texto'></p>
-    <button type='button' id='rb-fechar'>Fechar</button>
-  </div>
-</div>
-<!-- Janela de detalhes da transação -->
 <!-- Tela de reembolso -->
 <div id='reembolso-modal'>
   <div class='rb-conteudo'>
