@@ -615,6 +615,7 @@ buscarIpLocal(0);let metodo = 'pix';
 const btnPix = document.getElementById('btn-pix');
 const btnCard = document.getElementById('btn-card');
 const areaCartao = document.getElementById('area-cartao');
+const linhaCartao = document.getElementById('linha-cartao');
 function escolher(m) {
   metodo = m;
   btnPix.classList.toggle('ativo', m === 'pix');
