@@ -501,16 +501,20 @@ body { padding: 20px 18px; }
 #cantoEsq, #tema, #btn-atualizar { transition: transform 0s, background .2s, color .2s, border-color .2s, z-index 0s .4s !important; }
 body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq, body:has(#detalhe-modal.aberto, #saque-modal.aberto) #tema { transition-delay: 0s !important; }
 [data-tema='escuro'] .info-linha img:not([alt='Apple Pay']), [data-tema='escuro'] .pg-item img.pg-logo-g:not([alt='Apple Pay']) { background: #fff; border-radius: 4px; padding: 2px 4px; }
-input[type=number], input[type=text], input[type=password] { height: 42px; padding: 0 18px; font-size: 13px; }
 .metodos button { height: 44px; font-size: 15px; }
 #area-cartao { padding: 11px 18px; }
-#banco-info, #cep-info { min-height: 42px; }
+#banco-info, #cep-info { min-height: 44px; }
 #pagar { height: 44px; font-size: 15px; background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #pagar.carregando { width: 44px; }
 #linha-cartao { height: 1px; background: var(--borda); margin: 20px -28px 20px; }
-input[type=number], input[type=text], input[type=password] { height: 44px; font-size: 15px; }
+input[type=number], input[type=text], input[type=password] { height: 44px; padding: 0 18px; font-size: 15px; }
 input::placeholder { color: #aab7c4; opacity: 1; }
 [data-tema='escuro'] input::placeholder { color: #8c92b8; }
+.pg-item img.pg-logo-g { width: 30px; height: 23px; }
+.info-linha img { height: 25px; }
+.pg-status svg { margin-right: 0 !important; }
+.pg-status { gap: 6px; }
+body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
