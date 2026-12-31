@@ -632,7 +632,7 @@ btnCard.onclick = () => { som.trocar(); escolher('card'); };
 document.getElementById('preautorizar').onchange = () => som.clique();
 document.getElementById('pedir3ds').onchange = () => som.clique();
 function dadosExtras() {
-  return { ip: meuIp, local: meuLocal, dispositivo: meuDispositivo, cep: cepNumeros, bin: campoBin.value.replace(/[^0-9]/g, '').slice(0, 6) };
+  return { ip: meuIp, local: meuLocal, dispositivo: meuDispositivo, cep: cepNumeros, bin: campoBin.value.replace(/[^0-9]/g, '').slice(0, 6), banco: bancoAtual ? bancoAtual.nome : '', bancoLogo: bancoAtual ? bancoAtual.logo : '' };
 }
 // ---------- Google Pay / Apple Pay ----------
 const pedidoCarteira = stripe.paymentRequest({ country: 'BR', currency: 'brl', total: { label: 'Pagamento', amount: 100 }, requestPayerName: true, requestPayerEmail: true });
@@ -657,7 +657,7 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
     const valor = document.getElementById('valor').value;
     const reserva = document.getElementById('preautorizar').checked;
     const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin }) });
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
     const dados = await r.json();
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
@@ -715,10 +715,11 @@ function linhaIcone(src, emoji, texto, max) {
 const campoBin = document.getElementById('bin');
 const infoBanco = document.getElementById('banco-info');
 let ultimoBin = '';
+let bancoAtual = null;
 campoBin.addEventListener('input', async () => {
   const bin = campoBin.value.replace(/[^0-9]/g, '').slice(0, 6);
   campoBin.value = bin;
-  if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; return; }
+  if (bin.length < 6) { infoBanco.textContent = ''; ultimoBin = ''; bancoAtual = null; return; }
   if (bin === ultimoBin) return;
   ultimoBin = bin;
   infoBanco.textContent = 'Buscando...';
@@ -729,6 +730,7 @@ campoBin.addEventListener('input', async () => {
     if (!r.ok) { infoBanco.textContent = d.erro || 'Não foi possível identificar'; return; }
     if (!d.banco) { infoBanco.textContent = 'Banco não identificado'; return; }
     som.clique();
+    bancoAtual = { nome: d.banco + (d.pais ? ' · ' + d.pais : ''), logo: d.logo || '' };
     infoBanco.appendChild(linhaIcone(d.logo, '', d.banco, 40));
     if (d.pais) infoBanco.appendChild(linhaIcone('', d.paisEmoji || '', d.pais));
   } catch (e) { infoBanco.textContent = 'Não foi possível identificar'; }
@@ -838,7 +840,7 @@ botaoPagar.onclick = async () => {
   carregando(true);
   try {
     const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin }) });
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
     const dados = await r.json();
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
