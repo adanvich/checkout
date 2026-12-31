@@ -1171,6 +1171,7 @@ async function adminCarregar() {
         const assinInc = (d.assinaturas || []).filter(function (a) { return a.status === 'incomplete' || a.status === 'incomplete_expired'; }).map(function (a) { return { id: a.id, assinaturaId: a.id, assinatura: true, statusAssinatura: 'incomplete', valor: a.valor, status: 'requires_payment_method', recusado: false, forma: 'card', criado: a.criado, intervalo: a.intervalo, unidade: a.unidade, proxima: a.proxima, temCartao: a.temCartao, final: a.final, bandeira: a.bandeira, nomeCliente: a.clienteNome, emailCliente: a.clienteEmail, ip: a.ip, local: a.local, dispositivo: a.dispositivo, reembolsado: 0, reembolsos: [] }; });
     adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); }).concat(assinInc);
     adminSaldo = d.saldo || null;
+    window.assinaturasErro = d.assinaturasErro || '';
     window.adminExtrato = Object.assign({ depositos: [], tarifas: [], transacoes: [] }, d.extrato || {}, { assinaturas: d.assinaturas || [] });
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
@@ -2113,6 +2114,7 @@ async function adminCapturar(p, botao) {
 // Extratos: pagamentos (padrão), depósitos e tarifas
 (function () {
   let filtroExtrato = 'pagamentos';
+  window.extratoVoltar = function () { filtroExtrato = 'pagamentos'; };
   const CORES = { pagamentos: '#8a8f98', assinaturas: '#820ad1', depositos: '#27ae60', tarifas: '#e74c3c' };
   const NOMES = { pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', depositos: 'Depósitos', tarifas: 'Tarifas' };
   const SVG = function (d) { return "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>'; };
@@ -2140,14 +2142,14 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        g.style.transition = 'opacity .12s ease, max-height .12s ease, margin .12s ease';
+        g.style.transition = 'opacity .12s ease, max-height .35s ease, margin .35s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
         g.style.opacity = '0';
         g.style.maxHeight = '0px';
         g.style.margin = '0';
-                setTimeout(function () { g.style.display = 'none'; }, 130);
+                setTimeout(function () { g.style.display = 'none'; }, 360);
       });
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
@@ -2282,7 +2284,7 @@ async function adminCapturar(p, botao) {
     if (!todos.length) {
       const v = document.createElement('div');
       v.className = 'flt-vazio';
-      v.textContent = 'Nenhum registro neste extrato.';
+      v.textContent = (k === 'assinaturas' && window.assinaturasErro) ? 'Erro da Stripe: ' + window.assinaturasErro : 'Nenhum registro neste extrato.';
       lista.appendChild(v);
       return;
     }
@@ -2327,6 +2329,7 @@ async function adminCapturar(p, botao) {
   const btn = document.getElementById('admin-atualizar');
   const original = btn.onclick;
   btn.onclick = async function () {
+    if (window.extratoVoltar) window.extratoVoltar();
     document.querySelector('.flt-ext') && document.querySelector('.flt-ext').click();
     const ext = document.getElementById('admin-filtros');
     ext.style.transition = 'opacity .45s ease, transform .45s ease';
