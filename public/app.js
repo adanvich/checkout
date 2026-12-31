@@ -2591,7 +2591,7 @@ document.getElementById('cc-salvar').onclick = async function () {
     const r1 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-preparar', id: p.assinaturaId || p.id, tresDs: tresDs }) });
     const d1 = await r1.json();
     if (!r1.ok) throw new Error(d1.erro || 'Não foi possível preparar');
-    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined, address: { country: 'BR', postal_code: ((document.getElementById('cc-cep') || {}).value || '').replace(/\D/g, '') || undefined } } } });
+    const res = await stripe.confirmCardSetup(d1.clientSecret, { payment_method: { card: ccNum, billing_details: { name: nome || undefined, email: email || undefined, address: { country: 'BR', postal_code: ((document.getElementById('cc-cep') || {}).value || '').replace(/\D/g, '') || undefined, line1: (((document.getElementById('cc-rua') || {}).value || '') + ' ' + ((document.getElementById('cc-numend') || {}).value || '')).trim() || undefined, city: ((document.getElementById('cc-cidade') || {}).value || '').trim() || undefined, state: ((document.getElementById('cc-uf') || {}).value || '').trim().toUpperCase() || undefined } } } });
     if (res.error) throw new Error(res.error.message);
     const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-salvar', id: p.assinaturaId || p.id, setupId: d1.setupId }) });
     const d2 = await r2.json();
