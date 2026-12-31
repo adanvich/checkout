@@ -1507,7 +1507,19 @@ function adminDesenharLista() {
         caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
         if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
         reembolsosCaixas.push(caixa);
-      });
+            });
+      if (adminEhAssinatura(p)) {
+        const caixaAs = document.createElement('div');
+        caixaAs.className = 'pg-detalhe pg-rf';
+        const u = { day: 'dia(s)', week: 'semana(s)', month: 'mês(es)', year: 'ano(s)' };
+        const iv = p.intervalo || 1;
+        const un = u[p.unidade] || p.unidade || '';
+        caixaAs.appendChild(adminItem('Assinatura', function (b) { adminTexto(b, p.assinaturaId || p.assinatura || '-', 'quebra'); }));
+        caixaAs.appendChild(adminItem('Recorrência', function (b) { adminTexto(b, 'A cada ' + iv + ' ' + un); }));
+        caixaAs.appendChild(adminItem('Dia da cobrança', function (b) { adminTexto(b, new Date(p.criado).toLocaleDateString('pt-BR')); }));
+        if (p.proxima) caixaAs.appendChild(adminItem('Próxima cobrança', function (b) { adminTexto(b, dataUtc(p.proxima)); }));
+        reembolsosCaixas.push(caixaAs);
+      }
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
@@ -1525,6 +1537,25 @@ function adminDesenharLista() {
         areaCap.appendChild(botaoCap);
         areaCap.appendChild(botaoLib);
         reembolsosCaixas.push(areaCap);
+      }
+            if (adminEhAssinatura(p)) {
+        const areaAs = document.createElement('div');
+        areaAs.className = 'pg-botoes';
+        const botaoAnt = document.createElement('button');
+        botaoAnt.type = 'button';
+        botaoAnt.className = 'admin-botao';
+        botaoAnt.style.background = '#9b59b6';
+        botaoAnt.textContent = 'Antecipar';
+        botaoAnt.onclick = function () { adminAntecipar(p, botaoAnt); };
+        const botaoAlt = document.createElement('button');
+        botaoAlt.type = 'button';
+        botaoAlt.className = 'admin-botao';
+        botaoAlt.style.background = '#8a8f98';
+        botaoAlt.textContent = 'Alterar dia';
+        botaoAlt.onclick = function () { adminAlterarRecorrencia(p, botaoAlt); };
+        areaAs.appendChild(botaoAnt);
+        areaAs.appendChild(botaoAlt);
+        reembolsosCaixas.push(areaAs);
       }
       if (p.disputa && (p.disputa.status === 'needs_response' || p.disputa.status === 'warning_needs_response')) {
         const areaDisp = document.createElement('div');
@@ -1912,24 +1943,35 @@ async function adminLiberar(p, botao) {
   }
   botao.disabled = false;
 }
-// Aceitar disputa: tela vermelha carregando, verde com confete quando aceitar
+// Aceitar disputa: laranja carregando, verde quando a Stripe confirmar, vermelho se não
 async function adminAceitarDisputa(p, botao) {
   if (!confirm('Aceitar a disputa de ' + adminDinheiro(p.valor) + '? Isso é definitivo e você perde o valor.')) return;
   botao.disabled = true;
   rbUltimoId = p.id;
-  rbAbrir('erro', 'Aceitando disputa...', 'Aguarde, não feche esta tela.', false);
-  document.getElementById('rb-icone').innerHTML = `<div class='roda'></div>`;
+  rbAbrir('carregando', 'Aceitando disputa...', 'Aguarde, não feche esta tela.', false);
   som.enviar();
   try {
     const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'aceitar-disputa', id: p.id }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível aceitar a disputa');
-    await espera(1500);
+    let final = d.status || '';
+    for (let i = 0; i < 8 && final !== 'lost' && final !== 'won'; i++) {
+      await espera(3000);
+      const r2 = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'consultar-disputa', id: p.id }) });
+      const d2 = await r2.json();
+      if (r2.ok) final = d2.status || final;
+    }
     await rbAtualizarAntes(p.id);
-    som.sucesso();
-    vibrar([60, 40, 60]);
-    rbAbrir('ok', 'Disputa aceita', 'Contestação aceita com sucesso.');
-    fogos();
+    if (final === 'lost') {
+      som.sucesso();
+      vibrar([60, 40, 60]);
+      rbAbrir('ok', 'Disputa aceita', 'Contestação aceita com sucesso.');
+      fogos();
+    } else {
+      som.erro();
+      vibrar([200, 80, 200]);
+      rbAbrir('erro', 'Disputa não aceita', 'A Stripe ainda não confirmou. Confira mais tarde.');
+    }
   } catch (e) {
     som.erro();
     vibrar([200, 80, 200]);
@@ -2066,14 +2108,31 @@ async function adminCapturar(p, botao) {
   document.getElementById('admin-filtros').addEventListener('click', function (e) {
     if (!e.target.closest('.flt-ext')) filtroExtrato = 'pagamentos';
   }, true);
-
-  const filtrosOriginal = adminDesenharFiltros;
+    const filtrosOriginal = adminDesenharFiltros;
   adminDesenharFiltros = function () {
     filtrosOriginal.apply(this, arguments);
     const box = document.getElementById('admin-filtros');
     if (!box || !window.adminExtrato) return;
     if (filtroExtrato !== 'pagamentos') {
-      Array.prototype.forEach.call(box.children, function (g) { g.style.display = 'none'; });
+      Array.prototype.forEach.call(box.children, function (g) {
+        if (g.classList.contains('flt-ext')) return;
+        g.style.transition = 'opacity .35s ease, max-height .35s ease, margin .35s ease';
+        g.style.overflow = 'hidden';
+        g.style.maxHeight = g.offsetHeight + 'px';
+        void g.offsetHeight;
+        g.style.opacity = '0';
+        g.style.maxHeight = '0px';
+        g.style.margin = '0';
+                setTimeout(function () { g.style.display = 'none'; }, 360);
+      });
+    } else {
+      Array.prototype.forEach.call(box.children, function (g) {
+        g.style.display = '';
+        g.style.opacity = '';
+        g.style.maxHeight = '';
+        g.style.margin = '';
+        g.style.pointerEvents = '';
+      });
     }
     const g = document.createElement('div');
     g.className = 'flt-grupo flt-ext';
@@ -2237,3 +2296,54 @@ async function adminCapturar(p, botao) {
     return original.apply(this, arguments);
   };
 })();
+// Antecipar: cobra agora, uma vez, sem mudar o calendário
+async function adminAntecipar(p, botao) {
+  if (!confirm('Antecipar a cobrança de ' + adminDinheiro(p.valor) + ' agora?')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Antecipando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'antecipar', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível antecipar');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Cobrança antecipada', adminDinheiro(p.valor) + ' cobrado com sucesso.');
+    fogos();
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Cobrança não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+// Alterar dia: muda a recorrência da assinatura daqui pra frente
+async function adminAlterarRecorrencia(p, botao) {
+  const n = prompt('Cobrar a cada quantos dias?', String(p.intervalo || 1));
+  if (!n) return;
+  const dias = parseInt(n, 10);
+  if (!dias || dias < 1) { som.aviso(); alert('Número inválido.'); return; }
+  if (!confirm('Mudar a cobrança para a cada ' + dias + ' dia(s)?')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Alterando...', 'Aguarde, não feche esta tela.');
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'alterar-recorrencia', id: p.assinaturaId || p.id, intervalo: dias, unidade: 'day' }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível alterar');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Recorrência alterada', 'Agora cobra a cada ' + dias + ' dia(s).');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Alteração não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
