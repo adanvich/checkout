@@ -1427,7 +1427,7 @@ function adminDesenharLista() {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
           if (forma[0] === 'pix') { lg.style.height = '21px'; lg.style.width = 'auto'; }
           if (forma[0] === 'mastercard') { lg.style.width = '26px'; lg.style.height = '20px'; }
-          if (forma[0] === 'visa') { lg.style.width = '35px'; lg.style.height = '27px'; }
+          if (forma[0] === 'visa') { lg.style.width = '40px'; lg.style.height = '27px'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
