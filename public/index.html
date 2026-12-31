@@ -504,7 +504,10 @@ input[type=number], input[type=text], input[type=password] { height: 42px; paddi
 #banco-info, #cep-info { min-height: 42px; }
 #pagar { height: 44px; font-size: 15px; background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
 #pagar.carregando { width: 44px; }
-#linha-cartao { height: 1px; background: var(--borda); margin: 20px 0 0; }
+#linha-cartao { height: 1px; background: var(--borda); margin: 20px -28px 20px; }
+input[type=number], input[type=text], input[type=password] { height: 44px; font-size: 15px; }
+input::placeholder { color: #aab7c4; opacity: 1; }
+[data-tema='escuro'] input::placeholder { color: #8c92b8; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
@@ -604,6 +607,8 @@ input[type=number], input[type=text], input[type=password] { height: 42px; paddi
     <div class='info-linha'><span>Valor</span><b id='info-valor'>-</b></div>
     <div class='info-linha'><span>Forma de pagamento</span><b id='info-forma'>-</b></div>
     <div class='info-linha'><span>Cartão</span><b id='info-final'>-</b></div>
+    <div class='info-linha'><span>Nome</span><b id='info-nome'>-</b></div>
+    <div class='info-linha'><span>E-mail</span><b id='info-email'>-</b></div>
     <div class='info-linha'><span>CEP</span><b id='info-cep'>-</b></div>
     <div class='info-linha'><span>IP</span><b id='info-ip'>-</b></div>
     <div class='info-linha'><span>Local</span><b id='info-local'>-</b></div>
