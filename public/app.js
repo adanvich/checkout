@@ -998,6 +998,10 @@ document.getElementById('admin-entrar').onclick = async function () {
   botao.classList.remove('carregando');
   botao.classList.remove('concluido');
   botao.disabled = false;
+};
+function adminDinheiro(v) { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+// Datas da Stripe vêm em UTC: sem isso o dia aparece um a menos
+function dataUtc(ms) { return new Date(ms).toLocaleDateString('pt-BR', { timeZone: 'UTC' }); }
 function adminIconeStatus(nome) {
   const base = function (cor, mg) { return "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='" + cor + "' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px;margin-right:" + mg + "px'>"; };
   if (nome === 'Aprovado' || nome === 'Capturado') return base('#27ae60', -2) + "<path d='M5 12.5 L10 17.5 L19 7'/></svg>";
@@ -1296,17 +1300,15 @@ function adminDesenharLista() {
                 };
        b.appendChild(t);
       }));
-if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));(p.reembolsos || []).forEach(function (rf, idxRf) {
+      if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
+      const reembolsosCaixas = [];
+      (p.reembolsos || []).forEach(function (rf, idxRf) {
         const caixa = document.createElement('div');
         caixa.className = 'pg-detalhe pg-rf';
         const stMapa = { succeeded: ['Concluído', 'ok'], pending: ['Pendente', 'espera'], requires_action: ['Pendente', 'espera'], failed: ['Falhou', 'ruim'], canceled: ['Cancelado', 'ruim'] };
         const sr = stMapa[rf.status] || [rf.status, 'espera'];
-        caixa.appendChild(adminItem('Reembolso #' + (idxRf + 1), function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
-        caixa.appendChild(adminItem('Código', function (b) { adminTexto(b, rf.id, 'quebra'); }));
-        caixa.appendChild(adminItem((rf.tipoArn || 'ARN').toUpperCase(), function (b) { adminTexto(b, rf.arn || 'Ainda não liberado pelo banco', 'quebra'); }));
-        if (rf.motivoFalha) caixa.appendChild(adminItem('Falha', function (b) { adminTexto(b, FALHA_REEMBOLSO[rf.motivoFalha] || rf.motivoFalha, 'quebra'); }));
-        reembolsosCaixas.push(caixa);
-      });
+        caixa.appendChild(adminItem('Reembolso #' + (idxRf + 1), function (b) { adminTexto(b, adminDinheiro(rf.valor)); const s = document.createElement('span'); s.className = 'pg-status ' + sr[1]; s.textContent = sr[0]; b.appendChild(s); }));
+        caixa.appendChild(adminItem('Data', function (b) { adminTexto(b, new Date(rf.criado).toLocaleString('pt-BR')); }));
       det._rfCaixas = reembolsosCaixas;
       if (p.status === 'requires_capture') {
         const areaCap = document.createElement('div');
