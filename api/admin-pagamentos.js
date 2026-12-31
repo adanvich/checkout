@@ -129,6 +129,74 @@ module.exports = async function (req, res) {
           saldo.ultimo = { id: u.id, valor: u.amount / 100, data: u.arrival_date * 1000, status: u.status, criado: u.created * 1000, metodo: u.method || '', automatico: !!u.automatic, descricao: u.description || '', motivoFalha: u.failure_message || '' };
         }
       } catch (e) {}
+      // Extratos: depósitos, tarifas e todas as transações do saldo
+      const extrato = { depositos: [], tarifas: [], transacoes: [] };
+      try {
+        const nomeTipo = {
+          charge: 'Cobrança',
+          payment: 'Pagamento',
+          refund: 'Reembolso',
+          payment_refund: 'Reembolso',
+          payment_failure_refund: 'Reembolso de falha',
+          payout: 'Depósito na conta',
+          payout_cancel: 'Depósito cancelado',
+          payout_failure: 'Depósito que falhou',
+          adjustment: 'Ajuste',
+          stripe_fee: 'Tarifa da Stripe',
+          network_cost: 'Custo da rede',
+          dispute: 'Disputa',
+          dispute_reversal: 'Disputa revertida',
+          chargeback: 'Estorno',
+          application_fee: 'Tarifa de aplicativo',
+          transfer: 'Transferência',
+          topup: 'Recarga'
+        };
+        let bts = [];
+        let depoisBt;
+        for (let i = 0; i < 5; i++) {
+          const pedidoBt = { limit: 100 };
+          if (depoisBt) pedidoBt.starting_after = depoisBt;
+          const pg = await stripe.balanceTransactions.list(pedidoBt);
+          bts = bts.concat(pg.data);
+          if (!pg.has_more || !pg.data.length) break;
+          depoisBt = pg.data[pg.data.length - 1].id;
+        }
+        bts.forEach(function (t) {
+          const base = {
+            id: t.id,
+            tipo: t.type,
+            tipoNome: nomeTipo[t.type] || t.type,
+            descricao: t.description || '',
+            criado: t.created * 1000,
+            disponivelEm: t.available_on ? t.available_on * 1000 : null,
+            status: t.status,
+            moeda: t.currency,
+            fonte: typeof t.source === 'string' ? t.source : ''
+          };
+          extrato.transacoes.push(Object.assign({}, base, { valor: t.amount / 100, tarifa: t.fee / 100, liquido: t.net / 100 }));
+          if (t.type === 'payout' || t.type === 'payout_cancel' || t.type === 'payout_failure') return;
+          if (t.fee > 0) extrato.tarifas.push(Object.assign({}, base, { tipoNome: 'Tarifa de processamento', valor: t.fee / 100 }));
+          else if (t.amount < 0) extrato.tarifas.push(Object.assign({}, base, { valor: -t.amount / 100 }));
+        });
+      } catch (e) {}
+      try {
+        const todosPl = await stripe.payouts.list({ limit: 100, expand: ['data.destination'] });
+        extrato.depositos = todosPl.data.map(function (x) {
+          const d = (x.destination && typeof x.destination === 'object') ? x.destination : {};
+          return {
+            id: x.id,
+            valor: x.amount / 100,
+            status: x.status,
+            data: x.arrival_date * 1000,
+            criado: x.created * 1000,
+            metodo: x.method || '',
+            automatico: !!x.automatic,
+            destino: (d.bank_name || d.brand || '') + (d.last4 ? ' •••• ' + d.last4 : ''),
+            descricao: x.description || '',
+            motivoFalha: x.failure_message || ''
+          };
+        });
+      } catch (e) {}
       let conta = null;
       let contaErro = '';
       try {
@@ -141,7 +209,7 @@ module.exports = async function (req, res) {
         else if (a.charges_enabled === false) conta = 'bloqueada';
         else conta = 'ok';
       } catch (e) { conta = 'desconhecido'; contaErro = e.message; }
-      return res.status(200).json({ itens: itens, saldo: saldo, conta: { estado: conta, erro: contaErro } });
+      return res.status(200).json({ itens: itens, saldo: saldo, extrato: extrato, conta: { estado: conta, erro: contaErro } });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
