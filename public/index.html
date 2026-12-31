@@ -569,6 +569,10 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 #area-assinatura select { flex: 1; min-width: 0; height: 44px; padding: 0 18px; font-size: 15px; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; }
 #area-assinatura select:focus { outline: none; border-color: var(--texto); }
 #btn-voltar:active { transform: scale(.9); }
+@keyframes painelSuave2 { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+.caixa.entrando { animation: painelSuave2 .7s ease both; }
+[data-tema=escuro] .flt-chip:not(.ativo) img.flt-visa { filter: brightness(0) invert(1); }
+html, body { background: var(--fundo) !important; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
