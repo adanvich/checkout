@@ -495,21 +495,7 @@ function motivoDaRecusa(t) {
   if (contaRestrita(s)) return 'Conta restrita, não foi possível pagar';
   if (s.indexOf('fundos') !== -1 || s.indexOf('saldo') !== -1 || s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
   if (s.indexOf('conex') !== -1 || s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
-  
   if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
-    if (s.indexOf('expir') !== -1 || s.indexOf('venc') !== -1) return 'Cartão vencido';
-  if (s.indexOf('cvc') !== -1 || s.indexOf('segurança') !== -1) return 'Código de segurança inválido';
-  if (s.indexOf('autentic') !== -1) return 'Falha na autenticação';
-  if (s.indexOf('perdido') !== -1 || s.indexOf('roubado') !== -1 || s.indexOf('bloque') !== -1) return 'Cartão bloqueado';
-  if (s.indexOf('inválid') !== -1 || s.indexOf('incorret') !== -1) return 'Dados do cartão inválidos';
-  if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
-  return t ? String(t) : 'Motivo não informado';
-}
-  // Traduz os motivos que vêm em inglês da Stripe
-function traduzirMotivo(texto) {
-  const original = String(texto || '');
-  const s = original.toLowerCase();
-  if (!s) return '';
   if (s.indexOf('expir') !== -1 || s.indexOf('venc') !== -1) return 'Cartão vencido';
   if (s.indexOf('cvc') !== -1 || s.indexOf('segurança') !== -1) return 'Código de segurança inválido';
   if (s.indexOf('autentic') !== -1) return 'Falha na autenticação';
@@ -517,6 +503,26 @@ function traduzirMotivo(texto) {
   if (s.indexOf('inválid') !== -1 || s.indexOf('incorret') !== -1) return 'Dados do cartão inválidos';
   if (s.indexOf('recusad') !== -1 || s.indexOf('declin') !== -1) return 'Recusado pelo banco';
   return t ? String(t) : 'Motivo não informado';
+}
+// Traduz os motivos que vêm em inglês da Stripe
+function traduzirMotivo(texto) {
+  const original = String(texto || '');
+  const s = original.toLowerCase();
+  if (!s) return '';
+  if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
+  if (s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
+  if (s.indexOf('bank account') !== -1 || s.indexOf('external account') !== -1) return 'Não há conta bancária cadastrada para receber';
+  if (s.indexOf('manual payout') !== -1 || s.indexOf('automatic payout') !== -1) return 'Esta conta só aceita repasses automáticos';
+  if (s.indexOf('expired') !== -1) return 'Cartão vencido';
+  if (s.indexOf('cvc') !== -1 || s.indexOf('security code') !== -1) return 'Código de segurança inválido';
+  if (s.indexOf('authentication') !== -1) return 'Falha na autenticação';
+  if (s.indexOf('lost') !== -1 || s.indexOf('stolen') !== -1) return 'Cartão perdido ou roubado';
+  if (s.indexOf('fraud') !== -1) return 'Suspeita de fraude';
+  if (s.indexOf('incorrect number') !== -1 || s.indexOf('invalid number') !== -1) return 'Número do cartão inválido';
+  if (s.indexOf('processing error') !== -1) return 'Erro de processamento';
+  if (s.indexOf('declined') !== -1) return 'Recusado pelo banco';
+  if (s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
+  return original;
 }
 function aprovadoPix() { finalizar(true, 'Pix recebido!', 'Pagamento confirmado.', { semScore: true }); }
 function recusadoPix(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pix não concluído', '', { semScore: true }); }
