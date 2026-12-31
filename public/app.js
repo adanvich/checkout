@@ -1213,12 +1213,7 @@ function adminDesenharLista() {
         const nomeRisco = nomesRisco[nivelRisco] || '';
         const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
         let txt = '-';
-        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
-        else if (notaRisco !== null) txt = String(notaRisco);
-        else if (nomeRisco) txt = nomeRisco;
-        adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
-      }));
-      det.appendChild(adminItem('Pagamento', function (b) {
+              det.appendChild(adminItem('Forma de pagamento', function (b) {
         const ehCarteira = p.carteira === 'apple_pay' || p.carteira === 'google_pay';
         if (ehCarteira) {
           const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
