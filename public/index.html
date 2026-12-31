@@ -516,6 +516,10 @@ body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq, body:has(#detalh
   </div>
   <label for='valor'>Valor (R$)</label>
   <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
+  <label for='nome'>Nome do pagador</label>
+  <input type='text' id='nome' autocomplete='name' placeholder='Nome completo'>
+  <label for='email'>E-mail do pagador</label>
+  <input type='text' id='email' inputmode='email' autocomplete='email' placeholder='nome@exemplo.com'>
   <label>Forma de pagamento</label>
   <div class='metodos'>
     <button type='button' id='btn-pix' class='ativo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.8 L21.2 12 L12 21.2 L2.8 12 Z'/><path d='M8 8 L10.6 10.6 Q12 12 13.4 10.6 L16 8 M8 16 L10.6 13.4 Q12 12 13.4 13.4 L16 16'/></svg>Pix</button>
