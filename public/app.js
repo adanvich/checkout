@@ -1548,15 +1548,12 @@ function adminDesenharLista() {
         area.appendChild(peq);
         area.appendChild(aviso);
         reembolsosCaixas.push(area);
-      }
-      linha.onclick = function () {
-        som.clique();
-        detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
+            const carregarVpn = function () {
         if (vpnB && p.ip && !vpnB.dataset.ok) {
           vpnB.dataset.ok = '1';
           fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
             vpnB.textContent = '';
-                        if (ipB && d && d.historico) {
+            if (ipB && d && d.historico) {
               const pt = [];
               if (d.historico.disputas > 0) pt.push('já teve disputa');
               if (d.historico.recusas > 0) pt.push('já teve recusa');
@@ -1571,6 +1568,11 @@ function adminDesenharLista() {
           }).catch(function () { vpnB.textContent = '-'; });
         }
       };
+      linha.onclick = function () {
+        som.clique();
+        detalheAbrir(el, det, adminDinheiro(p.valor) + ' · ' + st[0]);
+      };
+      carregarVpn();
       el.appendChild(linha);
       el.appendChild(det);
       (det._rfCaixas || []).forEach(function (c) { el.appendChild(c); });
