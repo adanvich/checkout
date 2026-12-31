@@ -272,7 +272,8 @@ function arco(de, ate, cor) {
 }
 async function buscarRisco(id) {
   try {
-    const r = await fetch('/api/risco?id=' + encodeURIComponent(id));
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo: 'card', extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
+    const dados = await r.json();
     if (!r.ok) return null;
     const d = await r.json();
     return d.nivel ? d : null;
@@ -707,7 +708,7 @@ pedidoCarteira.on('paymentmethod', async function (ev) {
       if (r2.error) { await espera(2000); recusado(r2.error.message); return; }
     }
     await espera(2000);
-    aprovado(st === 'requires_capture' ? 'Valor reservado!' : (document.getElementById('assinar').checked ? 'Assinatura criada!' : 'Pagamento aprovado!'), '');
+        aprovado(reserva ? 'Valor reservado!' : 'Pagamento aprovado!', '');
   } catch (e) { ev.complete('fail'); await espera(2000); recusado(e.message); }
 });
 // ---------- Banco pelos 6 primeiros dígitos ----------
@@ -881,7 +882,7 @@ botaoPagar.onclick = async () => {
   carregando(true);
   try {
     const x = dadosExtras();
-    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
+    const r = await fetch('/api/criar-pagamento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valor, metodo, extrato: document.getElementById('extrato').value, preautorizar: reserva, pedir3ds: document.getElementById('pedir3ds').checked, assinar: document.getElementById('assinar').checked, intervalo: document.getElementById('sub-intervalo').value, unidade: document.getElementById('sub-unidade').value, ip: x.ip, local: x.local, dispositivo: x.dispositivo, cep: x.cep, bin: x.bin, banco: x.banco, bancoLogo: x.bancoLogo }) });
     const dados = await r.json();
     piAtual = String(dados.clientSecret || '').split('_secret')[0];
     segredoCartao = dados.clientSecret || '';
@@ -905,7 +906,7 @@ botaoPagar.onclick = async () => {
       if (r3.error) throw new Error(r3.error.message);
       st = r3.paymentIntent.status;
     }
-    aprovado(st === 'requires_capture' ? 'Valor reservado!' : 'Pagamento aprovado!', '');
+      aprovado(st === 'requires_capture' ? 'Valor reservado!' : (document.getElementById('assinar').checked ? 'Assinatura criada!' : 'Pagamento aprovado!'), '');
   } catch (e) {
     if (e && e.validacao) { carregando(false); piAtual = ''; segredoCartao = ''; avisar(e.message); return; }
     recusado(e.message);
@@ -1285,11 +1286,10 @@ function adminDesenharFiltros() {
   adminItens.forEach(function (p) {
     var k = p.forma === 'pix' ? 'pix' : (ADMIN_BANDEIRAS[p.bandeira] ? p.bandeira : null);
     if (k) cont[k] = (cont[k] || 0) + 1;
-  });
+});
   var chaves = Object.keys(cont);
   if (chaves.length) {
-      adminFiltroBandeira = null;
-  adminFiltroAssinatura = false;
+    var cb = grupo('Bandeira', function () { adminFiltroBandeira = null; }, !!adminFiltroBandeira);
     chaves.forEach(function (k) {
       var img = null;
       var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
