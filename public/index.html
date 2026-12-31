@@ -267,7 +267,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #admin-lista > .pg:first-child { padding-top: 7px; }
 #admin-lista > .pg:first-child > .pg-linha { padding-top: 0; }
 #admin-lista > .pg:first-child > * { margin-top: 0; }
-.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--suave); border-top: 1px solid var(--borda); }
+.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: var(--suave); border-top: 1px solid var(--borda); }
 .rs-linha:first-child { border-top: 0; }
 .rs-linha b { color: var(--texto); font-weight: 600; text-align: right; }
 .rs-data { font-weight: 400; font-size: 12.5px; color: var(--suave); }
@@ -549,6 +549,12 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 .flt-chip.ativo { font-weight: 600; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
 .flt-chip .flt-bolinha { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .flt-chip img { width: 18px; height: 14px; object-fit: contain; flex-shrink: 0; }
+.flt-chip img.flt-visa { width: 23px; height: 18px; }
+.flt-chip img.flt-mastercard, .flt-chip img.flt-pix { width: 19px; height: 15px; }
+.flt-chip.ativo img { filter: brightness(0) invert(1); }
+.flt-chip.ativo img.flt-mastercard { filter: none; }
+[data-tema=escuro] .flt-chip.ativo img { filter: brightness(0); }
+[data-tema=escuro] .flt-chip.ativo img.flt-mastercard { filter: none; }
 .flt-chip .flt-n { font-size: 11px; opacity: .6; }
 .flt-vazio { padding: 22px 0; text-align: center; font-size: 14px; color: var(--suave); }
 </style></head><body>
