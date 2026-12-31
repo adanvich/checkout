@@ -40,7 +40,8 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #area-cartao, #area-pagador, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
 #carteira-area { margin-bottom: 20px; }
 #carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
-#mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
+#mensagem { margin-top: 0; min-height: 0; font-size: 14px; color: #c0392b; }
+#mensagem:not(:empty) { margin-top: 14px; min-height: 20px; }
 #mensagem.tremer { animation: tremer .45s; }
 #tema { position: fixed; top: 18px; right: 18px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borda); background: var(--caixa); color: var(--texto); font-size: 22px; cursor: pointer; z-index: 1200; transition: transform .2s, background .2s, color .2s, border-color .2s; }
 #tema:hover { transform: scale(1.1); background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
