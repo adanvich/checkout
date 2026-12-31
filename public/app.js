@@ -1959,4 +1959,12 @@ async function adminCapturar(p, botao) {
   }
   new MutationObserver(ajustar).observe(modal, { attributes: true, attributeFilter: ['class'] });
   ajustar();
+  new MutationObserver(function () {
+  if (adminModal.classList.contains('aberto')) return;
+  const cx = document.querySelector('.caixa');
+  cx.classList.remove('entrando');
+  void cx.offsetWidth;
+  cx.classList.add('entrando');
+}).observe(adminModal, { attributes: true, attributeFilter: ['class'] });
 })();
+
