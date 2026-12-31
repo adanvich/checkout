@@ -486,6 +486,7 @@ function avisoContaRestrita() {
   carregando(false);
   clearInterval(balancoTimer);
   fecharResultado();
+  som.erro(); vibrar([200, 80, 200]);
   rbAbrir('erro', 'Não foi possível pagar', 'A conta está restrita e não pode receber pagamentos agora. Tente novamente mais tarde.');
 }
 function recusado(texto) { if (contaRestrita(texto)) { avisoContaRestrita(); return; } motivoAtual = motivoDaRecusa(texto); finalizar(false, 'Pagamento recusado', ''); }
@@ -2128,7 +2129,7 @@ async function adminCapturar(p, botao) {
     tarifas: SVG("<path d='M19 5L5 19'/><circle cx='7' cy='7' r='2.5'/><circle cx='17' cy='17' r='2.5'/>")
   };
   const STATUS_DEP = { paid: ['Pago', 'ok'], pending: ['Pendente', 'espera'], in_transit: ['A caminho', 'espera'], canceled: ['Cancelado', 'cinza'], failed: ['Falhou', 'ruim'] };
-  const STATUS_BT = { available: 'Disponível', pending: 'Pendente' };
+  const STATUS_BT = { available: 'Debitado', pending: 'Pendente' };
   const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'cinza'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'cinza'], paused: ['Pausada', 'cinza'] };
   const dinheiro = function (v) { return adminDinheiro(Math.abs(v)); };
   const dados = function () { return window.adminExtrato || { depositos: [], tarifas: [], transacoes: [] }; };
@@ -2195,6 +2196,8 @@ async function adminCapturar(p, botao) {
     g.appendChild(h);
     g.appendChild(c);
         box.insertBefore(g, box.firstChild);
+    if (box.dataset.extOk === '1') g.style.animation = 'none';
+    box.dataset.extOk = '1';
     if (window.__extVisto && box.dataset.visto === '1') {
       g.style.animation = 'none';
     }
@@ -2354,7 +2357,7 @@ async function adminCapturar(p, botao) {
       b.type = 'button';
       b.className = 'admin-pag' + (i === adminPagina ? ' ativa' : '');
       b.textContent = String(i);
-      b.onclick = function () { som.clique(); adminPagina = i; adminDesenharLista(); };
+      b.onclick = function () { if (adminPagina === i) return; som.clique(); adminPagina = i; adminDesenharLista(); };
       paginas.appendChild(b);
     }
   };
