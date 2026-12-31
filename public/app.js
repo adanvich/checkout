@@ -1220,9 +1220,15 @@ function adminItensFiltrados() {
     lista = lista.filter(adminEhAssinatura);
   }
   return lista;
+const adminIconesFiltro = {};
+function adminIconeFiltro(k, nome, slug) {
+  if (!adminIconesFiltro[k]) {
+    adminIconesFiltro[k] = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
+  }
+  return adminIconesFiltro[k].cloneNode(true);
 }
 function adminDesenharFiltros() {
-    var box = document.getElementById('admin-filtros');
+  var box = document.getElementById('admin-filtros');
   if (!box) return;
   box.innerHTML = '';
   if (!adminItens || !adminItens.length) return;
@@ -1266,14 +1272,15 @@ function adminDesenharFiltros() {
     box.appendChild(g);
     return c;
   };
-  // Status
-    var qtdAss = adminItens.filter(adminEhAssinatura).length;
+  // Assinatura
+  var qtdAss = adminItens.filter(adminEhAssinatura).length;
   if (qtdAss || adminFiltroAssinatura) {
     var ca = grupo('Assinatura', function () { adminFiltroAssinatura = false; }, adminFiltroAssinatura);
     var bolAss = document.createElement('span');
-bolAss.className = 'flt-bolinha assinatura';
-ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, bolAss, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
+    bolAss.className = 'flt-bolinha assinatura';
+    ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, bolAss, function () { adminFiltroAssinatura = !adminFiltroAssinatura; }));
   }
+  // Status
   var cs = grupo('Status', function () { adminFiltroStatus = null; }, !!adminFiltroStatus);
   FLT_STATUS.forEach(function (f) {
     var qtd = adminItens.filter(f[2]).length;
@@ -1288,182 +1295,12 @@ ca.appendChild(chip('Assinaturas', adminFiltroAssinatura, qtdAss, bolAss, functi
   adminItens.forEach(function (p) {
     var k = p.forma === 'pix' ? 'pix' : (ADMIN_BANDEIRAS[p.bandeira] ? p.bandeira : null);
     if (k) cont[k] = (cont[k] || 0) + 1;
-});
+  });
   var chaves = Object.keys(cont);
   if (chaves.length) {
     var cb = grupo('Bandeira', function () { adminFiltroBandeira = null; }, !!adminFiltroBandeira);
     chaves.forEach(function (k) {
-      var img = null;
-      var nome = k === 'pix' ? 'Pix' : k.charAt(0).toUpperCase() + k.slice(1);
-      var slug = k === 'pix' ? 'pix' : ADMIN_BANDEIRAS[k];
-      img = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
-      var chipB = chip('', adminFiltroBandeira === k, cont[k], img, function () { adminFiltroBandeira = adminFiltroBandeira === k ? null : k; });
-      chipB.title = nome;
-      chipB.setAttribute('aria-label', nome);
-      cb.appendChild(chipB);
-    });
-  }
-}
-function adminDesenharLista() {
-  const lista = document.getElementById('admin-lista');
-  const resumo = document.getElementById('admin-resumo');
-  lista.innerHTML = '';
-  adminDetalhes = {};
-  if (!adminItens.length) { lista.textContent = 'Nenhum pagamento ainda.'; resumo.textContent = ''; document.getElementById('admin-filtros').innerHTML = ''; document.getElementById('admin-paginas').innerHTML = ''; return; }  resumo.innerHTML = '';
-  const rsLinha = function (rotulo, valor, data, clique) {
-    const l = document.createElement('div');
-    l.className = 'rs-linha';
-    const a = document.createElement('span');
-    a.textContent = rotulo;
-    const b = document.createElement('b');
-    b.textContent = valor;
-    if (data) {
-      const dt = document.createElement('span');
-      dt.className = 'rs-data';
-      dt.textContent = ' (' + data + ')';
-      b.appendChild(dt);
-    }
-    l.appendChild(a);
-    l.appendChild(b);
-    if (clique) { l.style.cursor = 'pointer'; l.onclick = clique; }
-    resumo.appendChild(l);
-  };
-  const sd = adminSaldo || { disponivel: 0, aReceber: 0, data: null, proximo: null };
-  rsLinha('Saldo atual', adminDinheiro(sd.disponivel));
-  if (sd.proximo) rsLinha('Próximo depósito', adminDinheiro(sd.proximo.valor), dataUtc(sd.proximo.data) + (sd.proximo.status === 'in_transit' ? ' · a caminho' : ''), function () { adminRepasseDetalhes(sd); });
-  else if (sd.aReceber > 0 && sd.data) rsLinha('Próximo depósito', adminDinheiro(sd.aReceber), dataUtc(sd.data), function () { adminRepasseDetalhes(sd); });
-  else rsLinha('Próximo depósito', '-');
-  rsLinha('Último depósito', sd.ultimo ? adminDinheiro(sd.ultimo.valor) : '-', sd.ultimo ? dataUtc(sd.ultimo.data) : '', sd.ultimo ? function () { adminRepasseDetalhes({ disponivel: sd.disponivel, aReceber: sd.aReceber, proximo: sd.ultimo }); } : null);  rsLinha('Receber líquido', adminDinheiro(sd.aReceber), sd.data ? dataUtc(sd.data) : '');
-  rsLinha('Pagamentos', String(adminItens.length));
-  adminDesenharFiltros();
-  adminDesenharPaginas();
-  const inicio = (adminPagina - 1) * ADMIN_POR_PAGINA;
-  const filtrados = adminItensFiltrados();
-  const pagina = filtrados.slice(inicio, inicio + ADMIN_POR_PAGINA);
-  if (!filtrados.length) { const v = document.createElement('div'); v.className = 'flt-vazio'; v.textContent = 'Nenhuma transação com esse filtro.'; lista.appendChild(v); }
-  try {
-    pagina.forEach(function (p) {
-      const st = adminStatus(p);
-      const forma = adminLogoForma(p);
-      const el = document.createElement('div');
-      el.className = 'pg';
-      const linha = document.createElement('div');
-      linha.className = 'pg-linha';
-      const esq = document.createElement('div');
-      esq.className = 'pg-esq';
-      const logo = document.createElement('div');
-      logo.className = 'pg-logo';
-      if (forma) logo.appendChild(adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1]));
-      else logo.textContent = p.forma === 'card' ? '💳' : '•';
-      const textos = document.createElement('div');
-      const valor = document.createElement('div');
-      valor.className = 'pg-valor';
-      valor.textContent = adminDinheiro(p.valor);
-      const data = document.createElement('div');
-      data.className = 'pg-data';
-      data.textContent = new Date(p.criado).toLocaleString('pt-BR');
-      textos.appendChild(valor);
-      textos.appendChild(data);
-      esq.appendChild(logo);
-      esq.appendChild(textos);
-      const selo = document.createElement('span');
-            selo.className = 'pg-status ' + st[1];
-      selo.textContent = st[0];
-      linha.appendChild(esq);
-      const dir = document.createElement('div');
-      dir.className = 'pg-dir';
-      if (p.carteira === 'apple_pay' || p.carteira === 'google_pay') {
-        const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
-        const logoCarteira = document.createElement('div');
-        logoCarteira.className = 'pg-carteira';
-        logoCarteira.title = nomeCarteira;
-        logoCarteira.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira));
-        dir.appendChild(logoCarteira);
-      }
-      dir.appendChild(selo);
-      linha.appendChild(dir);
-      const det = document.createElement('div');
-      det.className = 'pg-detalhe';
-      det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
-      det.appendChild(adminItem('Status', function (b) { b.insertAdjacentHTML('beforeend', adminIconeStatus(st[0])); adminTexto(b, st[0], 'st-cor ' + st[1]); }));
-      det.appendChild(adminItem('Valor', function (b) { adminTexto(b, adminDinheiro(p.valor)); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('Score', function (b) {
-        const nomesRisco = { normal: 'Normal', elevated: 'Médio', highest: 'Arriscado' };
-        const corRisco = { normal: 'ok', elevated: 'espera', highest: 'ruim' };
-        const nivelRisco = p.nivelRisco || p.riscoNivel || p.risco || p.nivel || '';
-        const nomeRisco = nomesRisco[nivelRisco] || '';
-       const notaRisco = typeof p.score === 'number' ? p.score : (typeof p.notaRisco === 'number' ? p.notaRisco : null);
-        let txt = '-';
-        if (notaRisco !== null && nomeRisco) txt = notaRisco + ' (' + nomeRisco + ')';
-        else if (notaRisco !== null) txt = String(notaRisco);
-        else if (nomeRisco) txt = nomeRisco;
-        adminTexto(b, txt, nomeRisco ? 'st-cor ' + corRisco[nivelRisco] : '');
-      }));
-      det.appendChild(adminItem('Forma de pagamento', function (b) {
-        const ehCarteira = p.carteira === 'apple_pay' || p.carteira === 'google_pay';
-        if (ehCarteira) {
-          const nomeCarteira = p.carteira === 'apple_pay' ? 'Apple Pay' : 'Google Pay';
-          b.appendChild(adminImagem('https://cdn.simpleicons.org/' + (p.carteira === 'apple_pay' ? 'applepay' : 'googlepay'), nomeCarteira, 'pg-logo-g'));
-          adminTexto(b, '-');
-        }
-        if (p.tresDs) {
-          const i3ds = adminImagem('data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28' fill='none'><path d='M16 2 L28 6 V14 C28 20 22 25 16 27 C10 25 4 20 4 14 V6 Z' stroke='#111111' stroke-width='2' stroke-linejoin='round'/><text x='16' y='17' text-anchor='middle' font-size='9' font-weight='700' fill='#111111' font-family='Inter, system-ui, sans-serif'>3DS</text></svg>"), '3DS', 'pg-logo-g');
-          i3ds.style.height = '17px';
-          i3ds.style.width = 'auto';
-          b.appendChild(i3ds);
-          adminTexto(b, '-');
-        }
-        if (forma) {
-          const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '21px'; lg.style.width = 'auto'; }
-          if (forma[0] === 'mastercard') { lg.style.width = '26px'; lg.style.height = '20px'; }
-          if (forma[0] === 'visa') { lg.style.width = '35px'; lg.style.height = '27px'; }
-          b.appendChild(lg);
-        } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
-      }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('Cartão', function (b) { adminTexto(b, p.final ? '•••• ' + p.final : '-'); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('Nome', function (b) { adminTexto(b, p.nomeCliente || '-'); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('E-mail', function (b) { adminTexto(b, p.emailCliente || '-'); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('Banco', function (b) { adminTexto(b, p.bin ? 'Buscando...' : '-'); if (p.bin) adminBanco(p.bin, b, p.banco ? { nome: p.banco, logo: p.bancoLogo } : null); }));
-      if (p.forma !== 'pix') det.appendChild(adminItem('CEP', function (b) {
-        const so = String(p.cep || '');
-        const fmt = so.length === 8 ? so.slice(0, 5) + '-' + so.slice(5) : so;
-        const checks = { pass: 'conferido', fail: 'não confere', unavailable: 'sem retorno', unchecked: 'não verificado' };
-        adminTexto(b, fmt ? fmt + (checks[p.cepChecado] ? ' · ' + checks[p.cepChecado] : '') : '-');
-        if (so.length === 8) adminCep(so, b);
-      }));
-      let ipB = null;
-      det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));
-      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
-      let vpnB = null;
-      vpnB = document.createElement('span');
-      det.appendChild(adminItem('Dispositivo', function (b) {
-        const nome = p.dispositivo || '-';
-        const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
-        const mk = Object.keys(marcas).find(function (k) { return nome.indexOf(k) === 0; });
-        if (mk) {
-          const lg = document.createElement('img');
-          lg.src = 'https://cdn.simpleicons.org/' + marcas[mk];
-          lg.alt = mk;
-          lg.style.cssText = 'height:16px;width:auto;margin-right:-3px;vertical-align:middle;flex-shrink:0;';
-          if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
-          lg.onerror = function () { lg.style.display = 'none'; };
-          b.appendChild(lg);
-        }
-        const curto = abreviar(nome, 28);
-        const t = document.createElement('span');
-        t.className = 'banco-nome';
-        t.textContent = curto;
-        t.title = nome;
-        let aberto = false;
-        t.onclick = function (ev) {
-          ev.stopPropagation();
-          aberto = !aberto;
-          t.textContent = aberto ? nome : curto;
-          t.classList.toggle('aberto', aberto);
-                };
-       b.appendChild(t);
-      }));
+      var nome = k === 'pix' ? 'P
                   if (p.motivo) det.appendChild(adminItem('Motivo', function (b) { const tm = traduzirMotivo(p.motivo); const pt = tm === p.motivo ? 'Pagamento não autorizado' : tm; adminTexto(b, pt, 'st-cor ruim'); b.title = pt; }));
       const reembolsosCaixas = [];
       (p.reembolsos || []).forEach(function (rf, idxRf) {
