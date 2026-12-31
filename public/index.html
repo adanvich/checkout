@@ -553,8 +553,9 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 .flt-chip:hover { transform: translateY(-2px); background: var(--destaque-suave); border-color: var(--texto); }
 .flt-chip:active { transform: scale(.96); }
 .flt-chip.ativo { font-weight: 600; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
-.flt-chip .flt-bolinha { width: auto; height: auto; flex-shrink: 0; display: inline-flex; align-items: center; }
-.flt-chip .flt-bolinha svg { width: 22px; height: 22px; }
+.flt-chip .flt-bolinha { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.flt-chip .flt-bolinha:has(svg) { width: auto; height: auto; border-radius: 0; }
+.flt-chip .flt-bolinha svg { width: 17px; height: 17px; }
 .flt-chip img { width: 18px; height: 14px; object-fit: contain; flex-shrink: 0; }
 .flt-chip img.flt-visa { width: 40px; height: 22px; }
 .flt-chip img.flt-mastercard { width: 21px; height: 17px; }
