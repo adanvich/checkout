@@ -76,9 +76,9 @@ module.exports = async function (req, res) {
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
           nivelRisco: (c.outcome && c.outcome.risk_level) || '',
           reservado: p.capture_method === 'manual'
-        };
+              };
       }));
-      const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null };
+      const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
         const b = await stripe.balance.retrieve();
         const soma = function (lista) {
