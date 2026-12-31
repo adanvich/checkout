@@ -1240,12 +1240,23 @@ function adminDesenharLista() {
         adminTexto(b, fmt ? fmt + (checks[p.cepChecado] ? ' · ' + checks[p.cepChecado] : '') : '-');
         if (so.length === 8) adminCep(so, b);
       }));
-      det.appendChild(adminItem('IP', function (b) { adminTexto(b, p.ip || '-'); }));
-      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
+      let ipB = null;
+      det.appendChild(adminItem('IP', function (b) { ipB = b; adminTexto(b, p.ip || '-'); }));      det.appendChild(adminItem('Local', function (b) { adminTexto(b, p.local || '-'); if (p.ip) adminLocal(p.ip, b); }));
       let vpnB = null;
       det.appendChild(adminItem('VPN', function (b) { vpnB = b; adminTexto(b, p.ip ? '...' : '-'); }));
       det.appendChild(adminItem('Dispositivo', function (b) {
         const nome = p.dispositivo || '-';
+                const marcas = { Apple: 'apple', Samsung: 'samsung', Google: 'google', Xiaomi: 'xiaomi', Motorola: 'motorola', LG: 'lg', Windows: 'windows', Linux: 'linux', Chromebook: 'googlechrome' };
+        const mk = Object.keys(marcas).find(function (k) { return nome.indexOf(k) === 0; });
+        if (mk) {
+          const lg = document.createElement('img');
+          lg.src = 'https://cdn.simpleicons.org/' + marcas[mk];
+          lg.alt = mk;
+          lg.style.cssText = 'height:16px;width:auto;margin-right:6px;vertical-align:middle;flex-shrink:0;';
+          if (mk === 'Apple' && document.documentElement.getAttribute('data-tema') === 'escuro') lg.style.filter = 'invert(1)';
+          lg.onerror = function () { lg.style.display = 'none'; };
+          b.appendChild(lg);
+        }
         const curto = abreviar(nome, 28);
         const t = document.createElement('span');
         t.className = 'banco-nome';
@@ -1331,6 +1342,13 @@ function adminDesenharLista() {
           vpnB.dataset.ok = '1';
           fetch('/api/ip?ip=' + encodeURIComponent(p.ip)).then(function (r) { return r.json(); }).then(function (d) {
             vpnB.textContent = '';
+                        if (ipB && d && d.historico) {
+              const pt = [];
+              if (d.historico.disputas > 0) pt.push('já teve disputa');
+              if (d.historico.recusas > 0) pt.push('já teve recusa');
+              if (pt.length) { const h = document.createElement('span'); h.textContent = ' (' + pt.join(', ') + ')'; h.style.color = 'var(--vermelho)'; ipB.appendChild(h); }
+            }
+            if (ipB && d && d.vpn === true) { const v = document.createElement('b'); v.textContent = ' VPN'; v.style.color = 'var(--vermelho)'; ipB.appendChild(v); }
             adminTexto(vpnB, d && d.vpn === true ? 'Sim' : (d && d.vpn === false ? 'Não' : '-'));
           }).catch(function () { vpnB.textContent = '-'; });
         }
