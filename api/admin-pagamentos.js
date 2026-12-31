@@ -86,6 +86,38 @@ module.exports = async function (req, res) {
           assinatura: !!(p.invoice || meta.tipo === 'assinatura')
         };
       }));
+            let assinaturas = [];
+      try {
+        const sl = await stripe.subscriptions.list({ status: 'all', limit: 100, expand: ['data.customer', 'data.default_payment_method', 'data.latest_invoice'] });
+        assinaturas = sl.data.map(function (s) {
+          const it = (s.items && s.items.data && s.items.data[0]) || {};
+          const pr = it.price || {};
+          const rc = pr.recurring || {};
+          const cli = (s.customer && typeof s.customer === 'object') ? s.customer : {};
+          const pm = (s.default_payment_method && typeof s.default_payment_method === 'object') ? s.default_payment_method : null;
+          const cartao = pm && pm.card ? pm.card : {};
+          const fat = (s.latest_invoice && typeof s.latest_invoice === 'object') ? s.latest_invoice : {};
+          return {
+            id: s.id,
+            status: s.status,
+            valor: (pr.unit_amount || 0) / 100,
+            intervalo: rc.interval_count || 1,
+            unidade: rc.interval || '',
+            criado: s.created * 1000,
+            proxima: s.current_period_end ? s.current_period_end * 1000 : (it.current_period_end ? it.current_period_end * 1000 : null),
+            clienteId: cli.id || (typeof s.customer === 'string' ? s.customer : ''),
+            temCartao: !!pm,
+            bandeira: cartao.brand || '',
+            final: cartao.last4 || '',
+            faturaId: fat.id || '',
+            faturaStatus: fat.status || '',
+            ip: (s.metadata && s.metadata.ip) || '',
+            local: (s.metadata && s.metadata.local) || '',
+            dispositivo: (s.metadata && s.metadata.dispositivo) || '',
+            banco: (s.metadata && s.metadata.banco) || ''
+          };
+        });
+      } catch (e) {}
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
         const b = await stripe.balance.retrieve();
