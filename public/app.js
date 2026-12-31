@@ -1072,6 +1072,8 @@ function adminTexto(b, texto, classe) {
   if (classe) t.className = classe;
   b.appendChild(t);
 }
+let adminPagina = 1;
+const ADMIN_POR_PAGINA = 20;
 let adminItens = [];
 let adminDetalhes = {};
 let rbUltimoId = '';
@@ -1726,7 +1728,7 @@ function adminContaDesenhar(estado, erro) {
     ok: ['c-ok', 'Conta em dia'],
     documentos: ['c-doc', 'A Stripe solicitou documentos'],
     bloqueada: ['c-bloq', 'Conta restrita']
-  };
+    };
   const m = mapa[estado] || ['c-desc', 'Status da conta indisponível'];
   el.classList.add(m[0]);
   el.style.display = 'flex';
@@ -1738,8 +1740,6 @@ function adminContaDesenhar(estado, erro) {
   el.onclick = function (e) { e.stopPropagation(); el.classList.toggle('dica-aberta'); };
 }
 // Paginação da lista de pagamentos
-let adminPagina = 1;
-const ADMIN_POR_PAGINA = 20;
 function adminDesenharPaginas() {
   const box = document.getElementById('admin-paginas');
   box.innerHTML = '';
