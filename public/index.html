@@ -521,7 +521,8 @@ input::placeholder { color: #aab7c4; opacity: 1; }
 body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
 /* Painel de pagamentos: três caixinhas */
 .admin-caixa.logado { background: transparent; border: 0; padding: 0; }
-.admin-caixa.logado .admin-topo { margin: 0 0 26px; padding: 18px 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }#admin-sacar { height: 34px; padding: 0 14px; font-size: 13px; }
+.admin-caixa.logado .admin-topo { margin: 0 0 26px; padding: 18px 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
+#admin-sacar { height: 34px; padding: 0 14px; font-size: 13px; }
 #admin-atualizar { width: 34px; height: 34px; }
 #admin-painel:has(#admin-lista:empty) { margin-top: 0; }
 #admin-resumo { margin: 0 0 26px; padding: 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; }
@@ -529,11 +530,27 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 #admin-lista > .pg:first-child::before { display: none; }
 #admin-lista > .pg:first-child { padding-top: 0; }
 #admin-lista > .pg:first-child > .pg-linha { padding-top: 18px !important; }
-#admin-lista > .pg:last-child > .pg-linha { padding-bottom: 10px; }
-#admin-paginas { margin-top: 26px; padding-top: 0; }
-#admin-lista { padding: 0 18px; }
 #admin-lista > .pg:last-child > .pg-linha { padding-bottom: 18px; }
-#admin-lista > .pg:last-child > .pg-linha { padding-bottom: 10px; }
+#admin-paginas { margin-top: 26px; padding-top: 0; }
+
+/* Filtros das transações: mesma caixinha, mesmo espaço de 26px */
+#admin-filtros { margin: 0 0 26px; padding: 18px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 24px; transition: opacity .45s ease, transform .45s ease; }
+#admin-filtros:empty { display: none; }
+#admin-filtros.saindo { opacity: 0; transform: scale(.995); }
+.flt-grupo + .flt-grupo { margin-top: 16px; }
+.flt-titulo { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); }
+.flt-limpar { padding: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; color: var(--suave); background: none; border: 0; text-decoration: underline; opacity: 0; pointer-events: none; transition: opacity .2s, color .2s; }
+.flt-limpar.visivel { opacity: 1; pointer-events: auto; }
+.flt-limpar:hover { color: var(--texto); }
+.flt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.flt-chip { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; font-size: 13px; cursor: pointer; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: 999px; transition: transform .15s, background .2s, color .2s, border-color .2s; }
+.flt-chip:hover { transform: translateY(-2px); background: var(--destaque-suave); border-color: var(--texto); }
+.flt-chip:active { transform: scale(.96); }
+.flt-chip.ativo { font-weight: 600; color: var(--inv-fg); background: var(--inv-bg); border-color: var(--inv-bg); }
+.flt-chip .flt-bolinha { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.flt-chip img { width: 18px; height: 14px; object-fit: contain; flex-shrink: 0; }
+.flt-chip .flt-n { font-size: 11px; opacity: .6; }
+.flt-vazio { padding: 22px 0; text-align: center; font-size: 14px; color: var(--suave); }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
