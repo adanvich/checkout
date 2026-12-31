@@ -38,7 +38,7 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; acc
 #banco-info, #cep-info { flex: 1; min-width: 0; overflow: hidden; min-height: 50px; display: flex; flex-direction: column; justify-content: center; font-size: 14px; color: var(--suave); }
 #cep-info.cep-erro { color: #e74c3c; animation: tremer .45s; }
 #area-extrato .opcao { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-weight: normal; line-height: 1.35; }
-#area-cartao, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
+#area-cartao, #area-pagador, #area-bin, #area-cep, #area-extrato, #carteira-area, #banco-info > div, #cep-info > div { animation: entrar .35s ease both; }
 #carteira-area { margin-bottom: 20px; }
 #carteira-area p { text-align: center; color: var(--suave); font-size: 13px; margin: 10px 0 0; }
 #mensagem { margin-top: 14px; min-height: 20px; font-size: 14px; color: #c0392b; }
@@ -516,14 +516,31 @@ body:has(#detalhe-modal.aberto, #saque-modal.aberto) #cantoEsq, body:has(#detalh
   </div>
   <label for='valor'>Valor (R$)</label>
   <input type='number' id='valor' min='0.5' step='0.01' placeholder='0,00'>
-  <label for='nome'>Nome do pagador</label>
-  <input type='text' id='nome' autocomplete='name' placeholder='Nome completo'>
-  <label for='email'>E-mail do pagador</label>
-  <input type='text' id='email' inputmode='email' autocomplete='email' placeholder='nome@exemplo.com'>
   <label>Forma de pagamento</label>
   <div class='metodos'>
     <button type='button' id='btn-pix' class='ativo'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.8 L21.2 12 L12 21.2 L2.8 12 Z'/><path d='M8 8 L10.6 10.6 Q12 12 13.4 10.6 L16 8 M8 16 L10.6 13.4 Q12 12 13.4 13.4 L16 16'/></svg>Pix</button>
     <button type='button' id='btn-card'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='5' width='19' height='14' rx='2.5'/><path d='M2.5 10 H21.5 M6.5 15 H10'/></svg>Cartão</button>
+  </div>
+  <div id='area-cartao' style='display:none'></div>
+  <div id='area-pagador' style='display:none'>
+    <label for='nome'>Nome do titular do cartão</label>
+    <input type='text' id='nome' autocomplete='name' placeholder='Nome completo'>
+    <label for='email'>E-mail do titular do cartão</label>
+    <input type='text' id='email' inputmode='email' autocomplete='email' placeholder='nome@exemplo.com'>
+  </div>
+  <div id='area-bin' style='display:none'>
+    <label for='bin'>Primeiros 6 dígitos do cartão (só para identificar o banco)</label>
+    <div class='linha-campo'>
+      <input type='text' id='bin' inputmode='numeric' maxlength='6' placeholder='000000'>
+      <div id='banco-info'></div>
+    </div>
+  </div>
+  <div id='area-cep' style='display:none'>
+    <label for='cep'>CEP do titular do cartão (opcional)</label>
+    <div class='linha-campo'>
+      <input type='text' id='cep' inputmode='numeric' maxlength='9' placeholder='00000-000'>
+      <div id='cep-info'></div>
+    </div>
   </div>
   <div id='area-cartao' style='display:none'></div>
   <div id='area-bin' style='display:none'>
