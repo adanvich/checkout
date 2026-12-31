@@ -1234,7 +1234,7 @@ function adminDesenharLista() {
         }
         if (forma) {
           const lg = adminImagem('https://cdn.simpleicons.org/' + forma[0], forma[1], 'pg-logo-g');
-          if (forma[0] === 'pix') { lg.style.height = '13px'; lg.style.width = 'auto'; }
+          if (forma[0] === 'pix') { lg.style.height = '16px'; lg.style.width = 'auto'; }
           b.appendChild(lg);
         } else adminTexto(b, p.forma === 'card' ? 'Cartão' : (p.forma || '-'));
       }));
