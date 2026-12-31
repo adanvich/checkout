@@ -116,6 +116,7 @@ module.exports = async function (req, res) {
               temCartao: !!pmA || !!(cli.invoice_settings && cli.invoice_settings.default_payment_method),
               final: pmA && pmA.card ? pmA.card.last4 : '',
               bandeira: pmA && pmA.card ? pmA.card.brand : '',
+              pmId: pmA ? pmA.id : ((cli.invoice_settings && cli.invoice_settings.default_payment_method) || ''),
               faturaId: fat.id || '',
               faturaStatus: fat.status || '',
               ip: (a.metadata && a.metadata.ip) || '',
@@ -331,6 +332,35 @@ module.exports = async function (req, res) {
         if (!fat || typeof fat !== 'object') return res.status(400).json({ erro: 'Esta assinatura não tem fatura' });
         const paga = await stripe.invoices.pay(fat.id, { payment_method: pmId });
         return res.status(200).json({ status: paga.status, id: paga.id });
+      }
+            if (body.acao === 'cartao-preparar') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const sub = await stripe.subscriptions.retrieve(body.id);
+        const si = await stripe.setupIntents.create({
+          customer: sub.customer,
+          usage: 'off_session',
+          payment_method_types: ['card'],
+          payment_method_options: { card: { request_three_d_secure: body.tresDs ? 'any' : 'automatic' } },
+          metadata: { assinatura: sub.id }
+        });
+        return res.status(200).json({ clientSecret: si.client_secret, setupId: si.id });
+      }
+      if (body.acao === 'cartao-salvar') {
+        if (!body.id || !body.setupId) return res.status(400).json({ erro: 'Faltam dados' });
+        const si = await stripe.setupIntents.retrieve(body.setupId);
+        if (si.status !== 'succeeded') return res.status(400).json({ erro: 'O cartão não foi validado' });
+        await stripe.subscriptions.update(body.id, { default_payment_method: si.payment_method });
+        await stripe.customers.update(si.customer, { invoice_settings: { default_payment_method: si.payment_method } });
+        return res.status(200).json({ status: 'ok', pmId: si.payment_method });
+      }
+      if (body.acao === 'cartao-excluir') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const sub = await stripe.subscriptions.retrieve(body.id);
+        const pm = sub.default_payment_method || body.pmId;
+        await stripe.subscriptions.update(body.id, { default_payment_method: '' });
+        await stripe.customers.update(sub.customer, { invoice_settings: { default_payment_method: '' } });
+        if (pm) { try { await stripe.paymentMethods.detach(typeof pm === 'string' ? pm : pm.id); } catch (e) {} }
+        return res.status(200).json({ status: 'ok' });
       }
       if (body.acao === 'cancelar-assinatura') {
         if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
