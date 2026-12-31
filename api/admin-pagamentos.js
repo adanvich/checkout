@@ -76,7 +76,7 @@ module.exports = async function (req, res) {
           risco: (c.outcome && c.outcome.risk_score != null) ? c.outcome.risk_score : null,
           nivelRisco: (c.outcome && c.outcome.risk_level) || '',
           reservado: p.capture_method === 'manual'
-              };
+        };
       }));
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
@@ -111,6 +111,12 @@ module.exports = async function (req, res) {
             motivoFalha: f.failure_message || ''
           };
         }
+      } catch (e) {}
+      try {
+        const pagos = await stripe.payouts.list({ limit: 20 });
+        const feitos = pagos.data.filter(function (x) { return x.status === 'paid'; });
+        feitos.sort(function (a, b) { return b.arrival_date - a.arrival_date; });
+        if (feitos.length) saldo.ultimo = { valor: feitos[0].amount / 100, data: feitos[0].arrival_date * 1000 };
       } catch (e) {}
       let conta = null;
       let contaErro = '';
