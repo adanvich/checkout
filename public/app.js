@@ -1148,7 +1148,9 @@ async function adminCarregar() {
     const r = await fetch('/api/admin-pagamentos', { cache: 'no-store', headers: { Authorization: 'Bearer ' + adminToken } });    const d = await r.json();
     if (r.status === 401) { document.getElementById('admin-sair').click(); adminErro.textContent = 'Sessão expirada. Entre de novo.'; return; }
     if (!r.ok) throw new Error(d.erro || 'Erro ao carregar');
-        adminPagina = 1;
+    adminItens = d.itens.filter(function (p) { return p.status === 'succeeded' || p.status === 'requires_capture' || p.recusado || (p.status === 'canceled' && p.reservado); });    adminSaldo = d.saldo || null;
+    adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
+    adminPagina = 1;
     window.cacheIp = window.cacheIp || {};
     const ipsUnicos = Array.from(new Set(adminItens.map(function (p) { return p.ip; }).filter(Boolean)));
     await Promise.all(ipsUnicos.map(function (ip) {
@@ -1160,22 +1162,6 @@ async function adminCarregar() {
     }));
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
-}
-  if (s.indexOf('pix') !== -1 && s.indexOf('expir') !== -1) return 'Pix expirado';
-  if (s.indexOf('insufficient') !== -1) return 'Saldo insuficiente';
-  if (s.indexOf('bank account') !== -1 || s.indexOf('external account') !== -1) return 'Não há conta bancária cadastrada para receber';
-  if (s.indexOf('manual payout') !== -1 || s.indexOf('automatic payout') !== -1) return 'Esta conta só aceita repasses automáticos';
-  if (s.indexOf('expired') !== -1) return 'Cartão vencido';
-  if (s.indexOf('cvc') !== -1 || s.indexOf('security code') !== -1) return 'Código de segurança inválido';
-  if (s.indexOf('authentication') !== -1) return 'Falha na autenticação';
-  if (s.indexOf('lost') !== -1 || s.indexOf('stolen') !== -1) return 'Cartão perdido ou roubado';
-  if (s.indexOf('fraud') !== -1) return 'Suspeita de fraude';
-  if (s.indexOf('incorrect number') !== -1 || s.indexOf('invalid number') !== -1) return 'Número do cartão inválido';
-  if (s.indexOf('processing error') !== -1) return 'Erro de processamento';
-  if (s.indexOf('declined') !== -1) return 'Recusado pelo banco';
-  if (s.indexOf('network') !== -1 || s.indexOf('failed to fetch') !== -1) return 'Falha de conexão';
-  return original;
-}
 const FALHA_REEMBOLSO = { lost_or_stolen_card: 'Cartão perdido ou roubado', expired_or_canceled_card: 'Cartão vencido ou cancelado', insufficient_funds: 'Saldo insuficiente', declined: 'Recusado pelo banco', merchant_request: 'Cancelado a pedido da loja', unknown: 'Motivo desconhecido' };
 function adminRepasseDetalhes(sd) {
   som.clique();
@@ -1196,7 +1182,8 @@ function adminRepasseDetalhes(sd) {
   if (p && p.motivoFalha) det.appendChild(adminItem('Falha', function (b) { adminTexto(b, traduzirMotivo(p.motivoFalha), 'quebra'); }));
   if (p && p.id) det.appendChild(adminItem('ID', function (b) { adminTexto(b, p.id, 'quebra'); }));
   detalheAbrir(document.createElement('div'), det);
-    document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
+  document.getElementById('dt-titulo').textContent = 'Detalhes do repasse';
+}
 // ---------- Filtros das transações ----------
 let adminFiltroStatus = null;
 let adminFiltroBandeira = null;
@@ -1216,40 +1203,6 @@ function adminItensFiltrados() {
     var f = FLT_STATUS.filter(function (x) { return x[0] === adminFiltroStatus; })[0];
     if (f) lista = lista.filter(f[2]);
   }
-  if (adminFiltroBandeira) {
-    lista = lista.filter(function (p) { return adminFiltroBandeira === 'pix' ? p.forma === 'pix' : p.bandeira === adminFiltroBandeira; });
-  }
-  if (adminFiltroAssinatura) {
-    lista = lista.filter(adminEhAssinatura);
-  }
-  if (adminFiltro3ds) {
-    lista = lista.filter(function (p) { return !!p.tresDs; });
-  }
-  return lista;
-}
-const adminIconesFiltro = {};
-function adminIconeFiltro(k, nome, slug) {
-  if (!adminIconesFiltro[k]) {
-    adminIconesFiltro[k] = adminImagem('https://cdn.simpleicons.org/' + slug, nome, 'flt-' + k);
-  }
-  return adminIconesFiltro[k];
-}
-function adminDesenharFiltros() {
-  var box = document.getElementById('admin-filtros');
-  if (!box) return;
-  box.innerHTML = '';
-  if (!adminItens || !adminItens.length) return;
-  var chip = function (rotulo, ativo, qtd, extra, clique) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'flt-chip' + (ativo ? ' ativo' : '');
-    if (extra) b.appendChild(extra);
-    if (rotulo) {
-      var t = document.createElement('span');
-      t.textContent = rotulo;
-      b.appendChild(t);
-    } else {
-      b.classList.add('so-icone');
     }
     var n = document.createElement('span');
     n.className = 'flt-n';
