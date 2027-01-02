@@ -3329,9 +3329,12 @@ function ccMontarBotoes(area, x, temCartao) {
   area.appendChild(mk('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }));
   area.appendChild(mk('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(x, ev.currentTarget); }));
   area.appendChild(mk('Alterar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }));
-  area.appendChild(mk('Duplicar', 'pg-btn-duplicar', function (ev) { adminDuplicar(x, ev.currentTarget); }));
+  const dup = mk('', 'pg-btn-copiar', function (ev) { adminDuplicar(x, ev.currentTarget); });
+dup.title = 'Duplicar assinatura';
+dup.setAttribute('aria-label', 'Duplicar assinatura');
+dup.innerHTML = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='11' height='11' rx='2'/><path d='M5 15V6a2 2 0 0 1 2-2h9'/></svg>";
+area.appendChild(dup);
   area.appendChild(xb);
-}
 function ccFechar() {
   const m = document.getElementById('cc-modal');
   m.classList.remove('aberto');
@@ -3347,7 +3350,14 @@ async function adminExcluirCartao(p, botao) {
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível excluir');
     som.sucesso();
-    await rbAtualizarAntes(p.id);
+    p.temCartao = false;
+    p.final = '';
+    const texto = botao.previousElementSibling;
+    if (texto) texto.textContent = '-';
+    botao.remove();
+    const corpo = document.getElementById('dt-corpo');
+    const areas = corpo ? corpo.querySelectorAll('.pg-botoes') : [];
+    areas.forEach(function (a) { ccMontarBotoes(a, p, false); });
   } catch (e) {
     som.erro();
     alert('Não foi possível excluir o cartão: ' + e.message);
