@@ -2314,6 +2314,10 @@ async function adminCapturar(p, botao) {
         return y;
       };
       const ativaB = ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].indexOf(x.status) !== -1;
+      if (x.status === 'canceled') {
+        areaB.appendChild(mkB('Reativar assinatura', 'pg-btn-azul', function (ev) { adminReativar(x, ev.currentTarget); }, false));
+        det._rfCaixas = [areaB];
+      }
       if (ativaB) {
         if (!temCarB) areaB.appendChild(mkB('Cadastrar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }, false));
         areaB.appendChild(mkB('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }, !temCarB));
@@ -3040,6 +3044,35 @@ function ccTriste() { __ccTriste = true; ccBoca(true); ccRosto('olhar', 0, 2); }
     return r;
   };
 })();
+(function () {
+  const o = rbAtualizarAntes;
+  rbAtualizarAntes = async function (id) {
+    try { await o(id); } catch (e) { console.error('rbAtualizarAntes', e); }
+  };
+})();
+async function adminReativar(p, botao) {
+  if (!confirm('Reativar esta assinatura? Vai criar uma nova e cobrar o cartão salvo agora.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('erro', 'Reativando...', 'Aguarde, não feche esta tela.', false);
+  document.getElementById('rb-icone').innerHTML = `<div class='roda'></div>`;
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'reativar-assinatura', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível reativar');
+    await espera(1500);
+    await rbAtualizarAntes(null);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Assinatura reativada', 'Uma nova assinatura foi criada.');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Reativação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
   botao.disabled = true;
