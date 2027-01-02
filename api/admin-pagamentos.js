@@ -128,6 +128,44 @@ module.exports = async function (req, res) {
           depoisAs = pgAs.data[pgAs.data.length - 1].id;
         }
       } catch (e) { assinaturasErro = e.message; }
+            try {
+        const ag = await stripe.subscriptionSchedules.list({ limit: 100, expand: ['data.customer'] });
+        for (const s of ag.data) {
+          if (s.status !== 'not_started') continue;
+          const fase = (s.phases && s.phases[0]) || {};
+          const it = (fase.items && fase.items[0]) || {};
+          const idPreco = typeof it.price === 'string' ? it.price : (it.price && it.price.id);
+          let pr = {};
+          try { if (idPreco) pr = await stripe.prices.retrieve(idPreco); } catch (e) {}
+          const rec = pr.recurring || {};
+          const cli = (s.customer && typeof s.customer === 'object') ? s.customer : {};
+          let pmId = fase.default_payment_method || (s.default_settings && s.default_settings.default_payment_method) || (cli.invoice_settings && cli.invoice_settings.default_payment_method) || '';
+          if (pmId && typeof pmId === 'object') pmId = pmId.id;
+          let pmA = null;
+          try { if (pmId) pmA = await stripe.paymentMethods.retrieve(pmId); } catch (e) {}
+          assinaturas.push({
+            id: s.id,
+            status: 'not_started',
+            valor: (pr.unit_amount || 0) / 100,
+            unidade: rec.interval || '',
+            intervalo: rec.interval_count || 1,
+            criado: s.created * 1000,
+            proxima: fase.start_date ? fase.start_date * 1000 : null,
+            clienteId: cli.id || (typeof s.customer === 'string' ? s.customer : ''),
+            clienteNome: cli.name || '',
+            clienteEmail: cli.email || '',
+            temCartao: !!pmA,
+            final: pmA && pmA.card ? pmA.card.last4 : '',
+            bandeira: pmA && pmA.card ? pmA.card.brand : '',
+            pmId: pmId || '',
+            faturaId: '',
+            faturaStatus: '',
+            ip: (s.metadata && s.metadata.ip) || '',
+            local: (s.metadata && s.metadata.local) || '',
+            dispositivo: (s.metadata && s.metadata.dispositivo) || ''
+          });
+        }
+      } catch (e) {}
       const saldo = { disponivel: 0, aReceber: 0, data: null, proximo: null, ultimo: null };
       try {
         const b = await stripe.balance.retrieve();
@@ -375,6 +413,22 @@ module.exports = async function (req, res) {
           default_payment_method: pm,
           metadata: Object.assign({}, antiga.metadata || {}, { reativada_de: antiga.id })
         });
+        return res.status(200).json({ status: nova.status, id: nova.id });
+      }
+            if (body.acao === 'cobrar-agendada') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da agenda' });
+        const ag = await stripe.subscriptionSchedules.retrieve(body.id);
+        if (ag.status !== 'not_started') return res.status(400).json({ erro: 'Esta assinatura já começou ou foi cancelada' });
+        const fases = ag.phases.map(function (f, i) {
+          const fase = {
+            items: f.items.map(function (it) { return { price: typeof it.price === 'string' ? it.price : it.price.id, quantity: it.quantity || 1 }; }),
+            start_date: i === 0 ? 'now' : f.start_date,
+            end_date: f.end_date
+          };
+          if (f.default_payment_method) fase.default_payment_method = typeof f.default_payment_method === 'string' ? f.default_payment_method : f.default_payment_method.id;
+          return fase;
+        });
+        const nova = await stripe.subscriptionSchedules.update(ag.id, { phases: fases, end_behavior: ag.end_behavior });
         return res.status(200).json({ status: nova.status, id: nova.id });
       }
       if (body.acao === 'cancelar-assinatura') {
