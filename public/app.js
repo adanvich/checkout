@@ -2161,18 +2161,7 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.padding = '0'; g.style.borderWidth = '0'; g.style.opacity = '0'; return; }
-        setTimeout(function () { window.__fltCol = true; }, 0);
-        g.style.transition = 'opacity .25s ease, max-height .3s ease, margin .3s ease, padding .3s ease, border-width .3s ease';
-        g.style.overflow = 'hidden';
-        g.style.maxHeight = g.offsetHeight + 'px';
-        void g.offsetHeight;
-        g.style.opacity = '0';
-        g.style.maxHeight = '0px';
-        g.style.margin = '0';
-        g.style.padding = '0';
-        g.style.borderWidth = '0';
-        setTimeout(function () { g.style.display = 'none'; }, 320);
+        g.style.display = 'none';
       });
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
@@ -3600,8 +3589,7 @@ ccRosto = function (modo, x, y) {
       set: function (v) {
         const n = parseFloat(v);
         desc.set.call(el, v === '' || isNaN(n) ? '' : fmt(Math.round(n * 100)));
-      }
-    });
+          });
     el.addEventListener('input', function () {
       let d = desc.get.call(el).replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
       desc.set.call(el, d ? fmt(Number(d)) : '');
@@ -3612,21 +3600,19 @@ ccRosto = function (modo, x, y) {
   const a = document.getElementById('seu-ip');
   const l = document.getElementById('seu-local');
   if (!a || !l) return;
-  if (a.textContent.trim()) return;
-  a.classList.add('oculto-ip');
-  l.classList.add('oculto-ip');
   let feito = false;
   function mostrar() {
     if (feito) return;
     feito = true;
     obs.disconnect();
-    a.classList.remove('oculto-ip');
-    l.classList.remove('oculto-ip');
-  }
+    a.classList.add('ok');
+    l.classList.add('ok');
+    }
   const obs = new MutationObserver(function () {
-    if (a.textContent.trim()) setTimeout(mostrar, 250);
+    if (a.textContent.trim() && l.textContent.trim()) setTimeout(mostrar, 300);
   });
   obs.observe(a, { childList: true, characterData: true, subtree: true });
+  obs.observe(l, { childList: true, characterData: true, subtree: true });
   setTimeout(mostrar, 6000);
 })();
 (function () {
@@ -3649,35 +3635,20 @@ ccRosto = function (modo, x, y) {
 (function () {
   const ids = ['linha-cartao', 'area-cartao', 'area-pagador', 'area-extrato', 'area-bin', 'area-cep'];
   let atual = 'pix';
-  function fim(el, mostrar) {
-    el.style.transition = '';
-    el.style.maxHeight = '';
-    el.style.overflow = '';
-    el.style.opacity = '';
-    el.style.display = mostrar ? 'block' : 'none';
-  }
   function anima(el, mostrar) {
     clearTimeout(el.__t);
-    el.style.overflow = 'hidden';
+    el.style.animation = 'none';
+    el.style.transition = 'opacity .25s ease';
     if (mostrar) {
       el.style.display = 'block';
-      const alvo = el.scrollHeight;
-      el.style.transition = 'none';
-      el.style.maxHeight = '0px';
       el.style.opacity = '0';
       void el.offsetHeight;
-      el.style.transition = 'opacity .3s ease, max-height .3s ease';
-      el.style.maxHeight = alvo + 'px';
       el.style.opacity = '1';
+      el.__t = setTimeout(function () { el.style.transition = ''; el.style.opacity = ''; }, 280);
     } else {
-      el.style.transition = 'none';
-      el.style.maxHeight = el.offsetHeight + 'px';
-      void el.offsetHeight;
-      el.style.transition = 'opacity .25s ease, max-height .3s ease';
-      el.style.maxHeight = '0px';
       el.style.opacity = '0';
+      el.__t = setTimeout(function () { el.style.display = 'none'; el.style.transition = ''; el.style.opacity = ''; }, 270);
     }
-    el.__t = setTimeout(function () { fim(el, mostrar); }, 330);
   }
   escolher = function (m) {
     const mudou = m !== atual;
@@ -3693,5 +3664,24 @@ ccRosto = function (modo, x, y) {
     atual = m;
     botaoPagar.textContent = textoBotao(m);
     msg.textContent = '';
+  };
+})();
+(function () {
+  let n = 0;
+  function pos() { ccRosto('olhar', -1 + 2 * Math.min(n, 16) / 16, 6); }
+  const orig = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    orig(p);
+    n = 0;
+    setTimeout(function () {
+      if (ccNum && !ccNum.__acompanha) {
+        ccNum.__acompanha = true;
+        ccNum.on('change', function (e) {
+          if (e.empty) n = 0; else if (e.complete) n = 16; else n = Math.min(n + 1, 15);
+          setTimeout(pos, 0);
+        });
+      }
+      pos();
+    }, 800);
   };
 })();
