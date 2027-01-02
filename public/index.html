@@ -467,6 +467,8 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-modal .cc-rot { display: none !important; }
 #cc-modal.form #cc-fechar { position: static !important; width: 100% !important; height: 46px !important; margin: 20px 0 0 !important; font-size: 16px !important; border: 2px solid #fff !important; }
 #cc-modal.form #cc-fechar::before { content: none !important; }
+@keyframes ccBtnFade { from { opacity: 0; } to { opacity: 1; } }
+#cc-modal.erro #cc-fechar, #cc-modal.ok #cc-fechar { animation: ccBtnFade .5s ease .2s both; }
 #cc-modal.form { align-items: flex-start !important; }
 #cc-modal.form .cc-conteudo { margin: 0 auto !important; padding-top: 6vh; }
 .pg-botoes .admin-botao.pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: #820ad1 !important; border-color: #820ad1 !important; }
