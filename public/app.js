@@ -2139,7 +2139,7 @@ async function adminCapturar(p, botao) {
   };
   const STATUS_DEP = { paid: ['Pago', 'ok'], pending: ['Pendente', 'espera'], in_transit: ['A caminho', 'espera'], canceled: ['Cancelado', 'cinza'], failed: ['Falhou', 'ruim'] };
   const STATUS_BT = { available: 'Debitado', pending: 'Pendente' };
-  const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'cinza'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'cinza'], paused: ['Pausada', 'cinza'] };
+  const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'ruim'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'ruim'], paused: ['Pausada', 'cinza'] };
   const dinheiro = function (v) { return adminDinheiro(Math.abs(v)); };
   const dados = function () { return window.adminExtrato || { depositos: [], tarifas: [], transacoes: [] }; };
   const dh = function (ms) { return new Date(ms).toLocaleString('pt-BR'); };
