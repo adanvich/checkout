@@ -1186,21 +1186,17 @@ async function adminCarregar() {
     window.cacheIp = window.cacheIp || {};
     const ipsTodos = Array.from(new Set(adminItens.map(function (p) { return p.ip; }).filter(Boolean)));
     const ipsUnicos = [];
-    setTimeout(function () {
-      Promise.all(ipsTodos.filter(function (ip) { return !window.cacheIp[ip]; }).map(function (ip) {
-        return fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(function (r) { return r.json(); }).then(function (x) { window.cacheIp[ip] = x; }).catch(function () {});
-      })).then(function () {
-        const dm = document.getElementById('detalhe-modal');
-        if (ipsTodos.length && !(dm && dm.classList.contains('aberto'))) adminDesenharLista();
-      });
-    }, 0);
-    await Promise.all(ipsUnicos.map(function (ip) {
-      if (window.cacheIp[ip]) return null;
-      return fetch('/api/ip?ip=' + encodeURIComponent(ip))
-        .then(function (r) { return r.json(); })
-        .then(function (x) { window.cacheIp[ip] = x; })
-        .catch(function () {});
+    setTimeout(async function () {
+  const fila = ipsTodos.filter(function (ip) { return !window.cacheIp[ip]; });
+  for (let i = 0; i < fila.length; i += 3) {
+    await Promise.all(fila.slice(i, i + 3).map(function (ip) {
+      return fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(function (r) { return r.json(); }).then(function (x) { if (x && !x.erro) window.cacheIp[ip] = x; }).catch(function () {});
     }));
+    await new Promise(function (r) { setTimeout(r, 300); });
+  }
+  const dm = document.getElementById('detalhe-modal');
+  if (ipsTodos.length && !(dm && dm.classList.contains('aberto'))) adminDesenharLista();
+}, 0);
     adminDesenharLista();
   } catch (e) { lista.textContent = ''; adminErro.textContent = e.message; }
   }
