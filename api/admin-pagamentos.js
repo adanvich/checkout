@@ -388,7 +388,7 @@ module.exports = async function (req, res) {
         const si = await stripe.setupIntents.retrieve(body.setupId);
         if (si.status !== 'succeeded') return res.status(400).json({ erro: 'O cartão não foi validado' });
         await stripe.subscriptions.update(body.id, { default_payment_method: si.payment_method });
-        onst pmNovo = await stripe.paymentMethods.retrieve(si.payment_method);
+        const pmNovo = await stripe.paymentMethods.retrieve(si.payment_method);
         const bd = pmNovo.billing_details || {};
         const dadosCliente = { invoice_settings: { default_payment_method: si.payment_method } };
         if (bd.name) dadosCliente.name = bd.name;
