@@ -2161,15 +2161,17 @@ async function adminCapturar(p, botao) {
     if (filtroExtrato !== 'pagamentos') {
       Array.prototype.forEach.call(box.children, function (g) {
         if (g.classList.contains('flt-ext')) return;
-        if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.opacity = '0'; return; }
+        if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.padding = '0'; g.style.borderWidth = '0'; g.style.opacity = '0'; return; }
         setTimeout(function () { window.__fltCol = true; }, 0);
-        g.style.transition = 'opacity .3s ease, max-height .35s ease .3s, margin .35s ease .3s';
+        g.style.transition = 'opacity .3s ease, max-height .35s ease .3s, margin .35s ease .3s, padding .35s ease .3s, border-width .35s ease .3s';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
         g.style.opacity = '0';
         g.style.maxHeight = '0px';
         g.style.margin = '0';
+        g.style.padding = '0';
+        g.style.borderWidth = '0';
         setTimeout(function () { g.style.display = 'none'; }, 680);
       });
     } else {
@@ -3458,4 +3460,111 @@ ccRosto = function (modo, x, y) {
   ['input', 'keyup', 'click'].forEach(function (ev) {
     alvo.addEventListener(ev, function (e) { if (e.target.classList && e.target.classList.contains('cc-input')) pos(e.target); });
   });
+})();
+(function () {
+  const passos = document.querySelector('.cc-passos');
+  const salvar = document.getElementById('cc-salvar');
+  const cep = document.getElementById('cc-cep');
+  const p5 = document.querySelector('.cc-passo[data-p="5"]');
+  const p9 = document.querySelector('.cc-passo[data-p="9"]');
+  const rotulo = document.querySelector('.cc-rep');
+  const area = document.getElementById('cc-rep-area');
+  if (!passos || !salvar || !cep || !p5 || !p9 || !rotulo || !area) return;
+  if (document.querySelector('.cc-passo[data-p="10"]')) return;
+  const icoSeta = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg>";
+  const icoVolta = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M19 12 H5 M11 6 L5 12 L11 18'/></svg>";
+  const mk = function (classe, html, label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = classe;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = html;
+    b.onclick = fn;
+    return b;
+  };
+  const temCep = function () { return (cep.value || '').replace(/\D/g, '').length === 8; };
+  const passo = document.createElement('div');
+  passo.className = 'cc-passo';
+  passo.setAttribute('data-p', '10');
+  const linha = document.createElement('div');
+  linha.className = 'cc-linha';
+  const meio = document.createElement('div');
+  meio.className = 'cc-meio';
+  meio.appendChild(rotulo);
+  meio.appendChild(area);
+  linha.appendChild(mk('cc-seta cc-volta', icoVolta, 'Voltar', function () { som.clique(); ccIr(temCep() ? 9 : 5); }));
+  linha.appendChild(meio);
+  linha.appendChild(salvar);
+  passo.appendChild(linha);
+  passos.appendChild(passo);
+  const seta9 = mk('cc-seta', icoSeta, 'Avançar', function () { som.clique(); ccIr(10); });
+  p9.querySelector('.cc-linha').appendChild(seta9);
+  const velha = p5.querySelector('.cc-seta:not(.cc-volta)');
+  if (velha) {
+    const nova = velha.cloneNode(false);
+    nova.className = 'cc-seta';
+    nova.setAttribute('aria-label', 'Avançar');
+    nova.innerHTML = icoSeta;
+    nova.onclick = function () { som.clique(); ccIr(temCep() ? 6 : 10); };
+    velha.parentNode.replaceChild(nova, velha);
+  }
+})();
+(function () {
+  let trancado = false;
+  ccRosto = function (modo, x, y) {
+    const olhos = document.getElementById('cc-olhos');
+    const palp = document.getElementById('cc-palpebras');
+    if (!olhos) return;
+    if (modo === 'fecha') trancado = true;
+    else if (modo === 'abre') trancado = false;
+    else if (trancado) return;
+    const fecha = modo === 'fecha';
+    olhos.style.display = '';
+    olhos.style.transform = 'none';
+    olhos.style.transition = 'opacity .25s ease';
+    olhos.style.opacity = fecha ? '0' : '1';
+    if (palp) {
+      palp.style.display = '';
+      palp.style.transition = 'opacity .25s ease';
+      palp.style.opacity = fecha ? '1' : '0';
+    }
+    olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+    const dy = y != null ? y : 3;
+    let dx = Math.max(-1, Math.min(1, x || 0)) * 9;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    let ddx = dx, ddy = dy;
+    if (len > 8.5) { ddx = dx * 8.5 / len; ddy = dy * 8.5 / len; }
+    document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+      n.setAttribute('r', '4.5');
+      n.style.transition = 'transform .3s ease';
+      n.style.transform = 'translate(' + ddx + 'px, ' + ddy + 'px)';
+    });
+  };
+  function ligar() {
+    if (!ccNum || !ccExp || !ccCvc) return;
+    if (ccNum.__olho) return;
+    ccNum.__olho = true;
+    let cont = 0;
+    ccNum.on('focus', function () { ccRosto('abre'); ccRosto('olhar', -1, 4); });
+    ccNum.on('change', function (e) {
+      if (e.empty) cont = 0;
+      else cont = e.complete ? 16 : Math.min(cont + 1, 15);
+      ccRosto('olhar', -1 + 2 * (cont / 16), 4);
+    });
+    ccExp.on('focus', function () { ccRosto('abre'); ccRosto('olhar', -0.3, 4); });
+    ccExp.on('change', function (e) { ccRosto('olhar', e.empty ? -0.6 : 0.3, 4); });
+    ccCvc.on('focus', function () { ccRosto('fecha'); });
+    ccCvc.on('blur', function () { ccRosto('abre'); ccRosto('olhar', 0.8, 3); });
+  }
+  const orig = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    trancado = false;
+    orig(p);
+    setTimeout(ligar, 700);
+  };
+  const irOrig = ccIr;
+  ccIr = function (n) {
+    if (n !== 2) ccRosto('abre');
+    irOrig(n);
+  };
 })();
