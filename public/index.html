@@ -738,6 +738,12 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
 .lista-anim { animation: entrar .35s ease both; }
 #admin-lista:empty { display: none; }
 .flt-chip.ativo { background: var(--texto, #fff); color: var(--fundo, #000); }
+.cc-rep { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 12px; font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; text-align: left; }
+.cc-rep input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: #fff; }
+#cc-rep-area { animation: entrar .35s ease both; }
+.cc-rep-aviso { display: block; margin: -4px 4px 12px; font-size: 12px; line-height: 1.4; color: rgba(255,255,255,.85); text-align: left; }
+#area-repetir { margin-top: 6px; }
+#area-repetir small { display: block; margin-top: 6px; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
@@ -789,6 +795,12 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
     <label class='opcao'><input type='checkbox' id='preautorizar'> Só pré-autorizar (reservar o valor, sem cobrar agora)</label>
         <label class='opcao'><input type='checkbox' id='pedir3ds'> Pedir autenticação 3DS</label>
     <label class='opcao'><input type='checkbox' id='assinar'> Fazer assinatura (cobrança que se repete)</label>
+        <label class='opcao'><input type='checkbox' id='repetir'> Repetir a cobrança após 1 minuto</label>
+    <div id='area-repetir' style='display:none'>
+      <label for='repetir-valor'>Valor da segunda cobrança</label>
+      <input type='number' id='repetir-valor' min='0.5' step='0.01' placeholder='0,00'>
+      <small>O cartão será cobrado novamente, 1 minuto depois da primeira cobrança.</small>
+    </div>
     <div id='area-assinatura' style='display:none'>
       <label for='sub-intervalo'>Repetir a cada</label>
       <div class='linha-campo'>
@@ -942,6 +954,11 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
         <div class='cc-passo' data-p='5'>
           <label class='cc-rot' for='cc-cep'>CEP do titular (opcional)</label>
           <input id='cc-cep' class='cc-input' type='text' inputmode='numeric' maxlength='9' placeholder='CEP do titular (opcional)' autocomplete='off'>
+          <label class='cc-rep'><input type='checkbox' id='cc-repetir'> Repetir a cobrança após 1 minuto</label>
+          <div id='cc-rep-area' style='display:none'>
+            <input id='cc-rep-valor' class='cc-input' type='number' step='0.01' min='0.5' inputmode='decimal' placeholder='Valor da segunda cobrança' autocomplete='off'>
+            <small class='cc-rep-aviso'>O cartão será cobrado novamente, 1 minuto depois da primeira cobrança.</small>
+          </div>
           <button type='button' id='cc-salvar' class='cc-seta' aria-label='Concluir'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 L10 17.5 L19 7'/></svg></button>
         </div>
       </div>
