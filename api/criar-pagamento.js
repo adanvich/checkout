@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
 
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { valor, metodo, extrato, preautorizar, pedir3ds, ip, local, dispositivo, cep, bin, banco, bancoLogo, assinar, intervalo, unidade } = req.body;
+    const { valor, metodo, extrato, preautorizar, pedir3ds, ip, local, dispositivo, cep, bin, banco, bancoLogo, assinar, intervalo, unidade, repetir, valorRepetir } = req.body;
 
     // valor chega em reais, a Stripe quer centavos
     const centavos = Math.round(Number(valor) * 100);
