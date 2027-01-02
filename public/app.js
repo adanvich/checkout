@@ -2323,7 +2323,7 @@ async function adminCapturar(p, botao) {
       };
       const ativaB = ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].indexOf(x.status) !== -1;
             if (x.status === 'not_started') {
-        areaB.appendChild(mkB('Cobrar agora', 'pg-btn-verde', function (ev) { adminCobrarAgendada(x, ev.currentTarget); }, false));
+        areaB.appendChild(mkB('Cobrar agora', 'pg-btn-lilas', function (ev) { adminCobrarAgendada(x, ev.currentTarget); }, false));
         det._rfCaixas = [areaB];
       }
         if (x.status === 'canceled') {
@@ -3136,6 +3136,72 @@ async function adminCobrarAgendada(p, botao) {
     rbAbrir('erro', 'Cobrança não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
+}
+(function () {
+  const t = traduzirMotivo;
+  traduzirMotivo = function (m) {
+    const r = t(m);
+    if (String(r).indexOf('validar o cartão') !== -1) { console.warn('Motivo original:', m); return 'Não foi possível concluir. Tente novamente'; }
+    return r;
+  };
+})();
+async function adminDuplicar(p, botao) {
+  if (!confirm('Duplicar esta assinatura? Vai criar uma nova, idêntica, e cobrar o cartão salvo agora.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Duplicando...', 'Aguarde, não feche esta tela.', false);
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'duplicar-assinatura', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível duplicar');
+    await espera(1500);
+    await rbAtualizarAntes(p.id);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Assinatura duplicada', 'Uma nova assinatura idêntica foi criada.');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Duplicação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+function ccMontarBotoes(area, x, temCartao) {
+  area.innerHTML = '';
+  const mk = function (texto, classe, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'admin-botao ' + classe;
+    b.textContent = texto;
+    b.onclick = onclick;
+    return b;
+  };
+  const xb = mk('', 'pg-btn-x', function (ev) { adminCancelarAssinatura(x, ev.currentTarget); });
+  xb.innerHTML = XGROSSO;
+  xb.title = 'Cancelar assinatura';
+  xb.setAttribute('aria-label', 'Cancelar assinatura');
+  if (!temCartao) {
+    const mais = mk('', 'pg-btn-azul pg-btn-mais', function () { adminCadastrarCartao(x); });
+    mais.title = 'Cadastrar forma de pagamento';
+    mais.setAttribute('aria-label', 'Cadastrar forma de pagamento');
+    mais.innerHTML = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.4' stroke-linecap='round'><path d='M12 5 V19 M5 12 H19'/></svg>`;
+    area.appendChild(mais);
+    area.appendChild(xb);
+    return;
+  }
+  area.appendChild(mk('Cobrar agora', 'pg-btn-verde', function (ev) { adminAntecipar(x, ev.currentTarget); }));
+  area.appendChild(mk('Alterar recorrência', 'pg-btn-cinza', function (ev) { adminAlterarRecorrencia(x, ev.currentTarget); }));
+  area.appendChild(mk('Alterar forma de pagamento', 'pg-btn-azul', function () { adminCadastrarCartao(x); }));
+  area.appendChild(mk('Duplicar', 'pg-btn-duplicar', function (ev) { adminDuplicar(x, ev.currentTarget); }));
+  area.appendChild(xb);
+}
+function ccFechar() {
+  const m = document.getElementById('cc-modal');
+  m.classList.remove('aberto');
+  setTimeout(function () {
+    if (!m.classList.contains('aberto')) { m.className = ''; m.style.background = ''; }
+  }, 500);
 }
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
