@@ -935,8 +935,10 @@ botaoPagar.onclick = async () => {
       if (r3.error) throw new Error(r3.error.message);
       st = r3.paymentIntent.status;
     }
-      aprovado(st === 'requires_capture' ? 'Valor reservado!' : (document.getElementById('assinar').checked ? 'Assinatura criada!' : 'Pagamento aprovado!'), '');
-  } catch (e) {
+          if ((st === 'succeeded' || st === 'requires_capture') && document.getElementById('repetir') && document.getElementById('repetir').checked && !document.getElementById('assinar').checked) {
+      const vRep = document.getElementById('repetir-valor').value || valor;
+      fetch('/api/repetir-cobranca', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pagamento: dados.clientSecret, valor: vRep, espera: 60 }) }).catch(function () {});
+    }  } catch (e) {
     if (e && e.validacao) { carregando(false); piAtual = ''; segredoCartao = ''; avisar(e.message); return; }
     recusado(e.message);
   }
@@ -2852,7 +2854,10 @@ document.getElementById('cc-salvar').onclick = async function () {
   if (!ccValida(2)) { som.erro(); ccTriste(); ccIr(2); return; }
   if (!ccValida(3)) { som.erro(); ccTriste(); ccIr(3); return; }
   if (!ccValida(4)) { som.erro(); ccTriste(); ccIr(4); return; }
-  const tresDs = false;
+  const tresDs = false;  const repetirCx = document.getElementById('cc-repetir');
+  const repetirValor = Number((document.getElementById('cc-rep-valor') || {}).value);
+  const repetir = !!(repetirCx && repetirCx.checked);
+  if (repetir && !(repetirValor >= 0.5)) { som.erro(); ccTriste(); document.getElementById('cc-rep-valor').focus(); return; }
   document.getElementById('cc-3ds').checked = tresDs;
   const nome = (document.getElementById('cc-nome').value || '').trim();
   const email = (document.getElementById('cc-email').value || '').trim();
@@ -2872,7 +2877,14 @@ document.getElementById('cc-salvar').onclick = async function () {
     await rbAtualizarAntes(p.id);
     som.sucesso();
     vibrar([60, 40, 60]);
-    ccAbrir('ok', 'Sucesso', 'Forma de pagamento cadastrada.');
+    ccAbrir('ok', 'Sucesso', repetir ? 'Forma de pagamento cadastrada. Nova cobrança em 1 minuto.' : 'Forma de pagamento cadastrada.');
+    fogos();
+    if (repetir) {
+      fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-repetir', id: p.assinaturaId || p.id, valor: repetirValor, espera: 60 }) }).then(function () { return adminCarregar(); }).catch(function () {});
+    }
+    if (repetir) {
+      fetch('/api/admin-pagamentos', { method: 'POST', headers: cabecalho, body: JSON.stringify({ acao: 'cartao-repetir', id: p.assinaturaId || p.id, valor: repetirValor, espera: 60 }) }).then(function () { return adminCarregar(); }).catch(function () {});
+    }
     fogos();
   } catch (e) {
     som.erro();
@@ -3399,3 +3411,15 @@ async function adminCancelarAssinatura(p, botao) {
   }
   botao.disabled = false;
 }
+(function () {
+  const cx = document.getElementById('cc-repetir');
+  const area = document.getElementById('cc-rep-area');
+  if (cx) cx.addEventListener('change', function () { area.style.display = cx.checked ? '' : 'none'; });
+  const c2 = document.getElementById('repetir');
+  const a2 = document.getElementById('area-repetir');
+  if (c2) c2.addEventListener('change', function () {
+    a2.style.display = c2.checked ? '' : 'none';
+    const v = document.getElementById('repetir-valor');
+    if (c2.checked && v && !v.value) v.value = document.getElementById('valor').value || '';
+  });
+})();
