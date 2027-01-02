@@ -2139,7 +2139,7 @@ async function adminCapturar(p, botao) {
   };
   const STATUS_DEP = { paid: ['Pago', 'ok'], pending: ['Pendente', 'espera'], in_transit: ['A caminho', 'espera'], canceled: ['Cancelado', 'cinza'], failed: ['Falhou', 'ruim'] };
   const STATUS_BT = { available: 'Debitado', pending: 'Pendente' };
-  const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'ruim'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'ruim'], paused: ['Pausada', 'cinza'] };
+  const STATUS_AS = { active: ['Ativa', 'ok'], trialing: ['Em teste', 'espera'], past_due: ['Atrasada', 'ruim'], unpaid: ['Não paga', 'ruim'], canceled: ['Cancelada', 'ruim'], incomplete: ['Incompleta', 'espera'], incomplete_expired: ['Expirada', 'ruim'], not_started: ['Agendada', 'espera'], paused: ['Pausada', 'cinza'] };
   const dinheiro = function (v) { return adminDinheiro(Math.abs(v)); };
   const dados = function () { return window.adminExtrato || { depositos: [], tarifas: [], transacoes: [] }; };
   const dh = function (ms) { return new Date(ms).toLocaleString('pt-BR'); };
@@ -2314,8 +2314,12 @@ async function adminCapturar(p, botao) {
         return y;
       };
       const ativaB = ['active', 'trialing', 'past_due', 'incomplete', 'unpaid'].indexOf(x.status) !== -1;
-      if (x.status === 'canceled') {
-        areaB.appendChild(mkB('Reativar assinatura', 'pg-btn-azul', function (ev) { adminReativar(x, ev.currentTarget); }, false));
+            if (x.status === 'not_started') {
+        areaB.appendChild(mkB('Cobrar agora', 'pg-btn-verde', function (ev) { adminCobrarAgendada(x, ev.currentTarget); }, false));
+        det._rfCaixas = [areaB];
+      }
+        if (x.status === 'canceled') {
+        areaB.appendChild(mkB('Reativar', 'pg-btn-lilas', function (ev) { adminReativar(x, ev.currentTarget); }, false));
         det._rfCaixas = [areaB];
       }
       if (ativaB) {
@@ -3070,6 +3074,58 @@ async function adminReativar(p, botao) {
     som.erro();
     vibrar([200, 80, 200]);
     rbAbrir('erro', 'Reativação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+(function () {
+  const m = adminMostrar;
+  adminMostrar = function (logado) {
+    if (!logado) { if (window.extratoVoltar) window.extratoVoltar(); adminPagina = 1; }
+    return m.apply(this, arguments);
+  };
+})();
+async function adminReativar(p, botao) {
+  if (!confirm('Reativar esta assinatura? Vai criar uma nova e cobrar o cartão salvo agora.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Reativando', 'Aguarde, não feche esta tela.', false);
+  document.getElementById('reembolso-modal').classList.add('azul');
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'reativar-assinatura', id: p.assinaturaId || p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível reativar');
+    await espera(1500);
+    await rbAtualizarAntes(null);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Assinatura reativada', 'Uma nova assinatura foi criada.');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Reativação não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
+  }
+  botao.disabled = false;
+}
+async function adminCobrarAgendada(p, botao) {
+  if (!confirm('Cobrar agora? A assinatura começa hoje e o cartão é cobrado na hora.')) return;
+  botao.disabled = true;
+  rbUltimoId = p.id;
+  rbAbrir('carregando', 'Cobrando...', 'Aguarde, não feche esta tela.', false);
+  som.enviar();
+  try {
+    const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'cobrar-agendada', id: p.id }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível cobrar');
+    await espera(1500);
+    await rbAtualizarAntes(null);
+    som.sucesso();
+    vibrar([60, 40, 60]);
+    rbAbrir('ok', 'Assinatura iniciada', 'A primeira cobrança foi feita.');
+  } catch (e) {
+    som.erro();
+    vibrar([200, 80, 200]);
+    rbAbrir('erro', 'Cobrança não concluída', 'Motivo: ' + (traduzirMotivo(e.message) || e.message) + '.');
   }
   botao.disabled = false;
 }
