@@ -2748,7 +2748,7 @@ function adminCadastrarCartao(p) {
   ccReset();
   ccAbrir('form', 'Cadastrar cartão', 'Digite os dados do cartão do cliente.');
   if (!ccNum) {
-    ccStripe = Stripe(CHAVE_PUBLICAVEL);
+    ccStripe = Stripe(CHAVE_PUBLICAVEL, { locale: 'pt-BR' });
     const ccEl = ccStripe.elements();
     const est = { style: { base: { color: '#1f2d4a', fontSize: '16px', '::placeholder': { color: '#7b8aa8' } }, invalid: { color: '#e5484d' } } };
     ccNum = ccEl.create('cardNumber', Object.assign({ showIcon: true }, est));
@@ -2985,6 +2985,60 @@ function ccFoco(n) {
     e.stopPropagation();
     b.click();
   }, true);
+})();
+// ---------- Carinha fluida, triste até editar, motivo em português ----------
+var __ccTriste = false;
+function ccBoca(triste) {
+  const s = document.getElementById('cc-rosto');
+  if (!s) return;
+  const b = s.lastElementChild;
+  const d = triste ? 'M46 90 Q60 76 74 90' : 'M46 84 Q60 94 74 84';
+  b.style.transition = 'd .35s ease';
+  b.style.d = "path('" + d + "')";
+  b.setAttribute('d', d);
+}
+function ccRosto(modo, x, y) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos) return;
+  if (palp) palp.style.display = 'none';
+  olhos.style.display = '';
+  olhos.style.transition = 'transform .3s ease';
+  olhos.style.transformOrigin = '60px 50px';
+  olhos.style.transform = modo === 'fecha' ? 'scaleY(.1)' : 'scaleY(1)';
+  olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+  const cartao = document.getElementById('cc-num');
+  const dy = y != null ? y : (cartao && cartao.contains(document.activeElement) ? 7 : 2);
+  const dx = Math.max(-1, Math.min(1, x || 0)) * 7;
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+    n.setAttribute('r', '5');
+    n.style.transition = 'transform .3s ease';
+    n.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  });
+}
+function ccAlegre() { if (__ccTriste) { __ccTriste = false; ccBoca(false); } }
+function ccTriste() { __ccTriste = true; ccBoca(true); ccRosto('olhar', 0, 2); }
+(function () {
+  const abrir = ccAbrir;
+  ccAbrir = function (e, t, x) {
+    abrir(e, t, x);
+    if ((e || 'form') === 'form') { __ccTriste = false; ccRosto('olhar', 0, 2); }
+  };
+  const cad = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    cad(p);
+    if (!window.__ccLimpa) {
+      window.__ccLimpa = true;
+      [ccNum, ccExp, ccCvc].forEach(function (c) { c.on('change', ccAlegre); });
+      document.getElementById('cc-form').addEventListener('input', ccAlegre);
+    }
+  };
+  const tm = traduzirMotivo;
+  traduzirMotivo = function (t) {
+    const r = tm(t);
+    if (r === String(t || '') && /\b(the|your|card|is|was|not|please|error|invalid|declined|failed)\b/i.test(r)) return 'Não foi possível validar o cartão';
+    return r;
+  };
 })();
 async function adminExcluirCartao(p, botao) {
   if (!confirm('Excluir o cartão cadastrado desta assinatura?')) return;
