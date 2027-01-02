@@ -388,7 +388,14 @@ module.exports = async function (req, res) {
         const si = await stripe.setupIntents.retrieve(body.setupId);
         if (si.status !== 'succeeded') return res.status(400).json({ erro: 'O cartão não foi validado' });
         await stripe.subscriptions.update(body.id, { default_payment_method: si.payment_method });
-        await stripe.customers.update(si.customer, { invoice_settings: { default_payment_method: si.payment_method } });
+        onst pmNovo = await stripe.paymentMethods.retrieve(si.payment_method);
+        const bd = pmNovo.billing_details || {};
+        const dadosCliente = { invoice_settings: { default_payment_method: si.payment_method } };
+        if (bd.name) dadosCliente.name = bd.name;
+        if (bd.email) dadosCliente.email = bd.email;
+        if (bd.phone) dadosCliente.phone = bd.phone;
+        if (bd.address && (bd.address.postal_code || bd.address.line1 || bd.address.city || bd.address.state)) dadosCliente.address = bd.address;
+        await stripe.customers.update(si.customer, dadosCliente);
         return res.status(200).json({ status: 'ok', pmId: si.payment_method });
       }
       if (body.acao === 'cartao-excluir') {
@@ -430,6 +437,20 @@ module.exports = async function (req, res) {
         });
         const nova = await stripe.subscriptionSchedules.update(ag.id, { phases: fases, end_behavior: ag.end_behavior });
         return res.status(200).json({ status: nova.status, id: nova.id });
+      }
+            if (body.acao === 'duplicar-assinatura') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const origem = await stripe.subscriptions.retrieve(body.id);
+        const item = origem.items.data[0];
+        const pm = origem.default_payment_method ? (typeof origem.default_payment_method === 'string' ? origem.default_payment_method : origem.default_payment_method.id) : '';
+        if (!pm) return res.status(400).json({ erro: 'Não há forma de pagamento salva para duplicar' });
+        const copia = await stripe.subscriptions.create({
+          customer: typeof origem.customer === 'string' ? origem.customer : origem.customer.id,
+          items: [{ price: item.price.id, quantity: item.quantity || 1 }],
+          default_payment_method: pm,
+          metadata: Object.assign({}, origem.metadata || {}, { duplicada_de: origem.id })
+        });
+        return res.status(200).json({ status: copia.status, id: copia.id });
       }
       if (body.acao === 'cancelar-assinatura') {
         if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
