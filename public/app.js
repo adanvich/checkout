@@ -2163,7 +2163,7 @@ async function adminCapturar(p, botao) {
         if (g.classList.contains('flt-ext')) return;
         if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.padding = '0'; g.style.borderWidth = '0'; g.style.opacity = '0'; return; }
         setTimeout(function () { window.__fltCol = true; }, 0);
-        g.style.transition = 'opacity .3s ease, max-height .35s ease .3s, margin .35s ease .3s, padding .35s ease .3s, border-width .35s ease .3s';
+        g.style.transition = 'opacity .25s ease, max-height .3s ease, margin .3s ease, padding .3s ease, border-width .3s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
@@ -2172,7 +2172,7 @@ async function adminCapturar(p, botao) {
         g.style.margin = '0';
         g.style.padding = '0';
         g.style.borderWidth = '0';
-        setTimeout(function () { g.style.display = 'none'; }, 680);
+        setTimeout(function () { g.style.display = 'none'; }, 320);
       });
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
@@ -3596,4 +3596,91 @@ ccRosto = function (modo, x, y) {
       desc.set.call(el, d ? fmt(Number(d)) : '');
     });
   });
+})();
+(function () {
+  const a = document.getElementById('seu-ip');
+  const l = document.getElementById('seu-local');
+  if (!a || !l) return;
+  if (a.textContent.trim()) return;
+  a.classList.add('oculto-ip');
+  l.classList.add('oculto-ip');
+  let feito = false;
+  function mostrar() {
+    if (feito) return;
+    feito = true;
+    obs.disconnect();
+    a.classList.remove('oculto-ip');
+    l.classList.remove('oculto-ip');
+  }
+  const obs = new MutationObserver(function () {
+    if (a.textContent.trim()) setTimeout(mostrar, 250);
+  });
+  obs.observe(a, { childList: true, characterData: true, subtree: true });
+  setTimeout(mostrar, 6000);
+})();
+(function () {
+  const base = ccRosto;
+  let valorFoco = false;
+  ccRosto = function (modo, x, y) {
+    if (modo === 'olhar') {
+      if (valorFoco) y = 7;
+      else if (ccPasso === 1 || ccPasso === 2) y = Math.max(y == null ? 0 : y, 6);
+    }
+    return base(modo, x, y);
+  };
+  const v = document.getElementById('cc-rep-valor');
+  if (v && !v.__olho) {
+    v.__olho = true;
+    v.addEventListener('focus', function () { valorFoco = true; ccRosto('olhar', 0, 7); });
+    v.addEventListener('blur', function () { valorFoco = false; ccRosto('olhar', 0, 2); });
+  }
+})();
+(function () {
+  const ids = ['linha-cartao', 'area-cartao', 'area-pagador', 'area-extrato', 'area-bin', 'area-cep'];
+  let atual = 'pix';
+  function fim(el, mostrar) {
+    el.style.transition = '';
+    el.style.maxHeight = '';
+    el.style.overflow = '';
+    el.style.opacity = '';
+    el.style.display = mostrar ? 'block' : 'none';
+  }
+  function anima(el, mostrar) {
+    clearTimeout(el.__t);
+    el.style.overflow = 'hidden';
+    if (mostrar) {
+      el.style.display = 'block';
+      const alvo = el.scrollHeight;
+      el.style.transition = 'none';
+      el.style.maxHeight = '0px';
+      el.style.opacity = '0';
+      void el.offsetHeight;
+      el.style.transition = 'opacity .3s ease, max-height .3s ease';
+      el.style.maxHeight = alvo + 'px';
+      el.style.opacity = '1';
+    } else {
+      el.style.transition = 'none';
+      el.style.maxHeight = el.offsetHeight + 'px';
+      void el.offsetHeight;
+      el.style.transition = 'opacity .25s ease, max-height .3s ease';
+      el.style.maxHeight = '0px';
+      el.style.opacity = '0';
+    }
+    el.__t = setTimeout(function () { fim(el, mostrar); }, 330);
+  }
+  escolher = function (m) {
+    const mudou = m !== atual;
+    metodo = m;
+    btnPix.classList.toggle('ativo', m === 'pix');
+    btnCard.classList.toggle('ativo', m === 'card');
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (mudou) anima(el, m === 'card');
+      else el.style.display = m === 'card' ? 'block' : 'none';
+    });
+    atual = m;
+    botaoPagar.textContent = textoBotao(m);
+    msg.textContent = '';
+  };
 })();
