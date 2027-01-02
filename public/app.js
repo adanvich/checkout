@@ -975,7 +975,7 @@ function adminRotulo() {
 function adminMostrar(logado) {
   document.getElementById('admin-login-area').style.display = logado ? 'none' : 'block';
   document.getElementById('admin-painel').style.display = logado ? 'block' : 'none';
-  document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login de administrador';
+  document.getElementById('admin-titulo').textContent = logado ? 'Pagamentos' : 'Login';
   document.getElementById('admin-acoes').style.display = logado ? 'flex' : 'none';
   document.getElementById('admin-caixa').classList.toggle('logado', logado);
   if (!logado) adminContaDesenhar(null); else if (adminContaPend) adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
@@ -2157,7 +2157,7 @@ async function adminCapturar(p, botao) {
         if (g.classList.contains('flt-ext')) return;
         if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.opacity = '0'; return; }
         setTimeout(function () { window.__fltCol = true; }, 0);
-        g.style.transition = 'opacity 0s, max-height .35s ease, margin .35s ease';
+        g.style.transition = 'opacity .3s ease, max-height .35s ease, margin .35s ease';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
@@ -2772,7 +2772,7 @@ function ccAbrir(estado, titulo, texto) {
     if (n.id === 'cc-fechar') return;
     n.style.display = estado === 'form' ? '' : 'none';
   });
-  document.getElementById('cc-fechar').textContent = estado === 'form' ? 'Cancelar' : (estado === 'erro' ? 'Corrigir' : 'Fechar');
+  document.getElementById('cc-fechar').textContent = estado === 'form' ? 'Voltar' : (estado === 'erro' ? 'Corrigir' : 'Fechar');
   if (estado === 'form') ccRosto('olhar', -1);
   if (estado === 'ok') document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) { n.style.transform = 'translate(0,0)'; });
 }
@@ -2790,9 +2790,9 @@ function adminCadastrarCartao(p) {
     ccStripe = Stripe(CHAVE_PUBLICAVEL, { locale: 'pt-BR' });
     const ccEl = ccStripe.elements();
     const est = { style: { base: { color: '#1f2d4a', fontSize: '16px', '::placeholder': { color: '#7b8aa8' } }, invalid: { color: '#e5484d' } } };
-    ccNum = ccEl.create('cardNumber', Object.assign({ showIcon: true }, est));
-    ccExp = ccEl.create('cardExpiry', est);
-    ccCvc = ccEl.create('cardCvc', est);
+    ccNum = ccEl.create('cardNumber', Object.assign({ showIcon: true, placeholder: 'Número do cartão' }, est));
+    ccExp = ccEl.create('cardExpiry', Object.assign({ placeholder: 'Validade' }, est));
+    ccCvc = ccEl.create('cardCvc', Object.assign({ placeholder: 'CVV' }, est));
     ccNum.on('change', function (e) { ccPronto.n = !!e.complete; if (e.empty) ccCont = 0; else ccCont = Math.min(ccCont + 1, 16); ccRosto('olhar', -1 + ccCont / 8); });
     ccExp.on('change', function (e) { ccPronto.e = !!e.complete; if (e.empty) ccContE = 0; else ccContE = Math.min(ccContE + 1, 5); ccRosto('olhar', -1 + ccContE * 0.4); });
     ccCvc.on('change', function (e) { ccPronto.c = !!e.complete; });
@@ -3108,6 +3108,49 @@ ccRosto = function (modo, x, y) {
     n.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
   });
 };
+ccRosto = function (modo, x, y) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos) return;
+  const fecha = modo === 'fecha';
+  olhos.style.display = '';
+  olhos.style.transform = 'none';
+  olhos.style.transition = 'opacity .25s ease';
+  olhos.style.opacity = fecha ? '0' : '1';
+  if (palp) {
+    palp.style.display = '';
+    palp.style.transition = 'opacity .25s ease';
+    palp.style.opacity = fecha ? '1' : '0';
+  }
+  olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+  const f = document.getElementById('cc-form');
+  let dy = y != null ? y : (f && f.contains(document.activeElement) ? 4 : 1);
+  let dx = Math.max(-1, Math.min(1, x || 0)) * 9;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  if (len > 8.5) { dx = dx * 8.5 / len; dy = dy * 8.5 / len; }
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+    n.setAttribute('r', '4.5');
+    n.style.transition = 'transform .3s ease';
+    n.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  });
+};
+(function () {
+  const cad = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    cad(p);
+    if (ccExp && !window.__ccOlho2) {
+      window.__ccOlho2 = true;
+      ccNum.on('change', function (e) { if (e.error) ccTriste(); else ccAlegre(); });
+      ccExp.on('focus', function () { ccRosto('olhar', -0.3, 5); });
+      ccExp.on('change', function (e) {
+        ccRosto('olhar', -0.6 + ccContE * 0.25, 5);
+        if (e.error) ccTriste(); else ccAlegre();
+      });
+      ccCvc.on('focus', function () { ccRosto('fecha'); });
+      ccCvc.on('blur', function () { ccRosto('olhar', 0.8, 5); });
+    }
+  };
+})();
 function ccTriste() { __ccTriste = true; ccBoca(true); ccRosto('olhar', 0, 2); }
 (function () {
   const abrir = ccAbrir;
