@@ -446,6 +446,13 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .cc-volta:active { background: #fff; color: var(--azul); }
 #cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
 #cc-fechar { margin-top: 24px; }
+#cc-modal { --azul: #820ad1; }
+[data-tema='escuro'] #cc-modal { --azul: #4a1a7a; }
+#cc-olhos circle:not(.pupila) { stroke: #820ad1; fill: #f3e6fc; }
+[data-tema='escuro'] #cc-olhos circle:not(.pupila) { stroke: #4a1a7a; }
+.cc-input, .cc-campo { background: #f0e1fb !important; }
+.cc-input:focus, .cc-campo.StripeElement--focus { background: #f9f2fe !important; border-color: #fff !important; }
+body { background: var(--azul); }
 #cc-salvar.cc-seta { display: flex; align-items: center; justify-content: center; }
 #cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
 .pg-btn-x { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; }
