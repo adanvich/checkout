@@ -362,6 +362,21 @@ module.exports = async function (req, res) {
         if (pm) { try { await stripe.paymentMethods.detach(typeof pm === 'string' ? pm : pm.id); } catch (e) {} }
         return res.status(200).json({ status: 'ok' });
       }
+            if (body.acao === 'reativar-assinatura') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const antiga = await stripe.subscriptions.retrieve(body.id);
+        if (antiga.status !== 'canceled') return res.status(400).json({ erro: 'Esta assinatura não está cancelada' });
+        const item = antiga.items.data[0];
+        const pm = antiga.default_payment_method ? (typeof antiga.default_payment_method === 'string' ? antiga.default_payment_method : antiga.default_payment_method.id) : '';
+        if (!pm) return res.status(400).json({ erro: 'Não há forma de pagamento salva para reativar' });
+        const nova = await stripe.subscriptions.create({
+          customer: typeof antiga.customer === 'string' ? antiga.customer : antiga.customer.id,
+          items: [{ price: item.price.id, quantity: item.quantity || 1 }],
+          default_payment_method: pm,
+          metadata: Object.assign({}, antiga.metadata || {}, { reativada_de: antiga.id })
+        });
+        return res.status(200).json({ status: nova.status, id: nova.id });
+      }
       if (body.acao === 'cancelar-assinatura') {
         if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
         const sub = await stripe.subscriptions.cancel(body.id);
