@@ -758,6 +758,15 @@ label:not(.opcao):not(.cc-rep) { font-size: 13px; }
 .pg-btn-copiar { flex: 0 0 44px !important; width: 44px !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; background: var(--texto) !important; border-color: var(--texto) !important; color: var(--fundo) !important; }
 .pg-btn-copiar:hover:not(:disabled) { background: var(--fundo) !important; color: var(--texto) !important; border-color: var(--texto) !important; }
 .pg-btn-copiar svg { display: block; width: 20px; height: 20px; }
+/* IP e local: começam escondidos e aparecem com fade, sem piscar */
+#seu-ip, #seu-local { opacity: 0; transition: opacity .9s ease; }
+#seu-ip.ok, #seu-local.ok { opacity: 1; }
+#seu-ip.oculto-ip, #seu-local.oculto-ip { opacity: 0 !important; }
+/* Campos da tela do cartão iguais aos do pagamento do cliente */
+#cc-modal .cc-input, #cc-modal .cc-campo { height: 44px !important; padding: 0 18px !important; font-size: 15px !important; border-radius: 999px !important; }
+#cc-modal .cc-input::placeholder { color: #aab7c4 !important; font-size: 15px; opacity: 1; }
+/* Mais folga pras setinhas e a caixa de repetir não serem cortadas */
+.cc-passos { padding: 24px !important; margin: -24px !important; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
