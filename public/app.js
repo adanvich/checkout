@@ -3568,3 +3568,62 @@ ccRosto = function (modo, x, y) {
     irOrig(n);
   };
 })();
+(function () {
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function fmt(c) {
+    const s = (c / 100).toFixed(2).split('.');
+    s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return s[0] + ',' + s[1];
+  }
+  function ligar(id) {
+    const el = document.getElementById(id);
+    if (!el || el.__moeda) return;
+    el.__moeda = true;
+    el.type = 'text';
+    el.setAttribute('inputmode', 'numeric');
+    el.setAttribute('autocomplete', 'off');
+    Object.defineProperty(el, 'value', {
+      get: function () {
+        const d = desc.get.call(el).replace(/\D/g, '');
+        if (!d || Number(d) === 0) return '';
+        return (Number(d) / 100).toFixed(2);
+      },
+      set: function (v) {
+        const n = parseFloat(v);
+        desc.set.call(el, v === '' || isNaN(n) ? '' : fmt(Math.round(n * 100)));
+      }
+    });
+    el.addEventListener('input', function () {
+      let d = desc.get.call(el).replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+      desc.set.call(el, d ? fmt(Number(d)) : '');
+      try { el.setSelectionRange(el.value.length + 10, el.value.length + 10); } catch (e) {}
+      (function () {
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function fmt(c) {
+    const s = String(c).padStart(3, '0');
+    const r = s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return r + ',' + s.slice(-2);
+  }
+  ['valor', 'repetir-valor', 'sq-valor', 'cc-rep-valor'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el || el.__mascara) return;
+    el.__mascara = true;
+    el.type = 'text';
+    el.setAttribute('inputmode', 'numeric');
+    Object.defineProperty(el, 'value', {
+      get: function () {
+        const d = desc.get.call(el).replace(/\D/g, '');
+        return d && Number(d) > 0 ? (Number(d) / 100).toFixed(2) : '';
+      },
+      set: function (v) {
+        const n = parseFloat(v);
+        desc.set.call(el, v === '' || isNaN(n) ? '' : fmt(Math.round(n * 100)));
+      }
+    });
+    el.addEventListener('input', function () {
+      let d = desc.get.call(el).replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+      desc.set.call(el, d ? fmt(Number(d)) : '');
+    });
+  });
+})();
+      
