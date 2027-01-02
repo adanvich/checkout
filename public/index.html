@@ -434,6 +434,18 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-modal.erro #cc-fechar:hover { color: var(--vermelho); }
 [data-tema='escuro'] { --azul: #1a4b8c; }
 [data-tema='escuro'] .pg-logo:not(:has(img)) { background: var(--fundo); }
+#cc-modal.form #cc-titulo { display: none; }
+#cc-icone { width: 90px; height: 90px; margin: 0 auto 30px; }
+#cc-icone svg, #cc-icone .roda { width: 90px; height: 90px; }
+.cc-campo { display: flex; align-items: center; padding: 0 16px; }
+.cc-campo > * { width: 100%; }
+.cc-input { line-height: 48px; }
+.cc-seta, .cc-seta:hover { background: var(--azul); color: #fff; border: 2px solid #fff; }
+.cc-seta:active { background: #fff; color: var(--azul); }
+.cc-volta:hover { background: var(--azul); color: #fff; border-color: #fff; }
+.cc-volta:active { background: #fff; color: var(--azul); }
+#cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
+#cc-fechar { margin-top: 24px; }
 #cc-salvar.cc-seta { display: flex; align-items: center; justify-content: center; }
 #cc-salvar.cc-seta:hover { background: var(--azul); color: #fff; border-color: #fff; }
 .pg-btn-x { display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; }
