@@ -3334,7 +3334,8 @@ dup.title = 'Duplicar assinatura';
 dup.setAttribute('aria-label', 'Duplicar assinatura');
 dup.innerHTML = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='9' width='11' height='11' rx='2'/><path d='M5 15V6a2 2 0 0 1 2-2h9'/></svg>";
 area.appendChild(dup);
-  area.appendChild(xb);
+area.appendChild(xb);
+}
 function ccFechar() {
   const m = document.getElementById('cc-modal');
   m.classList.remove('aberto');
