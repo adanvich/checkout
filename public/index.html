@@ -464,6 +464,11 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-modal #cc-olhos circle:not(.pupila) { fill: #fff !important; }
 #cc-modal .cc-passo[data-p='1'] .cc-rot { display: none; }
 #cc-modal #cc-fechar { margin-top: 20px !important; }
+#cc-modal .cc-rot { display: none !important; }
+#cc-modal.form #cc-fechar { position: static !important; width: 100% !important; height: 46px !important; margin: 20px 0 0 !important; font-size: 16px !important; border: 2px solid #fff !important; }
+#cc-modal.form #cc-fechar::before { content: none !important; }
+#cc-modal.form { align-items: flex-start !important; }
+#cc-modal.form .cc-conteudo { margin: 0 auto !important; padding-top: 6vh; }
 .pg-botoes .admin-botao.pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: #820ad1 !important; border-color: #820ad1 !important; }
 #cc-modal.form #cc-fechar { position: absolute; top: 16px; left: 16px; width: 44px !important; height: 44px !important; margin: 0 !important; font-size: 0 !important; display: flex; align-items: center; justify-content: center; }
 #cc-modal.form #cc-fechar::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6 L18 18 M18 6 L6 18'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6 L18 18 M18 6 L6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -862,7 +867,7 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
 <div id='admin-modal'>
   <div class='admin-caixa' id='admin-caixa'>
     <div class='admin-topo'>
-      <h1 id='admin-titulo'>Login de administrador</h1>
+      <h1 id='admin-titulo'>Login</h1>
       <span id='admin-conta'></span>
       <div class='admin-acoes' id='admin-acoes'>
         <button type='button' class='admin-botao claro' id='admin-sacar'>Sacar</button>
@@ -926,17 +931,17 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
         </div>
         <div class='cc-passo' data-p='3'>
           <label class='cc-rot' for='cc-nome'>Nome do titular do cartão</label>
-          <input id='cc-nome' class='cc-input' type='text' placeholder='Nome completo' autocomplete='off'>
+          <input id='cc-nome' class='cc-input' type='text' placeholder='Nome do titular do cartão' autocomplete='off'>
           <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
         </div>
         <div class='cc-passo' data-p='4'>
           <label class='cc-rot' for='cc-email'>E-mail do titular do cartão</label>
-          <input id='cc-email' class='cc-input' type='text' inputmode='email' placeholder='nome@exemplo.com' autocomplete='off'>
+          <input id='cc-email' class='cc-input' type='text' inputmode='email' placeholder='E-mail do titular do cartão' autocomplete='off'>
           <button type='button' class='cc-seta' aria-label='Avançar'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12 H19 M13 6 L19 12 L13 18'/></svg></button>
         </div>
         <div class='cc-passo' data-p='5'>
           <label class='cc-rot' for='cc-cep'>CEP do titular (opcional)</label>
-          <input id='cc-cep' class='cc-input' type='text' inputmode='numeric' maxlength='9' placeholder='00000-000' autocomplete='off'>
+          <input id='cc-cep' class='cc-input' type='text' inputmode='numeric' maxlength='9' placeholder='CEP do titular (opcional)' autocomplete='off'>
           <button type='button' id='cc-salvar' class='cc-seta' aria-label='Concluir'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5 L10 17.5 L19 7'/></svg></button>
         </div>
       </div>
