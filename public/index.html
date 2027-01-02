@@ -464,6 +464,9 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-modal #cc-olhos circle:not(.pupila) { fill: #fff !important; }
 #cc-modal .cc-passo[data-p='1'] .cc-rot { display: none; }
 #cc-modal #cc-fechar { margin-top: 20px !important; }
+.pg-botoes .admin-botao.pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: #820ad1 !important; border-color: #820ad1 !important; }
+#cc-modal.form #cc-fechar { position: absolute; top: 16px; left: 16px; width: 44px !important; height: 44px !important; margin: 0 !important; font-size: 0 !important; display: flex; align-items: center; justify-content: center; }
+#cc-modal.form #cc-fechar::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6 L18 18 M18 6 L6 18'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 6 L18 18 M18 6 L6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
 #cc-modal { --azul: #820ad1; }
 [data-tema='escuro'] #cc-modal { --azul: #4a1a7a; }
 #cc-olhos circle:not(.pupila) { stroke: #820ad1; fill: #f3e6fc; }
