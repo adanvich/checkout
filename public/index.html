@@ -378,6 +378,16 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-salvar:active { transform: scale(.96); }
 #cc-fechar { display: block; width: 100%; height: 46px; font-size: 16px; font-weight: bold; color: #fff; background: transparent; border: 2px solid rgba(255,255,255,.6); border-radius: 999px; cursor: pointer; }
 .pg-btn-azul { background: var(--azul) !important; border-color: var(--azul) !important; color: #fff !important; }
+.pg-botoes .admin-botao { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+.pg-botoes .admin-botao.pg-btn-verde:hover:not(:disabled) { background: #fff !important; color: var(--verde) !important; border-color: var(--verde) !important; }
+.pg-botoes .admin-botao.pg-btn-vermelho:hover:not(:disabled) { background: #fff !important; color: var(--vermelho) !important; border-color: var(--vermelho) !important; }
+.pg-botoes .admin-botao.pg-btn-azul:hover:not(:disabled) { background: #fff !important; color: var(--azul) !important; border-color: var(--azul) !important; }
+.pg-lixeira { margin-left: 0 !important; }
+#cc-modal { transition: opacity .45s ease, background .45s ease; }
+#cc-olhos circle:not(.pupila) { stroke: var(--azul); fill: #fff; }
+#cc-rosto .pupila { fill: var(--azul); }
+#cc-palpebras { stroke: var(--azul); }
+#cc-rosto > path { stroke: var(--azul); }
 .pg-btn-lilas { background: #820ad1 !important; border-color: #820ad1 !important; color: #fff !important; }
 .pg-btn-lilas:hover:not(:disabled) { background: #fff !important; color: #820ad1 !important; border-color: #820ad1 !important; }
 #reembolso-modal.carregando.azul { background: var(--azul); }
@@ -698,7 +708,8 @@ body, html, button, input, textarea { font-family: 'Poppins', system-ui, -apple-
 @keyframes painelSuave2 { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 .caixa.entrando { animation: painelSuave2 .7s ease both; }
 [data-tema=escuro] .flt-chip:not(.ativo) img.flt-visa { filter: brightness(0) invert(1); }
-html, body { background: var(--azul) !important; }
+html, body { background: #1f6feb !important; }
+[data-tema='escuro'], [data-tema='escuro'] body { background: #1a4b8c !important; }
 @keyframes fadeExtrato { from { opacity: 0; transform: scale(.995); } to { opacity: 1; transform: none; } }
 #area-extrato { animation: fadeExtrato .45s ease both; }
 body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resultado.mostrar, #reembolso-modal.aberto) #tema { display: none !important; }
