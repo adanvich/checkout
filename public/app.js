@@ -2390,6 +2390,29 @@ async function adminCapturar(p, botao) {
     }
   };
 })();
+(function () {
+  document.getElementById('admin-filtros').addEventListener('click', function (e) {
+    const chip = e.target.closest('.flt-ext .flt-chip');
+    if (!chip || window.__fadeChip || chip.classList.contains('ativo')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    window.__fadeChip = true;
+    const lista = document.getElementById('admin-lista');
+    const pag = document.getElementById('admin-paginas');
+    lista.style.transition = 'opacity .25s ease';
+    pag.style.transition = 'opacity .25s ease';
+    lista.style.opacity = '0';
+    pag.style.opacity = '0';
+    setTimeout(function () {
+      lista.style.transition = 'none';
+      pag.style.transition = 'none';
+      lista.style.opacity = '';
+      pag.style.opacity = '';
+      chip.click();
+      window.__fadeChip = false;
+    }, 260);
+  }, true);
+})();
 // Não deixa a tela subir ao trocar de página ou filtro
 (function () {
   const original = adminDesenharLista;
@@ -3064,6 +3087,27 @@ ccRosto = function (modo, x, y) {
     }
   };
 })();
+ccRosto = function (modo, x, y) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos) return;
+  if (palp) palp.style.display = 'none';
+  olhos.style.display = '';
+  olhos.style.transition = 'transform .3s ease';
+  olhos.style.transformOrigin = '60px 50px';
+  olhos.style.transform = modo === 'fecha' ? 'scaleY(.1)' : 'scaleY(1)';
+  olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+  const cartao = document.getElementById('cc-num');
+  let dy = y != null ? y : (cartao && cartao.contains(document.activeElement) ? 4 : 1);
+  let dx = Math.max(-1, Math.min(1, x || 0)) * 9;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  if (len > 8.5) { dx = dx * 8.5 / len; dy = dy * 8.5 / len; }
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+    n.setAttribute('r', '4.5');
+    n.style.transition = 'transform .3s ease';
+    n.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  });
+};
 function ccTriste() { __ccTriste = true; ccBoca(true); ccRosto('olhar', 0, 2); }
 (function () {
   const abrir = ccAbrir;
