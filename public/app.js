@@ -3033,6 +3033,37 @@ function ccRosto(modo, x, y) {
   });
 }
 function ccAlegre() { if (__ccTriste) { __ccTriste = false; ccBoca(false); } }
+ccRosto = function (modo, x, y) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos) return;
+  if (palp) palp.style.display = 'none';
+  olhos.style.display = '';
+  olhos.style.transition = 'transform .3s ease';
+  olhos.style.transformOrigin = '60px 50px';
+  olhos.style.transform = modo === 'fecha' ? 'scaleY(.1)' : 'scaleY(1)';
+  const cartao = document.getElementById('cc-num');
+  const dy = y != null ? y : (cartao && cartao.contains(document.activeElement) ? 7 : 2);
+  const dx = Math.max(-1, Math.min(1, x || 0)) * 10;
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+    n.style.transition = 'transform .3s ease';
+    n.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  });
+};
+(function () {
+  const cad = adminCadastrarCartao;
+  adminCadastrarCartao = function (p) {
+    cad(p);
+    if (ccNum && !window.__ccOlhoLigado) {
+      window.__ccOlhoLigado = true;
+      ccNum.on('change', function (e) {
+        if (e.empty) ccCont = 0;
+        else if (e.complete) ccCont = 16;
+        ccRosto('olhar', -1 + ccCont / 8);
+      });
+    }
+  };
+})();
 function ccTriste() { __ccTriste = true; ccBoca(true); ccRosto('olhar', 0, 2); }
 (function () {
   const abrir = ccAbrir;
@@ -3243,6 +3274,16 @@ async function adminCobrarAssinatura(p, botao) {
   botao.disabled = false;
 }
 // Cancelar assinatura incompleta
+window.__cancelados = window.__cancelados || {};
+(function () {
+  const carregar = adminCarregar;
+  adminCarregar = async function () {
+    const r = await carregar.apply(this, arguments);
+    const ex = window.adminExtrato;
+    if (ex && ex.assinaturas) ex.assinaturas.forEach(function (a) { if (window.__cancelados[a.id]) a.status = 'canceled'; });
+    return r;
+  };
+})();
 async function adminCancelarAssinatura(p, botao) {
   if (!confirm('Cancelar esta assinatura? Isso é definitivo.')) return;
   botao.disabled = true;
@@ -3254,11 +3295,12 @@ async function adminCancelarAssinatura(p, botao) {
     const r = await fetch('/api/admin-pagamentos', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken }, body: JSON.stringify({ acao: 'cancelar-assinatura', id: p.assinaturaId || p.id }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível cancelar');
+    window.__cancelados[p.assinaturaId || p.id] = true;
     await espera(1500);
     await rbAtualizarAntes(p.id);
     som.sucesso();
     vibrar([60, 40, 60]);
-    rbAbrir('ok', 'Assinatura cancelada', 'A assinatura foi cancelada.');
+    rbAbrir('ok', 'Assinatura cancelada', '');
   } catch (e) {
     som.erro();
     vibrar([200, 80, 200]);
