@@ -1057,7 +1057,6 @@ document.getElementById('admin-entrar').onclick = async function () {
     const r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: senha }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível entrar');
-    await espera(500);
     adminToken = d.token;
     try { localStorage.setItem('adminToken', adminToken); } catch (e) {}
     await adminCarregar();
@@ -1185,7 +1184,16 @@ async function adminCarregar() {
     adminContaPend = [d.conta ? d.conta.estado : null, d.conta ? d.conta.erro : '']; if (document.getElementById('admin-painel').style.display === 'block') adminContaDesenhar(adminContaPend[0], adminContaPend[1]);
     adminPagina = 1;
     window.cacheIp = window.cacheIp || {};
-    const ipsUnicos = Array.from(new Set(adminItens.map(function (p) { return p.ip; }).filter(Boolean)));
+    const ipsTodos = Array.from(new Set(adminItens.map(function (p) { return p.ip; }).filter(Boolean)));
+    const ipsUnicos = [];
+    setTimeout(function () {
+      Promise.all(ipsTodos.filter(function (ip) { return !window.cacheIp[ip]; }).map(function (ip) {
+        return fetch('/api/ip?ip=' + encodeURIComponent(ip)).then(function (r) { return r.json(); }).then(function (x) { window.cacheIp[ip] = x; }).catch(function () {});
+      })).then(function () {
+        const dm = document.getElementById('detalhe-modal');
+        if (ipsTodos.length && !(dm && dm.classList.contains('aberto'))) adminDesenharLista();
+      });
+    }, 0);
     await Promise.all(ipsUnicos.map(function (ip) {
       if (window.cacheIp[ip]) return null;
       return fetch('/api/ip?ip=' + encodeURIComponent(ip))
@@ -2157,14 +2165,14 @@ async function adminCapturar(p, botao) {
         if (g.classList.contains('flt-ext')) return;
         if (window.__fltCol) { g.style.display = 'none'; g.style.maxHeight = '0px'; g.style.margin = '0'; g.style.opacity = '0'; return; }
         setTimeout(function () { window.__fltCol = true; }, 0);
-        g.style.transition = 'opacity .3s ease, max-height .35s ease, margin .35s ease';
+        g.style.transition = 'opacity .3s ease, max-height .35s ease .3s, margin .35s ease .3s';
         g.style.overflow = 'hidden';
         g.style.maxHeight = g.offsetHeight + 'px';
         void g.offsetHeight;
         g.style.opacity = '0';
         g.style.maxHeight = '0px';
         g.style.margin = '0';
-                setTimeout(function () { g.style.display = 'none'; }, 360);
+        setTimeout(function () { g.style.display = 'none'; }, 680);
       });
     } else {
       Array.prototype.forEach.call(box.children, function (g) {
