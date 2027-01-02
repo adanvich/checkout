@@ -398,6 +398,28 @@ module.exports = async function (req, res) {
         await stripe.customers.update(si.customer, dadosCliente);
         return res.status(200).json({ status: 'ok', pmId: si.payment_method });
       }
+            if (body.acao === 'cartao-repetir') {
+        if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
+        const centavosR = Math.round(Number(body.valor) * 100);
+        if (!centavosR || centavosR < 50) return res.status(400).json({ erro: 'Valor mínimo é R$ 0,50' });
+        const espera = Math.min(Math.max(Number(body.espera) || 60, 5), 60);
+        const subR = await stripe.subscriptions.retrieve(body.id, { expand: ['default_payment_method', 'customer'] });
+        const cliR = (subR.customer && typeof subR.customer === 'object') ? subR.customer : {};
+        const pmR = (subR.default_payment_method && subR.default_payment_method.id) || (cliR.invoice_settings && cliR.invoice_settings.default_payment_method);
+        if (!pmR) return res.status(400).json({ erro: 'Não há cartão cadastrado' });
+        await new Promise(function (ok) { setTimeout(ok, espera * 1000); });
+        const piR = await stripe.paymentIntents.create({
+          amount: centavosR,
+          currency: 'brl',
+          customer: cliR.id || subR.customer,
+          payment_method: pmR,
+          payment_method_types: ['card'],
+          off_session: true,
+          confirm: true,
+          metadata: { repeticao_de_assinatura: subR.id }
+        });
+        return res.status(200).json({ status: piR.status, id: piR.id });
+      }
       if (body.acao === 'cartao-excluir') {
         if (!body.id) return res.status(400).json({ erro: 'Falta o id da assinatura' });
         const sub = await stripe.subscriptions.retrieve(body.id);
@@ -468,3 +490,4 @@ module.exports = async function (req, res) {
     res.status(500).json({ erro: e.message });
   }
 };
+module.exports.config = { maxDuration: 70 };
