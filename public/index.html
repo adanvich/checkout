@@ -383,7 +383,7 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .pg-botoes .admin-botao.pg-btn-vermelho:hover:not(:disabled) { background: #fff !important; color: var(--vermelho) !important; border-color: var(--vermelho) !important; }
 .pg-botoes .admin-botao.pg-btn-azul:hover:not(:disabled) { background: #fff !important; color: var(--azul) !important; border-color: var(--azul) !important; }
 .pg-lixeira { margin-left: 0 !important; }
-#cc-modal { transition: opacity .45s ease, background .45s ease; }
+#cc-modal { transition: opacity .45s ease; }
 #cc-olhos circle:not(.pupila) { stroke: var(--azul); fill: #fff; }
 #cc-rosto .pupila { fill: var(--azul); }
 #cc-palpebras { stroke: var(--azul); }
@@ -406,7 +406,7 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 .cc-input { height: 48px; padding: 0 16px; font-family: inherit; }
 .cc-input, .cc-campo { background: #dce9ff !important; border: 2px solid transparent !important; border-radius: 14px !important; }
 .cc-input:focus, .cc-campo.StripeElement--focus { background: #eef5ff !important; border-color: #fff !important; }
-#cc-modal { overflow-y: auto; align-items: flex-start; -webkit-overflow-scrolling: touch; }
+#cc-modal { overflow-y: auto; align-items: center; -webkit-overflow-scrolling: touch; }
 .cc-conteudo { margin: auto; padding: 8px 0; }
 #cc-icone { width: 60px; height: 60px; margin-bottom: 14px; }
 #cc-icone svg, #cc-icone .roda { width: 60px; height: 60px; }
@@ -469,8 +469,8 @@ body:has(.camada.erro, #reembolso-modal.erro) #tema:hover { color: var(--vermelh
 #cc-modal.form #cc-fechar::before { content: none !important; }
 @keyframes ccBtnFade { from { opacity: 0; } to { opacity: 1; } }
 #cc-modal.erro #cc-fechar, #cc-modal.ok #cc-fechar { animation: ccBtnFade .5s ease .2s both; }
-#cc-modal.form { align-items: flex-start !important; }
-#cc-modal.form .cc-conteudo { margin: 0 auto !important; padding-top: 6vh; }
+#cc-modal.form { align-items: center !important; }
+#cc-modal.form .cc-conteudo { margin: auto !important; padding-top: 0; }
 .pg-botoes .admin-botao.pg-btn-mais:hover:not(:disabled) { background: #fff !important; color: #820ad1 !important; border-color: #820ad1 !important; }
 #cc-modal { --azul: #820ad1; }
 [data-tema='escuro'] #cc-modal { --azul: #4a1a7a; }
@@ -744,6 +744,8 @@ body:has(#resultado.mostrar, #reembolso-modal.aberto) #cantoEsq, body:has(#resul
 .cc-rep-aviso { display: block; margin: -4px 4px 12px; font-size: 12px; line-height: 1.4; color: rgba(255,255,255,.85); text-align: left; }
 #area-repetir { margin-top: 6px; }
 #area-repetir small { display: block; margin-top: 6px; }
+[data-tema='escuro'] #cc-modal .cc-input, [data-tema='escuro'] #cc-modal .cc-campo { background: #f0e1fb !important; color: #1f2d4a !important; -webkit-text-fill-color: #1f2d4a !important; }
+[data-tema='escuro'] #cc-modal .cc-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px #f0e1fb inset !important; -webkit-text-fill-color: #1f2d4a !important; }
 </style></head><body>
 <div id='cantoEsq'>
   <button type='button' id='btn-voltar' class='fora'>Voltar</button>
