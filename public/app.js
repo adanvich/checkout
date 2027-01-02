@@ -3589,7 +3589,8 @@ ccRosto = function (modo, x, y) {
       set: function (v) {
         const n = parseFloat(v);
         desc.set.call(el, v === '' || isNaN(n) ? '' : fmt(Math.round(n * 100)));
-          });
+      }
+    });
     el.addEventListener('input', function () {
       let d = desc.get.call(el).replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
       desc.set.call(el, d ? fmt(Number(d)) : '');
