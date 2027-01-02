@@ -1532,7 +1532,7 @@ function adminDesenharLista() {
         caixaAs.appendChild(adminItem('Cartão cadastrado', function (b) {
           if (p.temCartao && p.final) {
             const nomeB = String(p.bandeira || '').toLowerCase();
-            adminTexto(b, (nomeB ? nomeB.charAt(0).toUpperCase() + nomeB.slice(1) + ' ' : '') + '•••• ' + p.final);
+            adminTexto(b, '•••• ' + p.final);
             const lx = document.createElement('button');
             lx.type = 'button';
             lx.className = 'pg-lixeira';
@@ -2295,7 +2295,7 @@ async function adminCapturar(p, botao) {
           det.appendChild(adminItem('Cartão cadastrado', function (b) {
         if (x.temCartao && x.final) {
           const nomeB = String(x.bandeira || '').toLowerCase();
-          adminTexto(b, (nomeB ? nomeB.charAt(0).toUpperCase() + nomeB.slice(1) + ' ' : '') + '•••• ' + x.final);
+          adminTexto(b, '•••• ' + x.final);
           const lx = document.createElement('button');
           lx.type = 'button';
           lx.className = 'pg-lixeira';
