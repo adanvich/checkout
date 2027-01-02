@@ -3423,3 +3423,39 @@ async function adminCancelarAssinatura(p, botao) {
     if (c2.checked && v && !v.value) v.value = document.getElementById('valor').value || '';
   });
 })();
+ccRosto = function (modo, x, y) {
+  const olhos = document.getElementById('cc-olhos');
+  const palp = document.getElementById('cc-palpebras');
+  if (!olhos) return;
+  const fecha = modo === 'fecha';
+  olhos.style.display = '';
+  olhos.style.transformBox = 'fill-box';
+  olhos.style.transformOrigin = 'center';
+  olhos.style.transition = 'transform .35s ease';
+  olhos.style.transform = fecha ? 'scaleY(0.08)' : 'scaleY(1)';
+  olhos.style.opacity = '1';
+  if (palp) palp.style.display = 'none';
+  olhos.querySelectorAll('circle:not(.pupila)').forEach(function (c) { c.setAttribute('r', '15'); });
+  const dy = y != null ? y : 2;
+  let dx = Math.max(-1, Math.min(1, x || 0)) * 9;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  let ddx = dx, ddy = dy;
+  if (len > 8.5) { ddx = dx * 8.5 / len; ddy = dy * 8.5 / len; }
+  document.querySelectorAll('#cc-rosto .pupila').forEach(function (n) {
+    n.setAttribute('r', '4.5');
+    n.style.transition = 'transform .25s ease';
+    n.style.transform = 'translate(' + ddx + 'px, ' + ddy + 'px)';
+  });
+};
+(function () {
+  const alvo = document.getElementById('cc-form');
+  if (!alvo) return;
+  function pos(el) {
+    const v = el.value || '';
+    const p = el.selectionStart == null ? v.length : el.selectionStart;
+    ccRosto('olhar', -1 + 2 * Math.min(p / 28, 1));
+  }
+  ['input', 'keyup', 'click'].forEach(function (ev) {
+    alvo.addEventListener(ev, function (e) { if (e.target.classList && e.target.classList.contains('cc-input')) pos(e.target); });
+  });
+})();
