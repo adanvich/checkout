@@ -2284,7 +2284,15 @@ async function adminCapturar(p, botao) {
       item('Próxima cobrança', x.proxima ? dataUtc(x.proxima) : '');
       item('Cliente', x.clienteNome);
       item('E-mail', x.clienteEmail);
-            det.appendChild(adminItem('Cartão cadastrado', function (b) {
+            if (x.temCartao && x.final) det.appendChild(adminItem('Forma de pagamento', function (b) {
+        const bk = ADMIN_BANDEIRAS[String(x.bandeira || '').toLowerCase()];
+        if (!bk) { adminTexto(b, 'Cartão'); return; }
+        const lg = adminImagem('https://cdn.simpleicons.org/' + bk, x.bandeira, 'pg-logo-g');
+        if (bk === 'mastercard') { lg.style.width = '26px'; lg.style.height = '20px'; }
+        if (bk === 'visa') { lg.style.width = '40px'; lg.style.height = '27px'; }
+        b.appendChild(lg);
+      }));
+          det.appendChild(adminItem('Cartão cadastrado', function (b) {
         if (x.temCartao && x.final) {
           const nomeB = String(x.bandeira || '').toLowerCase();
           adminTexto(b, (nomeB ? nomeB.charAt(0).toUpperCase() + nomeB.slice(1) + ' ' : '') + '•••• ' + x.final);
